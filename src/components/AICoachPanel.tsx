@@ -1,0 +1,1285 @@
+import React, {useEffect, useMemo, useRef, useState} from 'react';
+import {
+  Activity,
+  AlertCircle,
+  ArrowLeftRight,
+  Download,
+  Loader2,
+  Mic,
+  Play,
+  RefreshCw,
+  Square,
+  Volume2,
+  VolumeX,
+} from 'lucide-react';
+import {
+  getGenreById,
+  getLanguageByName,
+  type VocalBreakFinding,
+  type VoiceAnalysisReport,
+} from '../data/voiceCatalog';
+import {describeProviderAcousticCapability} from '../config/aiProviders';
+import {getActiveAiDescriptor} from '../services/aiProviderEngine';
+import {generateAiVoiceDemo} from '../services/geminiClient';
+import {
+  audioBufferToChannels,
+  base64ToBytes,
+  compareVocalTakesDiagnostics,
+  encodeMp3FromChannels,
+  triggerBlobDownload,
+  type VocalAcousticDiagnostics,
+} from '../utils/audioAnalysis';
+import {ByokBanner} from './ByokBanner';
+import {getUiStrings} from '../utils/i18n';
+import type {StudioTake} from './ProAudioEditor';
+import {Tactile3DButton} from './Studio3DControls';
+import {CosmicProcessSimulation, useCosmicSimulation} from './CosmicProcessSimulation';
+import {CosmicSceneBackdrop, type CosmicThemeName} from './CosmicFeatureScenes';
+
+const COACH_PILLAR_THEMES: CosmicThemeName[] = [
+  'cyan-wave',
+  'solar-flare',
+  'violet-void',
+  'emerald-crown',
+  'plasma-fusion',
+  'sapphire-prism',
+];
+
+interface AICoachPanelProps {
+  uiLanguage?: string;
+  scriptText: string;
+  language: string;
+  genreId: string;
+  analysis: VoiceAnalysisReport | null;
+  isAnalyzing: boolean;
+  analysisError: string;
+  onRunAnalysis: () => void;
+  onRetryAnalysis?: () => void;
+  hasRecordedTake: boolean;
+  activeTake: StudioTake | null;
+  previousTake?: StudioTake | null;
+  acousticDiagnostics?: VocalAcousticDiagnostics | null;
+  previousDiagnostics?: VocalAcousticDiagnostics | null;
+  hasByokKey: boolean;
+  onSaveByokKey: (key: string) => void;
+  onOpenSettings: () => void;
+}
+
+interface StoredAiRefAudio {
+  audioBase64: string;
+  mimeType: string;
+  voiceName: string;
+  durationSec: number | null;
+}
+
+function formatBreakTypeLabel(type: VocalBreakFinding['type']): string {
+  switch (type) {
+    case 'voice_crack':
+      return 'Voice Crack / Register Flip';
+    case 'pitch_dropout':
+      return 'Cord Closure Dropout';
+    case 'thin_strain':
+      return 'Throat Strain / Thinning';
+    case 'breath_drop':
+      return 'Sentence-Tail Breath Fade';
+    case 'clipping_peak':
+      return 'Mic Clipping Overload';
+    default:
+      return 'Vocal Instability';
+  }
+}
+
+export const AICoachPanel: React.FC<AICoachPanelProps> = React.memo(({
+  uiLanguage = 'English',
+  scriptText,
+  language,
+  genreId,
+  analysis,
+  isAnalyzing,
+  analysisError,
+  onRunAnalysis,
+  onRetryAnalysis,
+  hasRecordedTake,
+  activeTake,
+  previousTake = null,
+  acousticDiagnostics = null,
+  previousDiagnostics = null,
+  hasByokKey,
+  onSaveByokKey,
+  onOpenSettings,
+}) => {
+  const t = getUiStrings(uiLanguage);
+  const genre = getGenreById(genreId);
+  const langInfo = getLanguageByName(language);
+
+  const [demoEngine, setDemoEngine] = useState<'gemini' | 'browser'>('gemini');
+  const [demoRate, setDemoRate] = useState(1.0);
+  const [demoPitch, setDemoPitch] = useState(1.0);
+  const [toneCue, setToneCue] = useState(genre.cueStyle);
+  const [isGeneratingDemo, setIsGeneratingDemo] = useState(false);
+  const [isPlayingDemo, setIsPlayingDemo] = useState(false);
+  const [demoError, setDemoError] = useState('');
+
+  const [aiRefAudio, setAiRefAudio] = useState<StoredAiRefAudio | null>(null);
+  const [isDownloadingMp3, setIsDownloadingMp3] = useState(false);
+  const [comparePhase, setComparePhase] = useState<'idle' | 'ai' | 'user' | 'ab'>('idle');
+  const [isPlayingUserTake, setIsPlayingUserTake] = useState(false);
+
+  // Spoken Coach Guidance state
+  const [coachVoiceMuted, setCoachVoiceMuted] = useState(false);
+  const [isSpeakingCoach, setIsSpeakingCoach] = useState(false);
+  const [isSynthesizingCoach, setIsSynthesizingCoach] = useState(false);
+  const [coachSpeechNotice, setCoachSpeechNotice] = useState('');
+
+  const coachSim = useCosmicSimulation(
+    isAnalyzing || isGeneratingDemo || isSynthesizingCoach,
+    Boolean(analysis || aiRefAudio),
+    Boolean(analysisError || demoError),
+  );
+  const [playingBreakId, setPlayingBreakId] = useState<string | null>(null);
+
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const coachAudioRef = useRef<HTMLAudioElement | null>(null);
+  const userAudioRef = useRef<HTMLAudioElement | null>(null);
+  const userBlobUrlRef = useRef<string | null>(null);
+  const snippetCtxRef = useRef<AudioContext | null>(null);
+  const abCancelledRef = useRef<boolean>(false);
+
+  const activeProvider = getActiveAiDescriptor();
+  const providerCapability = describeProviderAcousticCapability(
+    activeProvider.provider,
+    activeProvider.slot.modelId,
+  );
+
+  useEffect(() => {
+    setToneCue(analysis?.demoCoachingCue || genre.cueStyle);
+  }, [analysis?.demoCoachingCue, genre.cueStyle]);
+
+  useEffect(() => {
+    setAiRefAudio(null);
+  }, [scriptText, language, genreId]);
+
+  const clearCoachPlaybackResources = (resetTime: boolean) => {
+    abCancelledRef.current = true;
+    for (const ref of [audioRef, coachAudioRef, userAudioRef]) {
+      if (ref.current) {
+        ref.current.pause();
+        if (resetTime) ref.current.currentTime = 0;
+      }
+    }
+    if (!resetTime && userBlobUrlRef.current) {
+      URL.revokeObjectURL(userBlobUrlRef.current);
+    }
+    if (snippetCtxRef.current && snippetCtxRef.current.state !== 'closed') {
+      void snippetCtxRef.current.close();
+      snippetCtxRef.current = null;
+    }
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+  };
+
+  useEffect(() => () => clearCoachPlaybackResources(false), []);
+
+  const stopAllComparisonAudio = () => {
+    clearCoachPlaybackResources(true);
+    setIsPlayingDemo(false);
+    setIsPlayingUserTake(false);
+    setIsSpeakingCoach(false);
+    setPlayingBreakId(null);
+    setComparePhase('idle');
+  };
+
+  const speakBrowserUtterance = (
+    textToSpeak: string,
+    onStart?: () => void,
+    onEnd?: () => void,
+    onError?: (msg: string) => void,
+  ) => {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+      onError?.('Browser Speech Synthesis is unavailable in this environment.');
+      return;
+    }
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(textToSpeak);
+    utterance.lang = langInfo.speechLang;
+    utterance.rate = Math.max(0.5, Math.min(2.0, demoRate));
+    utterance.pitch = Math.max(0.5, Math.min(2.0, demoPitch));
+
+    const voices = window.speechSynthesis.getVoices();
+    if (voices.length > 0) {
+      const exactMatch = voices.find(
+        (v) => v.lang.toLowerCase() === langInfo.speechLang.toLowerCase(),
+      );
+      const baseLang = langInfo.speechLang.split('-')[0].toLowerCase();
+      const partialMatch = voices.find((v) => v.lang.toLowerCase().startsWith(baseLang));
+      if (exactMatch || partialMatch) {
+        utterance.voice = exactMatch || partialMatch || null;
+      }
+    }
+
+    utterance.onstart = () => onStart?.();
+    utterance.onend = () => onEnd?.();
+    utterance.onerror = () => onError?.('Speech synthesis could not play on this device.');
+    window.speechSynthesis.speak(utterance);
+  };
+
+  const playBrowserSpeechDemo = () => {
+    if (!scriptText.trim()) return;
+    speakBrowserUtterance(
+      scriptText,
+      () => {
+        setIsPlayingDemo(true);
+        setComparePhase('ai');
+      },
+      () => {
+        setIsPlayingDemo(false);
+        setComparePhase('idle');
+      },
+      (msg) => {
+        setIsPlayingDemo(false);
+        setComparePhase('idle');
+        setDemoError((prev) => prev || msg);
+      },
+    );
+  };
+
+  const playStoredAiAudio = async (
+    refAudio: StoredAiRefAudio,
+    chainToUserTake = false,
+  ) => {
+    const audio = new Audio(
+      `data:${refAudio.mimeType || 'audio/wav'};base64,${refAudio.audioBase64}`,
+    );
+    audio.playbackRate = demoRate;
+    audioRef.current = audio;
+
+    audio.onloadedmetadata = () => {
+      if (Number.isFinite(audio.duration)) {
+        setAiRefAudio((prev) =>
+          prev && prev.audioBase64 === refAudio.audioBase64
+            ? {...prev, durationSec: audio.duration}
+            : prev,
+        );
+      }
+    };
+
+    audio.onended = () => {
+      setIsPlayingDemo(false);
+      if (chainToUserTake && !abCancelledRef.current && activeTake) {
+        void playUserTake(true);
+      } else {
+        setComparePhase('idle');
+      }
+    };
+    audio.onerror = () => {
+      setIsPlayingDemo(false);
+      setComparePhase('idle');
+    };
+
+    setIsPlayingDemo(true);
+    setComparePhase(chainToUserTake ? 'ab' : 'ai');
+    await audio.play();
+  };
+
+  const executeVoiceDemo = async () => {
+    if (!scriptText.trim()) return;
+    setDemoError('');
+    stopAllComparisonAudio();
+    abCancelledRef.current = false;
+
+    if (demoEngine === 'browser' || !hasByokKey) {
+      if (demoEngine === 'gemini' && !hasByokKey) {
+        setDemoError(
+          'No AI key configured — using browser speech synthesis. Add an AI key in Settings for studio voice reference.',
+        );
+      }
+      playBrowserSpeechDemo();
+      return;
+    }
+
+    setIsGeneratingDemo(true);
+    try {
+      const data = await generateAiVoiceDemo({
+        text: scriptText,
+        styleCue: `${toneCue}. Language: ${language}.`,
+        voiceName: genre.recommendedVoice,
+      });
+
+      const stored: StoredAiRefAudio = {
+        audioBase64: data.audioBase64,
+        mimeType: data.mimeType || 'audio/wav',
+        voiceName: data.voiceName,
+        durationSec: null,
+      };
+      setAiRefAudio(stored);
+      await playStoredAiAudio(stored, false);
+    } catch (err) {
+      const rawMsg = err instanceof Error ? err.message : 'TTS demo failed';
+      const cleanedMsg = rawMsg.replace(/^TTS_UNSUPPORTED_ON_PROVIDER:/, '');
+      setDemoError(
+        rawMsg.startsWith('TTS_UNSUPPORTED_ON_PROVIDER:')
+          ? cleanedMsg
+          : `${cleanedMsg} — playing instant Speech Synthesis fallback.`,
+      );
+      playBrowserSpeechDemo();
+    } finally {
+      setIsGeneratingDemo(false);
+    }
+  };
+
+  const handleSpeakCoachGuidance = async () => {
+    if (coachVoiceMuted) return;
+    if (isSpeakingCoach) {
+      stopAllComparisonAudio();
+      return;
+    }
+    const guidanceText =
+      analysis?.spokenCoachScript ||
+      analysis?.directorNote ||
+      (acousticDiagnostics && acousticDiagnostics.breakEvents.length > 0
+        ? `Measured ${acousticDiagnostics.breakEvents.length} vocal instability points with ${acousticDiagnostics.constancyScore} percent constancy. ${acousticDiagnostics.breakEvents[0].physicalFix}`
+        : '');
+    if (!guidanceText.trim()) return;
+
+    stopAllComparisonAudio();
+    setCoachSpeechNotice('');
+
+    if (hasByokKey && activeProvider.meta.supportsNativeTts) {
+      setIsSynthesizingCoach(true);
+      try {
+        const res = await generateAiVoiceDemo({
+          text: guidanceText,
+          styleCue: 'Warm, grounded studio voice coach speaking clearly and calmly',
+          voiceName: 'Zephyr',
+        });
+        const audio = new Audio(
+          `data:${res.mimeType || 'audio/wav'};base64,${res.audioBase64}`,
+        );
+        coachAudioRef.current = audio;
+        audio.onended = () => setIsSpeakingCoach(false);
+        audio.onerror = () => setIsSpeakingCoach(false);
+        setIsSpeakingCoach(true);
+        await audio.play();
+        return;
+      } catch {
+        setCoachSpeechNotice(
+          'Using instant browser speech fallback for coach voice guidance.',
+        );
+      } finally {
+        setIsSynthesizingCoach(false);
+      }
+    } else {
+      setCoachSpeechNotice(
+        hasByokKey
+          ? `${activeProvider.meta.shortName} text models do not offer native TTS — speaking coach guidance via browser speech synthesis.`
+          : 'Speaking coach guidance via browser speech synthesis (add a Gemini or OpenAI key for Studio AI coach voice).',
+      );
+    }
+
+    speakBrowserUtterance(
+      guidanceText,
+      () => setIsSpeakingCoach(true),
+      () => setIsSpeakingCoach(false),
+      (msg) => {
+        setIsSpeakingCoach(false);
+        setCoachSpeechNotice(msg);
+      },
+    );
+  };
+
+  const handlePlayBreakSnippet = async (brk: VocalBreakFinding) => {
+    if (!activeTake) return;
+    if (playingBreakId === brk.id) {
+      stopAllComparisonAudio();
+      return;
+    }
+    stopAllComparisonAudio();
+
+    const buf = activeTake.audioBuffer;
+    const startSec = Math.max(0, brk.startSec - 0.35);
+    const endSec = Math.min(buf.duration, Math.max(startSec + 0.6, brk.endSec + 0.65));
+    const dur = Math.max(0.25, endSec - startSec);
+
+    const ctx = new AudioContext();
+    snippetCtxRef.current = ctx;
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    src.connect(ctx.destination);
+    setPlayingBreakId(brk.id);
+    src.onended = () => {
+      setPlayingBreakId(null);
+      if (ctx.state !== 'closed') void ctx.close();
+    };
+    src.start(0, startSec, dur);
+  };
+
+  const playUserTake = async (fromAbChain = false) => {
+    if (!activeTake) return;
+    if (!fromAbChain) {
+      stopAllComparisonAudio();
+      abCancelledRef.current = false;
+    }
+
+    if (userBlobUrlRef.current) {
+      URL.revokeObjectURL(userBlobUrlRef.current);
+      userBlobUrlRef.current = null;
+    }
+
+    const url = URL.createObjectURL(activeTake.blob);
+    userBlobUrlRef.current = url;
+    const audio = new Audio(url);
+    userAudioRef.current = audio;
+    audio.onended = () => {
+      setIsPlayingUserTake(false);
+      setComparePhase('idle');
+    };
+    audio.onerror = () => {
+      setIsPlayingUserTake(false);
+      setComparePhase('idle');
+    };
+
+    setIsPlayingUserTake(true);
+    setComparePhase(fromAbChain ? 'ab' : 'user');
+    await audio.play();
+  };
+
+  const handleCompareSideBySide = async () => {
+    if (!aiRefAudio || !activeTake) return;
+    if (comparePhase !== 'idle') {
+      stopAllComparisonAudio();
+      return;
+    }
+    abCancelledRef.current = false;
+    await playStoredAiAudio(aiRefAudio, true);
+  };
+
+  const handlePlayDemoClick = () => {
+    if (isPlayingDemo) {
+      stopAllComparisonAudio();
+      return;
+    }
+    void executeVoiceDemo();
+  };
+
+  const handleDownloadAiAudio = async (format: 'wav' | 'mp3') => {
+    if (!aiRefAudio) return;
+    setDemoError('');
+    try {
+      const wavBytes = base64ToBytes(aiRefAudio.audioBase64);
+      if (format === 'wav') {
+        const wavBlob = new Blob([wavBytes.buffer as ArrayBuffer], {type: 'audio/wav'});
+        triggerBlobDownload(
+          wavBlob,
+          `voiceforge-ai-demo-${aiRefAudio.voiceName.toLowerCase()}.wav`,
+        );
+        return;
+      }
+
+      setIsDownloadingMp3(true);
+      const ctx = new AudioContext();
+      try {
+        const decoded = await ctx.decodeAudioData((wavBytes.buffer as ArrayBuffer).slice(0));
+        const mp3Bytes = encodeMp3FromChannels(audioBufferToChannels(decoded), decoded.sampleRate, 128);
+        const mp3Blob = new Blob([mp3Bytes.buffer as ArrayBuffer], {type: 'audio/mpeg'});
+        triggerBlobDownload(
+          mp3Blob,
+          `voiceforge-ai-demo-${aiRefAudio.voiceName.toLowerCase()}.mp3`,
+        );
+      } finally {
+        void ctx.close();
+        setIsDownloadingMp3(false);
+      }
+    } catch (err) {
+      setIsDownloadingMp3(false);
+      setDemoError(
+        err instanceof Error ? `AI audio export failed: ${err.message}` : 'AI audio export failed.',
+      );
+    }
+  };
+
+  const hasTake = Boolean(activeTake) || hasRecordedTake;
+  const displayedBreaks = useMemo(() => {
+    if (analysis?.detectedBreaks && analysis.detectedBreaks.length > 0) {
+      return analysis.detectedBreaks;
+    }
+    return acousticDiagnostics?.breakEvents || [];
+  }, [analysis?.detectedBreaks, acousticDiagnostics?.breakEvents]);
+
+  const takeComparison = useMemo(() => {
+    if (!acousticDiagnostics || !previousDiagnostics) return null;
+    return compareVocalTakesDiagnostics(acousticDiagnostics, previousDiagnostics, 0);
+  }, [acousticDiagnostics, previousDiagnostics]);
+
+  const metricRows = analysis
+    ? [
+        {
+          label: 'Pacing (WPM)',
+          userVal: analysis.userMetrics.wpm,
+          targetVal: analysis.targetMetrics.wpm,
+          max: 210,
+          unit: ' WPM',
+        },
+        {
+          label: 'Pitch Stability',
+          userVal: analysis.userMetrics.pitchStability,
+          targetVal: analysis.targetMetrics.pitchStability,
+          max: 100,
+          unit: '%',
+        },
+        {
+          label: 'Vocal Dynamics / Projection',
+          userVal: analysis.userMetrics.vocalDynamics,
+          targetVal: analysis.targetMetrics.vocalDynamics,
+          max: 100,
+          unit: '%',
+        },
+        {
+          label: 'Clarity & Diction',
+          userVal: analysis.userMetrics.clarity,
+          targetVal: analysis.targetMetrics.clarity,
+          max: 100,
+          unit: '%',
+        },
+        {
+          label: 'Emotion Match',
+          userVal: analysis.userMetrics.emotionMatch,
+          targetVal: analysis.targetMetrics.emotionMatch,
+          max: 100,
+          unit: '%',
+        },
+      ]
+    : [];
+
+  return (
+    <section
+      aria-labelledby="ai-coach-heading"
+      data-cosmic-theme="indigo-warp"
+      className="vf-cosmic-surface rounded-xl border border-white/[0.09] p-5 sm:p-6 space-y-6"
+    >
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h2 id="ai-coach-heading" className="font-display text-xl font-semibold text-slate-100">
+            {t.coachTitle}
+          </h2>
+          <p className="text-sm text-slate-400">
+            {t.coachSubtitle} · {providerCapability.modeLabel}
+          </p>
+        </div>
+        <Tactile3DButton
+          type="button"
+          icon={isAnalyzing ? undefined : 'drill'}
+          iconSize="xs"
+          variant="amber"
+          onClick={onRunAnalysis}
+          disabled={!hasTake || isAnalyzing}
+          className="min-h-[44px] inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm disabled:opacity-50 whitespace-nowrap shrink-0"
+        >
+          {isAnalyzing ? (
+            <>
+              <Loader2 className="w-4 h-4 animate-spin" />
+              <span>{t.analyzingBtn}</span>
+            </>
+          ) : (
+            <span>{scriptText.trim() ? t.runAnalysisBtn : 'Analyze Recording'}</span>
+          )}
+        </Tactile3DButton>
+      </div>
+
+      <CosmicProcessSimulation
+        active={isAnalyzing || isGeneratingDemo || isSynthesizingCoach}
+        phase={coachSim.phase}
+        theme="star_ignite"
+        compact
+        label={
+          isAnalyzing
+            ? 'Igniting AI Acoustic & Emotion Audit...'
+            : isGeneratingDemo
+              ? 'Synthesizing Studio Reference Voice...'
+              : 'Synthesizing Spoken Director Notes...'
+        }
+        sublabel="Reading raw vocal constancy, register breaks, breath support & pacing curves"
+      />
+
+      {!hasByokKey && (
+        <ByokBanner
+          uiLanguage={uiLanguage}
+          contextLabel={t.coachTitle}
+          onSaveKey={onSaveByokKey}
+          onOpenSettings={onOpenSettings}
+        />
+      )}
+
+      {analysisError && (
+        <div
+          role="alert"
+          className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-lg border border-red-500/40 bg-red-500/10 p-3.5 text-sm text-red-300"
+        >
+          <div className="flex items-start gap-2.5">
+            <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
+            <span>{analysisError}</span>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            {!hasByokKey && (
+              <button
+                type="button"
+                onClick={onOpenSettings}
+                className="min-h-[36px] inline-flex items-center gap-1.5 rounded-md bg-amber-500 hover:bg-amber-400 px-3 py-1.5 text-xs font-semibold text-slate-950"
+              >
+                <span>{t.apiSettingsBtn}</span>
+              </button>
+            )}
+            <button
+              type="button"
+              disabled={isAnalyzing || !hasTake}
+              onClick={() => (onRetryAnalysis ? onRetryAnalysis() : onRunAnalysis())}
+              className="min-h-[36px] inline-flex items-center gap-1.5 rounded-md border border-red-400/50 bg-red-950/60 hover:bg-red-900/70 px-3 py-1.5 text-xs font-semibold text-red-100"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+              <span>Retry Analysis</span>
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Raw Acoustic Forensics & Break Map (instant from mic/file PCM — no transcript required) */}
+      {acousticDiagnostics && (
+        <div
+          data-cosmic-theme={displayedBreaks.length > 0 ? 'magma-shatter' : 'emerald-crown'}
+          className="rounded-lg border border-white/[0.08] vf-cosmic-subcard p-4 space-y-4"
+        >
+          <CosmicSceneBackdrop variant={displayedBreaks.length > 0 ? 'coach_fracture_map' : 'coach_continuity_halo'} />
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Activity className="w-4 h-4 text-amber-400 shrink-0" />
+              <div>
+                <h3 className="text-sm font-semibold text-slate-100">
+                  Vocal Forensics &amp; Break Map
+                </h3>
+                <p className="text-xs text-slate-400">
+                  Frame-by-frame check for pitch stability, breath tail, and vocal strain
+                </p>
+              </div>
+            </div>
+            <span className="font-mono text-xs text-slate-300 tabular-nums">
+              {acousticDiagnostics.micDistanceStatus === 'too_close_clipping'
+                ? 'Mic: Clipping — Step Back'
+                : acousticDiagnostics.micDistanceStatus === 'too_far_quiet'
+                  ? 'Mic: Quiet — Move Closer'
+                  : 'Mic: Clear Headroom'}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 rounded-lg border border-white/[0.08] vf-cosmic-subcard divide-y sm:divide-y-0 sm:divide-x divide-white/[0.06]">
+            {[
+              {label: 'Constancy', value: `${acousticDiagnostics.constancyScore}%`, cls: 'text-amber-400'},
+              {label: 'Breath Support', value: `${acousticDiagnostics.breathSupportScore}%`, cls: 'text-emerald-400'},
+              {label: 'Dynamic Range', value: `${acousticDiagnostics.dynamicRangeDb.toFixed(1)} dB`, cls: 'text-sky-300'},
+              {label: 'Chest Warmth', value: `${acousticDiagnostics.chestWarmthRatio}%`, cls: 'text-slate-100'},
+              {label: 'Pitch Span', value: `${acousticDiagnostics.pitchRangeSemitones.toFixed(1)} st`, cls: 'text-slate-100'},
+              {label: 'Breaks / Cracks', value: displayedBreaks.length, cls: displayedBreaks.length > 0 ? 'text-red-400' : 'text-emerald-400'},
+            ].map((card) => (
+              <div key={card.label} className="px-3.5 py-2.5">
+                <div className="text-[11px] text-slate-400">{card.label}</div>
+                <div className={`font-mono text-base font-bold tabular-nums ${card.cls}`}>{card.value}</div>
+              </div>
+            ))}
+          </div>
+
+          {takeComparison && previousTake && (
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-md border border-white/[0.08] vf-cosmic-subcard px-3.5 py-2.5 text-xs">
+              <span className="text-slate-200 font-medium">
+                vs. {previousTake.title}: {takeComparison.headline}
+              </span>
+              <span className="font-mono text-[11px] text-slate-400 tabular-nums shrink-0">
+                Constancy {takeComparison.constancyDelta >= 0 ? `+${takeComparison.constancyDelta}` : takeComparison.constancyDelta}% · Breath{' '}
+                {takeComparison.breathSupportDelta >= 0 ? `+${takeComparison.breathSupportDelta}` : takeComparison.breathSupportDelta}% · Breaks{' '}
+                {takeComparison.breakCountDelta >= 0 ? `+${takeComparison.breakCountDelta}` : takeComparison.breakCountDelta}
+              </span>
+            </div>
+          )}
+
+          {displayedBreaks.length > 0 ? (
+            <div className="space-y-2">
+              <div className="text-xs font-semibold text-slate-200">
+                Timestamped Breaks &amp; Fixes (tap Listen to isolate)
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                {displayedBreaks.map((brk) => {
+                  const isPlayingThis = playingBreakId === brk.id;
+                  return (
+                    <div
+                      key={brk.id}
+                      data-cosmic-theme="rose-fault"
+                      className="rounded-md border border-white/[0.08] vf-cosmic-subcard p-3 space-y-1.5"
+                    >
+                      <CosmicSceneBackdrop variant="coach_break_repair" />
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-semibold text-slate-100">
+                          {formatBreakTypeLabel(brk.type)}
+                        </span>
+                        <div className="flex items-center gap-2 shrink-0">
+                          <span className="font-mono text-[11px] text-amber-400 tabular-nums">
+                            {brk.startSec.toFixed(2)}s–{brk.endSec.toFixed(2)}s
+                          </span>
+                          {activeTake && (
+                            <button
+                              type="button"
+                              onClick={() => void handlePlayBreakSnippet(brk)}
+                              className="inline-flex items-center gap-1 rounded border border-slate-700 bg-[#090C12] hover:bg-slate-800 px-2 py-0.5 text-[11px] font-medium text-slate-200"
+                            >
+                              {isPlayingThis ? (
+                                <Square className="w-2.5 h-2.5 fill-current text-amber-400" />
+                              ) : (
+                                <Play className="w-2.5 h-2.5 fill-current text-amber-400" />
+                              )}
+                              <span>{isPlayingThis ? 'Stop' : 'Listen'}</span>
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                      <p className="text-xs text-slate-300 leading-relaxed">{brk.summary}</p>
+                      <p className="text-xs text-emerald-400 leading-relaxed">
+                        Fix: {brk.physicalFix}
+                      </p>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          ) : (
+            <div className="text-xs text-emerald-400">
+              Clean vocal continuity — no cracks, dropouts, breath fades, or clipping detected.
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Interactive AI Voice Demonstration Mode */}
+      <div data-cosmic-theme="solar-flare" className="rounded-lg border border-white/[0.08] vf-cosmic-subcard p-4 space-y-4">
+        <CosmicSceneBackdrop variant="coach_demo_star" />
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <Volume2 className="w-4 h-4 text-amber-400 shrink-0" />
+            <div>
+              <h3 className="text-sm font-semibold text-slate-100">
+                {t.aiDemoTitle}
+              </h3>
+              <p className="text-xs text-slate-400">
+                {scriptText.trim()
+                  ? t.aiDemoSubtitle
+                  : 'Freestyle Mode — paste script lines above for a spoken demo, or play Spoken Coach Feedback below.'}
+              </p>
+            </div>
+          </div>
+
+          <Tactile3DButton
+            type="button"
+            icon={isGeneratingDemo ? undefined : 'audio'}
+            iconSize="xs"
+            variant={isPlayingDemo ? 'active' : 'dark'}
+            vfxTone="cyan"
+            onClick={handlePlayDemoClick}
+            disabled={isGeneratingDemo || !scriptText.trim()}
+            className="min-h-[44px] inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold disabled:opacity-50 whitespace-nowrap shrink-0"
+          >
+            {isGeneratingDemo ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin" />
+                <span>{t.synthesizingDemoBtn}</span>
+              </>
+            ) : isPlayingDemo ? (
+              <>
+                <Square className="w-4 h-4 fill-current" />
+                <span>{t.stopDemoBtn}</span>
+              </>
+            ) : (
+              <>
+                <Play className="w-4 h-4 fill-current" />
+                <span>{t.listenDemoBtn}</span>
+              </>
+            )}
+          </Tactile3DButton>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-1">
+          <div className="space-y-1.5">
+            <label htmlFor="demo-engine" className="block text-xs font-medium text-slate-400">
+              Demo Voice Engine
+            </label>
+            <select
+              id="demo-engine"
+              name="demoEngine"
+              value={demoEngine}
+              onChange={(e) => setDemoEngine(e.target.value as 'gemini' | 'browser')}
+              className="w-full min-h-[38px] rounded-md border border-slate-700 bg-[#11151E] px-2.5 text-xs text-slate-100"
+            >
+              <option value="gemini">Studio AI TTS ({genre.recommendedVoice})</option>
+              <option value="browser">Instant Speech Synth ({langInfo.speechLang})</option>
+            </select>
+          </div>
+
+          <div className="space-y-1.5">
+            <div className="flex justify-between text-xs">
+              <label htmlFor="demo-rate" className="text-slate-400">Pace Rate (0.5x–2.0x)</label>
+              <span className="font-mono text-slate-200 tabular-nums">{demoRate.toFixed(2)}x</span>
+            </div>
+            <input
+              id="demo-rate"
+              name="demoRate"
+              type="range"
+              min={0.5}
+              max={2.0}
+              step={0.05}
+              value={demoRate}
+              onChange={(e) => setDemoRate(Number(e.target.value))}
+              className="w-full studio-slider"
+            />
+          </div>
+
+          {demoEngine === 'browser' ? (
+            <div className="space-y-1.5">
+              <div className="flex justify-between text-xs">
+                <label htmlFor="demo-pitch" className="text-slate-400">Synth Pitch</label>
+                <span className="font-mono text-slate-200 tabular-nums">{demoPitch.toFixed(2)}</span>
+              </div>
+              <input
+                id="demo-pitch"
+                name="demoPitch"
+                type="range"
+                min={0.5}
+                max={2.0}
+                step={0.05}
+                value={demoPitch}
+                onChange={(e) => setDemoPitch(Number(e.target.value))}
+                className="w-full studio-slider"
+              />
+            </div>
+          ) : (
+            <div className="rounded-md border border-white/[0.08] vf-cosmic-subcard px-3 py-2 flex flex-col justify-center">
+              <span className="text-[11px] font-medium text-slate-300">Voice Character</span>
+              <span className="text-[11px] text-slate-400">
+                Studio TTS uses <strong className="text-amber-400">{genre.recommendedVoice}</strong> natural phrasing (pitch shift in Pro Editor)
+              </span>
+            </div>
+          )}
+        </div>
+
+        <div className="space-y-1.5">
+          <label htmlFor="demo-tone-cue" className="block text-xs font-medium text-slate-400">
+            Character Tone &amp; Delivery Cue
+          </label>
+          <input
+            id="demo-tone-cue"
+            name="demoToneCue"
+            type="text"
+            value={toneCue}
+            onChange={(e) => setToneCue(e.target.value)}
+            className="w-full min-h-[38px] rounded-md border border-slate-700 bg-[#11151E] px-3 text-xs text-slate-200 focus:border-amber-400 focus:outline-none"
+          />
+        </div>
+
+        {demoError && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-300">
+            <span>{demoError}</span>
+            <button
+              type="button"
+              disabled={isGeneratingDemo || !scriptText.trim()}
+              onClick={() => void executeVoiceDemo()}
+              className="inline-flex items-center gap-1 rounded border border-amber-400/50 bg-amber-500/20 px-2.5 py-1 text-[11px] font-semibold text-amber-200 hover:bg-amber-500/30"
+            >
+              <RefreshCw className="w-3 h-3" />
+              <span>Retry AI Demo</span>
+            </button>
+          </div>
+        )}
+
+        {/* Side-by-Side Voice Comparison Deck */}
+        <div className="border-t border-white/[0.07] pt-4 space-y-3">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <div className="flex items-center gap-2">
+              <ArrowLeftRight className="w-4 h-4 text-amber-400" />
+              <span className="text-xs font-semibold text-slate-200">
+                {t.demoCompareTitle}
+              </span>
+            </div>
+            <Tactile3DButton
+              type="button"
+              variant={comparePhase === 'ab' ? 'active' : 'dark'}
+              vfxTone="amber"
+              disabled={!aiRefAudio || !activeTake}
+              onClick={() => void handleCompareSideBySide()}
+              className="min-h-[38px] inline-flex items-center justify-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold disabled:opacity-40"
+            >
+              {comparePhase === 'ab' ? (
+                <>
+                  <Square className="w-3.5 h-3.5 fill-current" />
+                  <span>{t.stopAbBtn}</span>
+                </>
+              ) : (
+                <>
+                  <ArrowLeftRight className="w-3.5 h-3.5" />
+                  <span>{t.compareAbBtn}</span>
+                </>
+              )}
+            </Tactile3DButton>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {/* AI Reference Voice Card */}
+            <div
+              data-cosmic-theme="solar-flare"
+              className={`rounded-lg border p-3.5 space-y-2.5 transition-colors vf-cosmic-subcard ${
+                comparePhase === 'ai' || (comparePhase === 'ab' && isPlayingDemo)
+                  ? 'border-amber-400 bg-amber-500/12'
+                  : 'border-white/[0.08]'
+              }`}
+            >
+              <CosmicSceneBackdrop variant="coach_ab_binary" accentIndex={0} />
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-xs font-semibold text-slate-100">
+                  <Volume2 className="w-3.5 h-3.5 text-amber-400" />
+                  <span>{t.aiRefVoiceLbl}</span>
+                </div>
+                <span className="font-mono text-[11px] text-slate-400 tabular-nums">
+                  {aiRefAudio
+                    ? `${aiRefAudio.voiceName} · ${demoRate.toFixed(2)}x${
+                        aiRefAudio.durationSec ? ` · ${aiRefAudio.durationSec.toFixed(1)}s` : ''
+                      }`
+                    : 'Not generated yet'}
+                </span>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  disabled={!scriptText.trim() || isGeneratingDemo}
+                  onClick={() => {
+                    if (isPlayingDemo) {
+                      stopAllComparisonAudio();
+                    } else if (aiRefAudio) {
+                      abCancelledRef.current = false;
+                      void playStoredAiAudio(aiRefAudio, false);
+                    } else {
+                      handlePlayDemoClick();
+                    }
+                  }}
+                  className="min-h-[36px] inline-flex items-center gap-1.5 rounded-md bg-slate-800 hover:bg-slate-700 px-3 py-1.5 text-xs font-medium text-slate-100 disabled:opacity-40"
+                >
+                  {isPlayingDemo ? (
+                    <>
+                      <Square className="w-3 h-3 fill-current text-amber-400" />
+                      <span>Stop AI</span>
+                    </>
+                  ) : (
+                    <>
+                      <Play className="w-3 h-3 fill-current text-amber-400" />
+                      <span>{aiRefAudio ? 'Replay AI Voice' : 'Generate AI Voice'}</span>
+                    </>
+                  )}
+                </button>
+
+                {aiRefAudio && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => void handleDownloadAiAudio('wav')}
+                      className="min-h-[36px] inline-flex items-center gap-1 rounded-md border border-slate-700 bg-[#090C12] hover:bg-slate-800 px-2.5 py-1.5 text-[11px] font-medium text-slate-200"
+                    >
+                      <Download className="w-3 h-3 text-amber-400" />
+                      <span>.WAV</span>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={isDownloadingMp3}
+                      onClick={() => void handleDownloadAiAudio('mp3')}
+                      className="min-h-[36px] inline-flex items-center gap-1 rounded-md border border-slate-700 bg-[#090C12] hover:bg-slate-800 px-2.5 py-1.5 text-[11px] font-medium text-slate-200 disabled:opacity-50"
+                    >
+                      {isDownloadingMp3 ? (
+                        <Loader2 className="w-3 h-3 animate-spin" />
+                      ) : (
+                        <Download className="w-3 h-3 text-emerald-400" />
+                      )}
+                      <span>.MP3</span>
+                    </button>
+                  </>
+                )}
+              </div>
+            </div>
+
+            {/* User Recording Card */}
+            <div
+              data-cosmic-theme="emerald-crown"
+              className={`rounded-lg border p-3.5 space-y-2.5 transition-colors vf-cosmic-subcard ${
+                comparePhase === 'user' || (comparePhase === 'ab' && isPlayingUserTake)
+                  ? 'border-emerald-400 bg-emerald-500/12'
+                  : 'border-white/[0.08]'
+              }`}
+            >
+              <CosmicSceneBackdrop variant="coach_ab_binary" accentIndex={1} />
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-xs font-semibold text-slate-100">
+                  <Mic className="w-3.5 h-3.5 text-emerald-400" />
+                  <span>{t.yourVocalTakeLbl}</span>
+                </div>
+                <span className="font-mono text-[11px] text-slate-400 tabular-nums">
+                  {activeTake
+                    ? `${activeTake.durationSec.toFixed(1)}s · ${activeTake.avgPitchHz} Hz · ${activeTake.pitchStability}% stable`
+                    : 'No recording yet'}
+                </span>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  disabled={!activeTake}
+                  onClick={() => {
+                    if (isPlayingUserTake) {
+                      stopAllComparisonAudio();
+                    } else {
+                      void playUserTake(false);
+                    }
+                  }}
+                  className="min-h-[36px] inline-flex items-center gap-1.5 rounded-md bg-slate-800 hover:bg-slate-700 px-3 py-1.5 text-xs font-medium text-slate-100 disabled:opacity-40"
+                >
+                  {isPlayingUserTake ? (
+                    <>
+                      <Square className="w-3 h-3 fill-current text-emerald-400" />
+                      <span>Stop Your Take</span>
+                    </>
+                  ) : (
+                    <>
+                      <Play className="w-3 h-3 fill-current text-emerald-400" />
+                      <span>Play Your Take</span>
+                    </>
+                  )}
+                </button>
+                {activeTake && (
+                  <span className="text-[11px] text-slate-400 truncate max-w-[190px]">
+                    {activeTake.title}
+                  </span>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Analysis Output: Spoken Coach Guidance, Score, Pillars, Comparison Graph & Missing Elements */}
+      {!analysis ? (
+        <div className="rounded-lg border border-dashed border-sky-400/25 vf-cosmic-subcard p-6 text-center text-sm text-slate-400">
+          {t.coachEmptyPrompt}
+        </div>
+      ) : (
+        <div className={`space-y-6 ${coachSim.revealClass}`}>
+          {/* Spoken Coach Guidance Bar */}
+          <div data-cosmic-theme="gold-core" className="rounded-lg border border-amber-500/35 bg-amber-500/10 vf-cosmic-subcard p-4 space-y-2.5">
+            <CosmicSceneBackdrop variant="coach_spoken_guidance" />
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="space-y-0.5">
+                <div className="flex flex-wrap items-center gap-2 text-xs">
+                  <span className="font-semibold text-amber-400">
+                    Spoken Coach Feedback
+                  </span>
+                  <span className="font-mono text-[11px] text-slate-400">
+                    ({analysis.analysisMode === 'raw_audio_multimodal'
+                      ? 'Raw Audio'
+                      : 'DSP-Guided'}
+                    {analysis.modelUsed ? ` · ${analysis.modelUsed}` : ''})
+                  </span>
+                </div>
+                <p className="text-xs text-slate-200 leading-relaxed">
+                  {analysis.spokenCoachScript || analysis.directorNote}
+                </p>
+              </div>
+
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  aria-label={coachVoiceMuted ? 'Unmute coach guidance voice' : 'Mute coach guidance voice'}
+                  onClick={() => {
+                    const next = !coachVoiceMuted;
+                    setCoachVoiceMuted(next);
+                    if (next) stopAllComparisonAudio();
+                  }}
+                  className={`min-h-[36px] inline-flex items-center gap-1 rounded-md border px-2.5 py-1.5 text-xs font-medium ${
+                    coachVoiceMuted
+                      ? 'border-red-500/40 bg-red-950/50 text-red-300'
+                      : 'border-slate-700 bg-[#090C12] text-slate-300 hover:bg-slate-800'
+                  }`}
+                >
+                  {coachVoiceMuted ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
+                  <span>{coachVoiceMuted ? 'Muted' : 'Audio On'}</span>
+                </button>
+                <Tactile3DButton
+                  type="button"
+                  variant="amber"
+                  disabled={coachVoiceMuted || isSynthesizingCoach}
+                  onClick={() => void handleSpeakCoachGuidance()}
+                  className="min-h-[36px] inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold disabled:opacity-40"
+                >
+                  {isSynthesizingCoach ? (
+                    <>
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      <span>Preparing Voice...</span>
+                    </>
+                  ) : isSpeakingCoach ? (
+                    <>
+                      <Square className="w-3.5 h-3.5 fill-current" />
+                      <span>Stop</span>
+                    </>
+                  ) : (
+                    <>
+                      <Play className="w-3.5 h-3.5 fill-current" />
+                      <span>Play Feedback</span>
+                    </>
+                  )}
+                </Tactile3DButton>
+              </div>
+            </div>
+            {coachSpeechNotice && (
+              <p className="text-[11px] text-slate-400">{coachSpeechNotice}</p>
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            {/* Target vs Your Voice Comparison Graph */}
+            <div className="lg:col-span-6 space-y-4">
+              <div className="flex items-baseline justify-between border-b border-white/[0.07] pb-3">
+                <div>
+                  <h3 className="text-sm font-semibold text-slate-100">
+                    Target vs. Your Voice Comparison
+                  </h3>
+                  <p className="text-xs text-slate-400 mt-0.5">{analysis.directorNote}</p>
+                </div>
+                <div className="text-right shrink-0 pl-3">
+                  <span className="block text-xs text-slate-400">Director Score</span>
+                  <span className="font-mono text-2xl font-bold text-amber-400 tabular-nums">
+                    {analysis.overallScore}/100
+                  </span>
+                </div>
+              </div>
+
+              <div className="space-y-3.5">
+                {metricRows.map((m) => {
+                  const userPct = Math.min(100, Math.round((m.userVal / m.max) * 100));
+                  const targetPct = Math.min(100, Math.round((m.targetVal / m.max) * 100));
+                  return (
+                    <div key={m.label} className="space-y-1.5">
+                      <div className="flex justify-between text-xs">
+                        <span className="font-medium text-slate-200">{m.label}</span>
+                        <span className="font-mono text-slate-400 tabular-nums">
+                          You: <strong className="text-amber-400">{m.userVal}{m.unit}</strong> · Target:{' '}
+                          <strong className="text-emerald-400">{m.targetVal}{m.unit}</strong>
+                        </span>
+                      </div>
+                      <div className="space-y-1">
+                        <div className="h-2 w-full rounded-sm bg-slate-800 overflow-hidden">
+                          <div
+                            className="h-full bg-amber-500 rounded-sm"
+                            style={{width: `${userPct}%`}}
+                          />
+                        </div>
+                        <div className="h-1.5 w-full rounded-sm bg-slate-800/70 overflow-hidden">
+                          <div
+                            className="h-full bg-emerald-500/80 rounded-sm"
+                            style={{width: `${targetPct}%`}}
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Detailed Missing-Element Analysis */}
+            <div className="lg:col-span-6 space-y-3">
+              <h3 className="text-sm font-semibold text-slate-100 border-b border-white/[0.07] pb-3">
+                {t.coachMissingTitle}
+              </h3>
+              <div className="space-y-3">
+                {analysis.missingElements.map((item, idx) => {
+                  const sev = item.severity.toLowerCase();
+                  const shardTheme: CosmicThemeName =
+                    sev === 'high' ? 'crimson-duel' : sev === 'medium' ? 'solar-flare' : 'cyan-wave';
+                  return (
+                    <div
+                      key={`${item.area}-${idx}`}
+                      data-cosmic-theme={shardTheme}
+                      className="rounded-lg border border-white/[0.08] vf-cosmic-subcard p-3.5 space-y-1.5"
+                    >
+                      <CosmicSceneBackdrop variant="coach_missing_shard" accentIndex={idx} />
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-sm font-semibold text-slate-100">{item.area}</span>
+                      <span
+                        className={`text-xs font-medium ${
+                          item.severity.toLowerCase() === 'high'
+                            ? 'text-red-400'
+                            : item.severity.toLowerCase() === 'medium'
+                              ? 'text-amber-400'
+                              : 'text-slate-400'
+                        }`}
+                      >
+                        Priority: {item.severity}
+                      </span>
+                    </div>
+                    <p className="text-xs text-slate-300 leading-relaxed">{item.finding}</p>
+                      <p className="text-xs text-emerald-400">
+                        Fix: {item.fixAction}
+                      </p>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+
+          {/* Comprehensive Vocal Technique Pillars */}
+          {analysis.coachingPillars && analysis.coachingPillars.length > 0 && (
+            <div className="space-y-3 pt-2 border-t border-white/[0.07]">
+              <h3 className="text-sm font-semibold text-slate-100">
+                Vocal Technique Breakdown
+              </h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                {analysis.coachingPillars.map((pillar, idx) => (
+                  <div
+                    key={`${pillar.pillar}-${idx}`}
+                    data-cosmic-theme={COACH_PILLAR_THEMES[idx % COACH_PILLAR_THEMES.length]}
+                    className="rounded-lg border border-white/[0.08] vf-cosmic-subcard p-3.5 space-y-1.5"
+                  >
+                    <CosmicSceneBackdrop variant="coach_pillar_cycle" accentIndex={idx} />
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-semibold text-slate-100">
+                        {pillar.pillar}
+                      </span>
+                      <span
+                        className={`text-[11px] font-medium ${
+                          pillar.status === 'strong'
+                            ? 'text-emerald-400'
+                            : pillar.status === 'critical'
+                              ? 'text-red-400'
+                              : 'text-amber-400'
+                        }`}
+                      >
+                        {pillar.status === 'strong'
+                          ? 'Strong'
+                          : pillar.status === 'critical'
+                            ? 'Critical Focus'
+                            : 'Refine'}
+                      </span>
+                    </div>
+                    <p className="text-xs text-slate-300 leading-relaxed">{pillar.insight}</p>
+                    <p className="text-xs text-emerald-400 leading-relaxed">
+                      Drill: {pillar.drillFix}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+    </section>
+  );
+});

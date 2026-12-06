@@ -1,0 +1,10 @@
+{
+  "name": "VoiceForge",
+  "description": "Voice-Over & Dubbing Practice PWA with real-time vocal telemetry, personal AI director coaching, CapCut-style stem separator, and built-in pro audio editor.",
+  "requestFramePermissions": [
+    "microphone"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

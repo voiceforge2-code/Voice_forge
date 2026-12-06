@@ -1,0 +1,41 @@
+{
+  "appName": "VoiceForge",
+  "packageId": "in.voiceforge.studio",
+  "initialUrl": "https://voice-forge.in/",
+  "host": "voice-forge.in",
+  "permissions": {
+    "recordAudio": true,
+    "camera": false,
+    "location": false,
+    "readPhoneState": false,
+    "notifications": false
+  },
+  "android": {
+    "permissions": [
+      "android.permission.INTERNET",
+      "android.permission.RECORD_AUDIO",
+      "android.permission.MODIFY_AUDIO_SETTINGS"
+    ],
+    "usesCleartextTraffic": false,
+    "allowBackup": false,
+    "androidDownloadToPublicStorage": true,
+    "enableMicrophone": true,
+    "enableWebViewAudioPlaybackRequiresUserGesture": false
+  },
+  "features": {
+    "pushNotifications": {
+      "enabled": false
+    },
+    "socialLogin": {
+      "facebook": {
+        "enabled": false
+      }
+    }
+  },
+  "theme": {
+    "statusBarColor": "#0B0F17",
+    "statusBarStyle": "light",
+    "navigationBarColor": "#0B0F17",
+    "swipeRefreshEnabled": false
+  }
+}

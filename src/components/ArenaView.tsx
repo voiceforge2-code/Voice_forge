@@ -1,0 +1,2240 @@
+import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
+import {
+  Award,
+  Check,
+  Copy,
+  Crown,
+  ExternalLink,
+  Film,
+  Gift,
+  Lock,
+  Mic,
+  MicOff,
+  Pause,
+  Play,
+  Plus,
+  RefreshCw,
+  Search,
+  ShieldCheck,
+  Square,
+  Swords,
+  ThumbsUp,
+  Timer,
+  Trophy,
+  Upload,
+  UserPlus,
+  Users,
+  Volume2,
+  X,
+} from 'lucide-react';
+import {SUPPORTED_LANGUAGES, VOICE_GENRES} from '../data/voiceCatalog';
+import {analyzeVocalPerformanceFrames, base64ToBytes} from '../utils/audioAnalysis';
+import type {StoredRecordingEntry} from '../utils/gateAndStorage';
+import {getUiStrings} from '../utils/i18n';
+import {Tactile3DButton} from './Studio3DControls';
+import {ModeSpatialPanel} from './CosmicSpatialTransition';
+import {CosmicProcessSimulation, useCosmicSimulation} from './CosmicProcessSimulation';
+import {CosmicSceneBackdrop, type CosmicThemeName, type CosmicSceneVariant} from './CosmicFeatureScenes';
+import {cosmicAudio} from '../utils/cosmicAudioEngine';
+import {
+  ARENA_FORMAT_META,
+  REWARD_TIER_SPECS,
+  buildArenaLeaderboard,
+  castArenaVote,
+  computeMatchWinner,
+  createArenaRoom,
+  createLocalBroadcastTransport,
+  fillOpenSeatsWithSparringSquad,
+  getRewardTierLabel,
+  joinArenaRoomByCode,
+  loadArenaState,
+  loadArenaStateFromIdb,
+  saveArenaState,
+  scoreUserTakeForArena,
+  submitArenaRewardClaim,
+  submitPlayerPerformance,
+  swapPlayerTeam,
+  type ArenaFormat,
+  type ArenaMatch,
+  type ArenaRewardTier,
+  type ArenaState,
+  type ArenaTeamId,
+} from '../services/arenaService';
+
+interface ArenaViewProps {
+  uiLanguage: string;
+  storedRecordings: StoredRecordingEntry[];
+  userSummary: {
+    totalXp: number;
+    avgScore: number;
+    totalRecordings: number;
+  };
+  initialRoomCode?: string;
+  onAwardXp?: (amount: number) => void;
+}
+
+type ArenaSubView = 'lobbies' | 'stage' | 'leaderboard';
+
+export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
+  uiLanguage,
+  storedRecordings,
+  userSummary,
+  initialRoomCode,
+  onAwardXp,
+}) => {
+  const t = getUiStrings(uiLanguage);
+  const [arenaState, setArenaState] = useState<ArenaState>(() => loadArenaState());
+  const [subView, setSubView] = useState<ArenaSubView>('lobbies');
+  const [formatFilter, setFormatFilter] = useState<ArenaFormat | 'all'>('all');
+  const [joinCodeInput, setJoinCodeInput] = useState('');
+  const [statusBanner, setStatusBanner] = useState<{type: 'ok' | 'err'; text: string} | null>(null);
+
+  // Create room modal/panel state
+  const [showCreateForm, setShowCreateForm] = useState(false);
+  const [newRoomTitle, setNewRoomTitle] = useState('Midnight Studio Clash');
+  const [newRoomFormat, setNewRoomFormat] = useState<ArenaFormat>('2v2');
+  const [newRoomGenre, setNewRoomGenre] = useState(VOICE_GENRES[0]?.name || 'Anime & Character Dubbing');
+  const [newRoomLanguage, setNewRoomLanguage] = useState(uiLanguage || 'English');
+  const [newRoomTimer, setNewRoomTimer] = useState(90);
+  const [newRoomScript, setNewRoomScript] = useState(
+    'HERO: Stand your ground — hold every syllable cleanly under pressure!\nRIVAL: Let us hear if your breath lasts to the final beat!',
+  );
+  const [newRoomFillBots, setNewRoomFillBots] = useState(true);
+
+  // Handle customization
+  const [editingHandle, setEditingHandle] = useState(false);
+  const [handleDraft, setHandleDraft] = useState(arenaState.localUserHandle);
+
+  // Arena Live Recording & Submission State
+  const [isRecordingTake, setIsRecordingTake] = useState(false);
+  const [recordingSec, setRecordingSec] = useState(0);
+  const [selectedStudioTakeId, setSelectedStudioTakeId] = useState('');
+  const [isScoringTake, setIsScoringTake] = useState(false);
+  const arenaScoreSim = useCosmicSimulation(
+    isScoringTake,
+    false,
+    statusBanner?.type === 'err',
+  );
+
+  // Match Stage Player State
+  const [playingTeam, setPlayingTeam] = useState<ArenaTeamId | null>(null);
+  const [stageProgressSec, setStageProgressSec] = useState(0);
+  const [copiedCode, setCopiedCode] = useState(false);
+
+  // Leaderboard Filters & Claim Modal
+  const [lbScope, setLbScope] = useState<'global' | 'seasonal' | 'solo_1v1' | 'squads'>('global');
+  const [lbSearch, setLbSearch] = useState('');
+  const [claimTierModal, setClaimTierModal] = useState<ArenaRewardTier | null>(null);
+  const [claimName, setClaimName] = useState('');
+  const [claimEmail, setClaimEmail] = useState('');
+  const [claimDetail, setClaimDetail] = useState('');
+
+  // Refs
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const micStreamRef = useRef<MediaStream | null>(null);
+  const audioChunksRef = useRef<BlobPart[]>([]);
+  const recTimerRef = useRef<number | null>(null);
+  const roundTimerRef = useRef<number | null>(null);
+  const stageRafRef = useRef<number | null>(null);
+  const stageProgressRef = useRef<number>(0);
+  const playingTeamRef = useRef<ArenaTeamId | null>(null);
+  const stageAudioCtxRef = useRef<AudioContext | null>(null);
+  const stageVideoRef = useRef<HTMLVideoElement | null>(null);
+  const stageCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const videoUploadInputRef = useRef<HTMLInputElement | null>(null);
+  const transportRef = useRef(createLocalBroadcastTransport());
+
+  // Hydrate newer state from IndexedDB on mount and handle invite code deep-links
+  useEffect(() => {
+    let cancelled = false;
+    void loadArenaStateFromIdb().then((idbState) => {
+      if (cancelled || !idbState) return;
+      setArenaState((prev) => {
+        // Merge only if IDB has at least as many matches/points
+        if (idbState.localArenaPoints >= prev.localArenaPoints && idbState.matches?.length > 0) {
+          return idbState;
+        }
+        return prev;
+      });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (initialRoomCode && initialRoomCode.trim()) {
+      setArenaState((prev) => {
+        const res = joinArenaRoomByCode(prev, initialRoomCode);
+        if (res.ok) {
+          saveArenaState(res.state);
+          return res.state;
+        }
+        return prev;
+      });
+      setSubView('lobbies');
+    }
+  }, [initialRoomCode]);
+
+  // Listen to cross-tab BroadcastChannel updates (realtime adapter hook)
+  useEffect(() => {
+    const transport = transportRef.current;
+    const unsub = transport.onRemoteMatchUpdate((remoteMatch) => {
+      setArenaState((prev) => {
+        const exists = prev.matches.some((m) => m.id === remoteMatch.id);
+        const nextMatches = exists
+          ? prev.matches.map((m) => (m.id === remoteMatch.id ? remoteMatch : m))
+          : [remoteMatch, ...prev.matches];
+        return {...prev, matches: nextMatches};
+      });
+    });
+    return unsub;
+  }, []);
+
+  const commitState = useCallback((next: ArenaState, broadcastMatch?: ArenaMatch) => {
+    setArenaState(next);
+    saveArenaState(next);
+    if (broadcastMatch) {
+      transportRef.current.broadcastMatchState(broadcastMatch);
+    }
+  }, []);
+
+  const activeMatch = useMemo(() => {
+    return (
+      arenaState.matches.find((m) => m.id === arenaState.activeMatchId) ||
+      arenaState.matches[0]
+    );
+  }, [arenaState.matches, arenaState.activeMatchId]);
+
+  const filteredMatches = useMemo(() => {
+    if (formatFilter === 'all') return arenaState.matches;
+    return arenaState.matches.filter((m) => m.format === formatFilter);
+  }, [arenaState.matches, formatFilter]);
+
+  const activeHybrid = useMemo(
+    () => (activeMatch ? computeMatchWinner(activeMatch) : null),
+    [activeMatch],
+  );
+
+  const localSlotInActive = useMemo(
+    () =>
+      activeMatch?.players.find(
+        (p) => p.isLocalUser || p.id === arenaState.localUserId,
+      ),
+    [activeMatch, arenaState.localUserId],
+  );
+
+  const {entries: leaderboardEntries, currentUserEntry} = useMemo(
+    () =>
+      buildArenaLeaderboard(arenaState, userSummary, {
+        scope: lbScope,
+        search: lbSearch,
+      }),
+    [
+      arenaState.localUserHandle,
+      arenaState.localSquadTag,
+      arenaState.localArenaPoints,
+      arenaState.localWins,
+      arenaState.localMatches,
+      userSummary,
+      lbScope,
+      lbSearch,
+    ],
+  );
+
+  // Live Round Countdown Ticker when match.status === 'live'
+  useEffect(() => {
+    if (roundTimerRef.current) {
+      window.clearInterval(roundTimerRef.current);
+      roundTimerRef.current = null;
+    }
+    if (!activeMatch || activeMatch.status !== 'live') return;
+
+    roundTimerRef.current = window.setInterval(() => {
+      setArenaState((prev) => {
+        const cur = prev.matches.find((m) => m.id === prev.activeMatchId);
+        if (!cur || cur.status !== 'live') return prev;
+        const nextLeft = Math.max(0, cur.currentRoundSecLeft - 1);
+        const nextStatus = nextLeft === 0 ? 'voting' : 'live';
+        const nextMatch: ArenaMatch = {
+          ...cur,
+          currentRoundSecLeft: nextLeft,
+          status: nextStatus,
+          winnerTeam: nextStatus === 'voting' ? computeMatchWinner(cur).winnerTeam : cur.winnerTeam,
+        };
+        const nextState = {
+          ...prev,
+          matches: prev.matches.map((m) => (m.id === cur.id ? nextMatch : m)),
+        };
+        if (nextLeft === 0) saveArenaState(nextState);
+        return nextState;
+      });
+    }, 1000);
+
+    return () => {
+      if (roundTimerRef.current) {
+        window.clearInterval(roundTimerRef.current);
+        roundTimerRef.current = null;
+      }
+    };
+  }, [activeMatch?.id, activeMatch?.status]);
+
+  // Cleanup recording / stage playback audio on unmount
+  const stopStagePlayback = useCallback(() => {
+    if (stageRafRef.current) {
+      cancelAnimationFrame(stageRafRef.current);
+      stageRafRef.current = null;
+    }
+    playingTeamRef.current = null;
+    stageProgressRef.current = 0;
+    if (stageAudioCtxRef.current && stageAudioCtxRef.current.state !== 'closed') {
+      void stageAudioCtxRef.current.close();
+      stageAudioCtxRef.current = null;
+    }
+    if (stageVideoRef.current && !stageVideoRef.current.paused) {
+      stageVideoRef.current.pause();
+    }
+    setPlayingTeam(null);
+    setStageProgressSec(0);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      stopStagePlayback();
+      if (recTimerRef.current) window.clearInterval(recTimerRef.current);
+      if (micStreamRef.current) {
+        micStreamRef.current.getTracks().forEach((tr) => tr.stop());
+      }
+    };
+  }, [stopStagePlayback]);
+
+  useEffect(() => {
+    cosmicAudio.setMicRecordingActive(isRecordingTake);
+    return () => {
+      cosmicAudio.setMicRecordingActive(false);
+    };
+  }, [isRecordingTake]);
+
+  const drawStageFrame = useCallback(
+    (progressSec: number, activeTeam: ArenaTeamId | null) => {
+      if (subView !== 'stage' || !activeMatch || activeMatch.customVideoUrl) return;
+      const canvas = stageCanvasRef.current;
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      const bg = ctx.createLinearGradient(0, 0, w, h);
+      bg.addColorStop(0, '#090C12');
+      bg.addColorStop(1, '#11151E');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, w, h);
+
+      const activePlayers = activeMatch.players.filter((p) =>
+        activeTeam ? p.team === activeTeam : true,
+      );
+      const activeLead =
+        activePlayers[Math.floor(progressSec / 2.2) % Math.max(1, activePlayers.length)];
+
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.08)';
+      ctx.lineWidth = 1;
+      for (let x = 0; x < w; x += 64) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, h);
+        ctx.stroke();
+      }
+      for (let y = 0; y < h; y += 64) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(w, y);
+        ctx.stroke();
+      }
+
+      const barCount = 36;
+      const barGap = 6;
+      const barWidth = (w - 120 - barGap * (barCount - 1)) / barCount;
+      const centerY = h * 0.52;
+
+      for (let i = 0; i < barCount; i++) {
+        const phase = progressSec * 4.5 + i * 0.42;
+        const amp = activeTeam
+          ? 22 + Math.abs(Math.sin(phase) * Math.cos(phase * 0.5)) * 78
+          : 12 + Math.abs(Math.sin(i * 0.5)) * 22;
+        const isTeamA = activeTeam === 'A' || (!activeTeam && i < barCount / 2);
+        ctx.fillStyle = isTeamA ? 'rgba(245, 158, 11, 0.85)' : 'rgba(52, 211, 153, 0.82)';
+        const x = 60 + i * (barWidth + barGap);
+        ctx.beginPath();
+        ctx.roundRect(x, centerY - amp / 2, barWidth, amp, 3);
+        ctx.fill();
+      }
+
+      ctx.fillStyle = 'rgba(17, 21, 30, 0.88)';
+      ctx.fillRect(24, 20, w - 48, 44);
+      ctx.strokeStyle = 'rgba(245, 158, 11, 0.35)';
+      ctx.strokeRect(24, 20, w - 48, 44);
+
+      ctx.font = '600 14px "Plus Jakarta Sans", sans-serif';
+      ctx.fillStyle = '#F8FAFC';
+      ctx.fillText(
+        `${activeMatch.title} · ${activeMatch.format.toUpperCase()} Showcase`,
+        40,
+        47,
+      );
+
+      ctx.font = '600 13px "JetBrains Mono", monospace';
+      ctx.fillStyle = activeTeam === 'B' ? '#34D399' : '#FBBF24';
+      const labelRight = activeTeam
+        ? `TEAM ${activeTeam} · ${progressSec.toFixed(1)}s`
+        : `READY · ${activeMatch.videoDurationSec}s CLIP`;
+      const mWidth = ctx.measureText(labelRight).width;
+      ctx.fillText(labelRight, w - 40 - mWidth, 47);
+
+      const lineText =
+        activeLead?.lineDelivered ||
+        activeMatch.sceneScript.split('\n')[0] ||
+        activeMatch.promptTitle;
+      ctx.fillStyle = 'rgba(2, 6, 23, 0.88)';
+      ctx.beginPath();
+      ctx.roundRect(40, h - 88, w - 80, 62, 8);
+      ctx.fill();
+
+      ctx.font = '600 13px "JetBrains Mono", monospace';
+      ctx.fillStyle = activeLead?.team === 'B' ? '#34D399' : '#FBBF24';
+      ctx.fillText(
+        activeLead
+          ? `Team ${activeLead.team} · ${activeLead.handle} (${activeLead.aiScore?.overall ?? '--'} AI)`
+          : 'Arena Showcase',
+        58,
+        h - 64,
+      );
+
+      ctx.font = '500 15px "Plus Jakarta Sans", sans-serif';
+      ctx.fillStyle = '#E2E8F0';
+      const clippedLine = lineText.length > 74 ? `${lineText.slice(0, 71)}...` : lineText;
+      ctx.fillText(clippedLine, 58, h - 40);
+    },
+    [subView, activeMatch],
+  );
+
+  // Draw static stage frame when paused/opened, and run rAF loop only while playingTeam is active
+  useEffect(() => {
+    drawStageFrame(stageProgressRef.current, playingTeam);
+  }, [drawStageFrame, playingTeam]);
+
+  // Play real team audio (user's AudioBuffer if available, else WebAudio formant showcase voice)
+  const handlePlayTeamStage = async (team: ArenaTeamId) => {
+    if (!activeMatch) return;
+    if (playingTeam === team) {
+      stopStagePlayback();
+      return;
+    }
+    stopStagePlayback();
+
+    playingTeamRef.current = team;
+    stageProgressRef.current = 0;
+    setPlayingTeam(team);
+    setStageProgressSec(0);
+
+    // Sync custom uploaded video element if attached
+    if (stageVideoRef.current && activeMatch.customVideoUrl) {
+      stageVideoRef.current.currentTime = 0;
+      void stageVideoRef.current.play().catch(() => {});
+    }
+
+    const teamPlayers = activeMatch.players.filter((p) => p.team === team);
+    const localSubmitted = teamPlayers.find((p) => p.isLocalUser && p.takeId);
+    const matchingRec = localSubmitted?.takeId
+      ? storedRecordings.find((r) => r.id === localSubmitted.takeId)
+      : undefined;
+
+    try {
+      const ctx = new AudioContext();
+      stageAudioCtxRef.current = ctx;
+
+      if (matchingRec && (matchingRec.audioBlob || matchingRec.audioBase64)) {
+        const ab = matchingRec.audioBlob
+          ? await matchingRec.audioBlob.arrayBuffer()
+          : (base64ToBytes(matchingRec.audioBase64 || '').buffer as ArrayBuffer);
+        const decoded = await ctx.decodeAudioData(ab.slice(0));
+        const src = ctx.createBufferSource();
+        src.buffer = decoded;
+        src.connect(ctx.destination);
+        src.start();
+      } else {
+        // Expressive multi-syllable WebAudio showcase cadence for opponent/demo performers
+        const leadPitch = teamPlayers[0]?.synthPitchHz || (team === 'A' ? 145 : 172);
+        const now = ctx.currentTime;
+        const phrases = [0, 0.45, 0.9, 1.5, 2.0, 2.55, 3.2, 3.85];
+        phrases.forEach((offsetSec, idx) => {
+          const osc = ctx.createOscillator();
+          const filter = ctx.createBiquadFilter();
+          const gain = ctx.createGain();
+          osc.type = 'sawtooth';
+          const f0 = leadPitch * (1 + Math.sin(idx * 0.9) * 0.14);
+          osc.frequency.setValueAtTime(f0, now + offsetSec);
+          osc.frequency.linearRampToValueAtTime(f0 * 1.08, now + offsetSec + 0.18);
+          osc.frequency.linearRampToValueAtTime(f0 * 0.92, now + offsetSec + 0.36);
+
+          filter.type = 'bandpass';
+          filter.frequency.value = team === 'A' ? 780 : 980;
+          filter.Q.value = 3.2;
+
+          gain.gain.setValueAtTime(0.0001, now + offsetSec);
+          gain.gain.exponentialRampToValueAtTime(0.11, now + offsetSec + 0.05);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + offsetSec + 0.38);
+
+          osc.connect(filter);
+          filter.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + offsetSec);
+          osc.stop(now + offsetSec + 0.4);
+        });
+      }
+    } catch {
+      // Visual stage still advances smoothly even if WebAudio blocked
+    }
+
+    const totalDur = Math.max(5, Math.min(20, activeMatch.videoDurationSec || 10));
+    const startTs = performance.now();
+    let lastUiSync = 0;
+
+    const animateStage = (nowTs: number) => {
+      if (playingTeamRef.current !== team) return;
+      const elapsed = (nowTs - startTs) / 1000;
+      if (elapsed >= totalDur) {
+        stopStagePlayback();
+        return;
+      }
+      stageProgressRef.current = elapsed;
+      drawStageFrame(elapsed, team);
+      if (nowTs - lastUiSync >= 200) {
+        lastUiSync = nowTs;
+        setStageProgressSec(elapsed);
+      }
+      stageRafRef.current = requestAnimationFrame(animateStage);
+    };
+
+    stageRafRef.current = requestAnimationFrame(animateStage);
+  };
+
+  // Create Custom Room Handler
+  const handleCreateRoom = (e: React.FormEvent) => {
+    e.preventDefault();
+    const {state: nextState, createdMatch} = createArenaRoom(arenaState, {
+      title: newRoomTitle,
+      format: newRoomFormat,
+      promptTitle: `${newRoomGenre} Challenge`,
+      sceneScript: newRoomScript,
+      sceneGenre: newRoomGenre,
+      targetLanguage: newRoomLanguage,
+      roundTimerSec: newRoomTimer,
+      fillSparringBots: newRoomFillBots,
+    });
+    commitState(nextState, createdMatch);
+    setShowCreateForm(false);
+    setStatusBanner({
+      type: 'ok',
+      text: `Created ${createdMatch.format.toUpperCase()} battle room "${createdMatch.title}" (Invite Code: ${createdMatch.roomCode}).`,
+    });
+    onAwardXp?.(15);
+  };
+
+  // Join by Room Code
+  const handleJoinByCode = (e: React.FormEvent) => {
+    e.preventDefault();
+    const res = joinArenaRoomByCode(arenaState, joinCodeInput);
+    if (!res.ok) {
+      setStatusBanner({type: 'err', text: res.reason || 'Could not join room.'});
+      return;
+    }
+    const joinedMatch = res.state.matches.find((m) => m.id === res.matchId);
+    commitState(res.state, joinedMatch);
+    setJoinCodeInput('');
+    setStatusBanner({
+      type: 'ok',
+      text: res.reason || `Joined Arena room ${joinedMatch?.roomCode || ''}.`,
+    });
+  };
+
+  // Copy Invite Link
+  const handleCopyInviteLink = () => {
+    if (!activeMatch) return;
+    const base =
+      typeof window !== 'undefined'
+        ? `${window.location.origin}${window.location.pathname}?arena=${activeMatch.roomCode}`
+        : `https://voice-forge.in/?arena=${activeMatch.roomCode}`;
+    if (typeof navigator !== 'undefined' && navigator.clipboard) {
+      void navigator.clipboard.writeText(base).catch(() => {});
+    }
+    setCopiedCode(true);
+    window.setTimeout(() => setCopiedCode(false), 2000);
+    setStatusBanner({
+      type: 'ok',
+      text: `Copied invite link & code (${activeMatch.roomCode}) to clipboard.`,
+    });
+  };
+
+  const scoreAndSubmitArenaAudio = async (
+    ab: ArrayBuffer,
+    meta: {
+      takeId?: string;
+      takeTitle: string;
+      fallbackPitch?: number;
+      xp: number;
+      formatSuccess: (s: ReturnType<typeof scoreUserTakeForArena>) => string;
+    },
+  ) => {
+    if (!activeMatch) return;
+    const ctx = new AudioContext();
+    const decoded = await ctx.decodeAudioData(ab.slice(0));
+    void ctx.close();
+    const diag = analyzeVocalPerformanceFrames(decoded.getChannelData(0), decoded.sampleRate);
+    const aiScore = scoreUserTakeForArena(diag, {
+      targetDurationSec: activeMatch.videoDurationSec,
+      targetPitchHz: 155,
+    });
+    const updatedState = submitPlayerPerformance(arenaState, activeMatch.id, arenaState.localUserId, {
+      takeId: meta.takeId,
+      takeTitle: meta.takeTitle,
+      audioDurationSec: decoded.duration,
+      synthPitchHz: diag.avgPitchHz || meta.fallbackPitch || 155,
+      lineDelivered: activeMatch.sceneScript.split('\n')[0] || activeMatch.promptTitle,
+      aiScore,
+    });
+    commitState(updatedState, updatedState.matches.find((m) => m.id === activeMatch.id));
+    setStatusBanner({type: 'ok', text: meta.formatSuccess(aiScore)});
+    setSubView('stage');
+    onAwardXp?.(meta.xp);
+  };
+
+  // Live Mic Recording Inside Arena
+  const handleStartArenaRecording = async () => {
+    if (!activeMatch || isRecordingTake) return;
+    setStatusBanner(null);
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({audio: true});
+      micStreamRef.current = stream;
+      audioChunksRef.current = [];
+
+      const nextMatches = arenaState.matches.map((m) =>
+        m.id === activeMatch.id
+          ? {
+              ...m,
+              status: m.status === 'lobby' ? ('live' as const) : m.status,
+              players: m.players.map((p) =>
+                p.isLocalUser ? {...p, status: 'recording' as const, micMuted: false} : p,
+              ),
+            }
+          : m,
+      );
+      commitState({...arenaState, matches: nextMatches});
+
+      const recorder = new MediaRecorder(stream);
+      mediaRecorderRef.current = recorder;
+      recorder.ondataavailable = (ev) => {
+        if (ev.data.size > 0) audioChunksRef.current.push(ev.data);
+      };
+      recorder.onstop = async () => {
+        if (recTimerRef.current) {
+          window.clearInterval(recTimerRef.current);
+          recTimerRef.current = null;
+        }
+        stream.getTracks().forEach((tr) => tr.stop());
+        micStreamRef.current = null;
+        setIsRecordingTake(false);
+
+        const blob = new Blob(audioChunksRef.current, {type: recorder.mimeType || 'audio/webm'});
+        setIsScoringTake(true);
+        try {
+          await scoreAndSubmitArenaAudio(await blob.arrayBuffer(), {
+            takeTitle: `${arenaState.localUserHandle} Live Arena Take`,
+            xp: 30,
+            formatSuccess: (aiScore) =>
+              `Live Arena take analyzed & submitted! AI Recognition Score: ${aiScore.overall}/100 (${aiScore.breakCount} vocal breaks).`,
+          });
+        } catch {
+          setStatusBanner({
+            type: 'err',
+            text: 'Could not decode recorded audio. Make sure microphone captured >= 0.5s of audio.',
+          });
+        } finally {
+          setIsScoringTake(false);
+        }
+      };
+
+      recorder.start();
+      setIsRecordingTake(true);
+      setRecordingSec(0);
+      recTimerRef.current = window.setInterval(() => setRecordingSec((s) => s + 1), 1000);
+    } catch {
+      setStatusBanner({
+        type: 'err',
+        text: 'Microphone access denied or unavailable. You can also submit any saved Studio take below!',
+      });
+    }
+  };
+
+  const handleStopArenaRecording = () => {
+    if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
+      mediaRecorderRef.current.stop();
+    }
+  };
+
+  // Submit Selected Saved Studio Recording into Arena Match
+  const handleSubmitStudioTake = async () => {
+    if (!activeMatch || !selectedStudioTakeId) {
+      setStatusBanner({type: 'err', text: 'Select a saved VoiceForge Studio recording first.'});
+      return;
+    }
+    const rec = storedRecordings.find((r) => r.id === selectedStudioTakeId);
+    if (!rec) return;
+
+    setIsScoringTake(true);
+    setStatusBanner(null);
+    try {
+      const ab = rec.audioBlob
+        ? await rec.audioBlob.arrayBuffer()
+        : rec.audioBase64
+          ? (base64ToBytes(rec.audioBase64).buffer as ArrayBuffer)
+          : null;
+      if (!ab) {
+        setStatusBanner({type: 'err', text: 'Selected recording has no decodable audio payload.'});
+        return;
+      }
+      await scoreAndSubmitArenaAudio(ab, {
+        takeId: rec.id,
+        takeTitle: rec.title,
+        fallbackPitch: rec.avgPitchHz,
+        xp: 25,
+        formatSuccess: (aiScore) =>
+          `Submitted "${rec.title}"! AI Voice Recognition Score: ${aiScore.overall}/100 (Constancy ${aiScore.constancy}%, Breaks: ${aiScore.breakCount}).`,
+      });
+    } catch {
+      setStatusBanner({type: 'err', text: 'Failed to decode selected studio recording.'});
+    } finally {
+      setIsScoringTake(false);
+    }
+  };
+
+  // Attach Local Match Video to Showcase Stage
+  const handleAttachMatchVideo = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file || !activeMatch) return;
+    const url = URL.createObjectURL(file);
+    const nextMatches = arenaState.matches.map((m) =>
+      m.id === activeMatch.id
+        ? {...m, customVideoUrl: url, videoTrackTitle: file.name}
+        : m,
+    );
+    setArenaState((prev) => ({...prev, matches: nextMatches}));
+    setStatusBanner({
+      type: 'ok',
+      text: `Attached match video "${file.name}" to the Arena Stage Player.`,
+    });
+    setSubView('stage');
+  };
+
+  // Vote Handler with Anti-Duplicate Guard
+  const handleVoteForTeam = (team: ArenaTeamId) => {
+    if (!activeMatch) return;
+    const res = castArenaVote(arenaState, activeMatch.id, team, arenaState.localUserId);
+    if (!res.ok) {
+      setStatusBanner({type: 'err', text: res.reason || 'Vote failed.'});
+      return;
+    }
+    const updatedMatch = res.state.matches.find((m) => m.id === activeMatch.id);
+    commitState(res.state, updatedMatch);
+    setStatusBanner({
+      type: 'ok',
+      text: `Vote recorded for Team ${team}! Hybrid winner recalculated (60% AI Voice + 40% Community Votes).`,
+    });
+    onAwardXp?.(10);
+  };
+
+  // Reward Claim Submit
+  const handleSubmitClaim = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!claimTierModal) return;
+    const res = submitArenaRewardClaim(arenaState, {
+      tier: claimTierModal,
+      rankAtClaim: currentUserEntry.rank,
+      recipientName: claimName,
+      contactEmail: claimEmail,
+      deliveryDetail: claimDetail,
+    });
+    if (!res.ok) {
+      setStatusBanner({type: 'err', text: res.reason || 'Could not submit reward claim.'});
+      return;
+    }
+    commitState(res.state);
+    setClaimTierModal(null);
+    setClaimName('');
+    setClaimEmail('');
+    setClaimDetail('');
+    setStatusBanner({
+      type: 'ok',
+      text: 'Season reward claim submitted for fair-play audit & verification!',
+    });
+  };
+
+  const userVoteReceipt = activeMatch ? arenaState.votedMatchMap[activeMatch.id] : undefined;
+
+  return (
+    <div className="space-y-6 max-w-7xl mx-auto pb-16">
+      {/* Top Arena Header */}
+      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 border-b border-white/[0.07] pb-5">
+        <div className="space-y-1.5">
+          <div className="flex flex-wrap items-center gap-2 text-xs text-slate-400">
+            <span className="font-semibold text-amber-400">{arenaState.seasonTitle}</span>
+            <span aria-hidden="true">·</span>
+            <span>{arenaState.seasonEndsLabel}</span>
+            <span aria-hidden="true">·</span>
+            <span className="font-mono tabular-nums text-emerald-400">
+              Your Rank #{currentUserEntry.rank} ({currentUserEntry.arenaPoints} pts)
+            </span>
+          </div>
+          <h1 className="font-display text-2xl sm:text-3xl font-bold text-slate-100">
+            {t.arenaTitle || 'VoiceForge Competitive Arena'}
+          </h1>
+          <p className="text-xs sm:text-sm text-slate-400 max-w-3xl">
+            {t.arenaSubtitle ||
+              '1v1 to 8v8 squad battles · Hybrid AI + Community Voting · Ranked Season Rewards'}
+          </p>
+        </div>
+
+        {/* Profile Tag + Segmented Sub-View Switcher */}
+        <div className="flex flex-col sm:flex-row sm:items-center gap-3 shrink-0">
+          {editingHandle ? (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                const clean = handleDraft.trim() || 'StudioPerformer';
+                const nextMatches = arenaState.matches.map((m) => ({
+                  ...m,
+                  players: m.players.map((p) =>
+                    p.isLocalUser ? {...p, handle: clean, avatarTag: clean.slice(0, 2).toUpperCase()} : p,
+                  ),
+                }));
+                commitState({...arenaState, localUserHandle: clean, matches: nextMatches});
+                setEditingHandle(false);
+              }}
+              className="flex items-center gap-1.5"
+            >
+              <label htmlFor="arena-handle-input" className="sr-only">
+                Performer handle
+              </label>
+              <input
+                id="arena-handle-input"
+                name="arenaHandle"
+                type="text"
+                maxLength={22}
+                value={handleDraft}
+                onChange={(e) => setHandleDraft(e.target.value)}
+                className="rounded-lg border border-slate-700 bg-[#11151E] px-2.5 py-1.5 text-xs text-slate-100 w-36"
+              />
+              <button
+                type="submit"
+                className="min-h-[34px] px-2.5 rounded-lg bg-amber-500 text-slate-950 text-xs font-semibold"
+              >
+                Save
+              </button>
+            </form>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                setHandleDraft(arenaState.localUserHandle);
+                setEditingHandle(true);
+              }}
+              className="min-h-[38px] inline-flex items-center gap-2 rounded-lg border border-white/[0.07] bg-[#11151E] hover:border-slate-700 px-3 py-1.5 text-xs text-slate-300 whitespace-nowrap"
+            >
+              <span className="h-6 w-6 rounded bg-amber-500/15 text-amber-400 font-mono font-bold flex items-center justify-center">
+                {arenaState.localUserHandle.slice(0, 2).toUpperCase()}
+              </span>
+              <span className="font-medium text-slate-100">{arenaState.localUserHandle}</span>
+              <span className="text-slate-500 font-mono">Edit</span>
+            </button>
+          )}
+
+          <div className="inline-flex items-center gap-1.5 p-1 rounded-lg border border-white/[0.08] vf-cosmic-subcard">
+            <Tactile3DButton
+              type="button"
+              icon="arena"
+              iconSize="xs"
+              variant={subView === 'lobbies' ? 'amber' : 'dark'}
+              onClick={() => setSubView('lobbies')}
+              className="min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap"
+            >
+              <span>{t.arenaRoomsTab || 'Match Lobbies (1v1–8v8)'}</span>
+            </Tactile3DButton>
+            <Tactile3DButton
+              type="button"
+              icon="film"
+              iconSize="xs"
+              variant={subView === 'stage' ? 'amber' : 'dark'}
+              onClick={() => setSubView('stage')}
+              className="min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap"
+            >
+              <span>{t.arenaStageTab || 'Match Stage & Voting'}</span>
+            </Tactile3DButton>
+            <Tactile3DButton
+              type="button"
+              icon="progress"
+              iconSize="xs"
+              variant={subView === 'leaderboard' ? 'amber' : 'dark'}
+              vfxTone="emerald"
+              onClick={() => setSubView('leaderboard')}
+              className="min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap"
+            >
+              <span>{t.arenaLeaderboardTab || 'Leaderboard & Rewards'}</span>
+            </Tactile3DButton>
+          </div>
+        </div>
+      </div>
+
+      <CosmicProcessSimulation
+        active={isScoringTake}
+        phase={arenaScoreSim.phase}
+        theme="star_ignite"
+        compact
+        label="Auditing Arena Vocal Submission..."
+        sublabel="Measuring pitch constancy, break avoidance, emotion energy & match sync"
+      />
+
+      {/* Feedback Banner */}
+      {statusBanner && (
+        <div
+          role={statusBanner.type === 'err' ? 'alert' : 'status'}
+          className={`flex items-center justify-between gap-3 rounded-lg border p-3.5 text-xs sm:text-sm ${
+            statusBanner.type === 'err'
+              ? 'border-red-500/40 bg-red-500/10 text-red-200'
+              : 'border-emerald-500/40 bg-emerald-500/10 text-emerald-200'
+          }`}
+        >
+          <span>{statusBanner.text}</span>
+          <button
+            type="button"
+            onClick={() => setStatusBanner(null)}
+            aria-label="Dismiss notification"
+            className="p-1 text-slate-400 hover:text-slate-100"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
+
+      {/* ========================================================= */}
+      {/* SUB-VIEW 1: DISCORD-STYLE SQUAD & BATTLE ROOM LOBBIES     */}
+      {/* ========================================================= */}
+      <ModeSpatialPanel
+        modeKey={subView}
+        signature={subView === 'lobbies' ? 'rift' : subView === 'stage' ? 'gates' : 'constellation'}
+      >
+      {subView === 'lobbies' && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          {/* Left Column (4 cols): Discord Channel List + Join Code + Create Room */}
+          <aside
+            data-cosmic-theme="indigo-warp"
+            className="lg:col-span-4 vf-cosmic-surface rounded-xl border border-white/[0.09] p-4 space-y-4"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="font-display text-sm font-bold text-slate-100">
+                Match Lobbies
+              </h2>
+              <button
+                type="button"
+                onClick={() => setShowCreateForm((v) => !v)}
+                className="min-h-[34px] inline-flex items-center gap-1 rounded-lg bg-amber-500 hover:bg-amber-400 px-3 py-1.5 text-xs font-semibold text-slate-950 whitespace-nowrap"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>{showCreateForm ? 'Close Form' : 'New Room'}</span>
+              </button>
+            </div>
+
+            {/* Format Filter Tabs */}
+            <div className="flex items-center gap-1 p-1 rounded-lg vf-cosmic-subcard border border-white/[0.08] overflow-x-auto no-scrollbar">
+              {(['all', '1v1', '2v2', '4v4', '8v8'] as const).map((fmt) => (
+                <button
+                  key={fmt}
+                  type="button"
+                  onClick={() => setFormatFilter(fmt)}
+                  className={`flex-1 px-2 py-1 rounded text-[11px] font-semibold whitespace-nowrap transition-colors ${
+                    formatFilter === fmt
+                      ? 'bg-slate-800 text-amber-400'
+                      : 'text-slate-400 hover:text-slate-200'
+                  }`}
+                >
+                  {fmt === 'all' ? 'All' : fmt.toUpperCase()}
+                </button>
+              ))}
+            </div>
+
+            {/* Create Custom Room Drawer */}
+            {showCreateForm && (
+              <form
+                onSubmit={handleCreateRoom}
+                className="rounded-lg border border-amber-500/35 vf-cosmic-subcard p-3.5 space-y-3 text-xs"
+              >
+                <div className="font-semibold text-amber-300">Create Custom Battle Room</div>
+                <div>
+                  <label htmlFor="arena-new-room-title" className="block text-[11px] text-slate-400 mb-1">
+                    Room Name
+                  </label>
+                  <input
+                    id="arena-new-room-title"
+                    name="newRoomTitle"
+                    type="text"
+                    required
+                    value={newRoomTitle}
+                    onChange={(e) => setNewRoomTitle(e.target.value)}
+                    className="w-full rounded-lg border border-slate-700 bg-[#11151E] px-2.5 py-1.5 text-xs text-slate-100"
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label htmlFor="arena-new-room-format" className="block text-[11px] text-slate-400 mb-1">
+                      Match Format
+                    </label>
+                    <select
+                      id="arena-new-room-format"
+                      name="newRoomFormat"
+                      value={newRoomFormat}
+                      onChange={(e) => setNewRoomFormat(e.target.value as ArenaFormat)}
+                      className="w-full rounded-lg border border-slate-700 bg-[#11151E] px-2 py-1.5 text-xs text-slate-100"
+                    >
+                      <option value="1v1">1v1 Solo Duel</option>
+                      <option value="2v2">2v2 Duo Scene</option>
+                      <option value="4v4">4v4 Squad Clash</option>
+                      <option value="8v8">8v8 Grand Cast War</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label htmlFor="arena-new-room-timer" className="block text-[11px] text-slate-400 mb-1">
+                      Round Timer
+                    </label>
+                    <select
+                      id="arena-new-room-timer"
+                      name="newRoomTimer"
+                      value={newRoomTimer}
+                      onChange={(e) => setNewRoomTimer(Number(e.target.value))}
+                      className="w-full rounded-lg border border-slate-700 bg-[#11151E] px-2 py-1.5 text-xs text-slate-100"
+                    >
+                      <option value={60}>60 seconds</option>
+                      <option value={90}>90 seconds</option>
+                      <option value={120}>120 seconds</option>
+                      <option value={180}>180 seconds</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label htmlFor="arena-new-room-genre" className="block text-[11px] text-slate-400 mb-1">
+                      Scene Genre
+                    </label>
+                    <select
+                      id="arena-new-room-genre"
+                      name="newRoomGenre"
+                      value={newRoomGenre}
+                      onChange={(e) => setNewRoomGenre(e.target.value)}
+                      className="w-full rounded-lg border border-slate-700 bg-[#11151E] px-2 py-1.5 text-xs text-slate-100"
+                    >
+                      {VOICE_GENRES.map((g) => (
+                        <option key={g.id} value={g.name}>
+                          {g.shortName}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label htmlFor="arena-new-room-lang" className="block text-[11px] text-slate-400 mb-1">
+                      Language
+                    </label>
+                    <select
+                      id="arena-new-room-lang"
+                      name="newRoomLanguage"
+                      value={newRoomLanguage}
+                      onChange={(e) => setNewRoomLanguage(e.target.value)}
+                      className="w-full rounded-lg border border-slate-700 bg-[#11151E] px-2 py-1.5 text-xs text-slate-100"
+                    >
+                      {SUPPORTED_LANGUAGES.map((l) => (
+                        <option key={l.code} value={l.name}>
+                          {l.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                <div>
+                  <label htmlFor="arena-new-room-script" className="block text-[11px] text-slate-400 mb-1">
+                    Challenge Prompt / Dialogue Lines
+                  </label>
+                  <textarea
+                    id="arena-new-room-script"
+                    name="newRoomScript"
+                    rows={3}
+                    value={newRoomScript}
+                    onChange={(e) => setNewRoomScript(e.target.value)}
+                    className="w-full rounded-lg border border-slate-700 bg-[#11151E] p-2 text-xs text-slate-100"
+                  />
+                </div>
+
+                <label htmlFor="arena-new-room-fill-bots" className="flex items-center gap-2 text-[11px] text-slate-300 cursor-pointer">
+                  <input
+                    id="arena-new-room-fill-bots"
+                    name="fillSparringBots"
+                    type="checkbox"
+                    checked={newRoomFillBots}
+                    onChange={(e) => setNewRoomFillBots(e.target.checked)}
+                    className="rounded border-slate-700 bg-[#11151E] text-amber-500"
+                  />
+                  <span>Fill open squad seats with AI sparring actors immediately</span>
+                </label>
+
+                <button
+                  type="submit"
+                  className="w-full min-h-[38px] rounded-lg bg-amber-500 hover:bg-amber-400 text-xs font-bold text-slate-950"
+                >
+                  Launch {newRoomFormat.toUpperCase()} Battle Room
+                </button>
+              </form>
+            )}
+
+            {/* Join via Invite Code */}
+            <form onSubmit={handleJoinByCode} className="flex gap-2">
+              <label htmlFor="arena-join-code" className="sr-only">
+                Join Arena room by invite code
+              </label>
+              <input
+                id="arena-join-code"
+                name="joinRoomCode"
+                type="text"
+                placeholder="Invite code (e.g. VF-8V8-999)"
+                value={joinCodeInput}
+                onChange={(e) => setJoinCodeInput(e.target.value)}
+                className="flex-1 rounded-lg border border-slate-700 bg-[#090C12] px-2.5 py-2 text-xs text-slate-100 font-mono"
+              />
+              <button
+                type="submit"
+                className="min-h-[36px] px-3 rounded-lg border border-slate-700 bg-[#090C12] hover:bg-slate-800 text-xs font-semibold text-amber-300 whitespace-nowrap"
+              >
+                Join
+              </button>
+            </form>
+
+            {/* Discord-style Room List */}
+            <div className="space-y-2 max-h-[520px] overflow-y-auto pr-1">
+              {filteredMatches.map((m, idx) => {
+                const isSelected = activeMatch?.id === m.id;
+                const cap = ARENA_FORMAT_META[m.format].maxPlayers;
+                const formatThemeMap: Record<ArenaFormat, CosmicThemeName> = {
+                  '1v1': 'crimson-duel',
+                  '2v2': 'solar-flare',
+                  '4v4': 'violet-void',
+                  '8v8': 'cyan-wave',
+                };
+                return (
+                  <button
+                    key={m.id}
+                    type="button"
+                    data-cosmic-theme={formatThemeMap[m.format]}
+                    onClick={() => commitState({...arenaState, activeMatchId: m.id})}
+                    className={`w-full text-left rounded-lg border p-3 transition-colors vf-cosmic-subcard ${
+                      isSelected
+                        ? 'border-amber-500/75 bg-amber-500/12'
+                        : 'border-white/[0.08] hover:border-sky-400/35'
+                    }`}
+                  >
+                    <CosmicSceneBackdrop variant="arena_lobby_card" accentIndex={idx} />
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-semibold text-slate-100 truncate">
+                        {m.title}
+                      </span>
+                      <span className="font-mono tabular-nums text-[11px] text-amber-400 shrink-0">
+                        {m.format.toUpperCase()}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-1.5 text-[11px] text-slate-400 mt-1 font-mono tabular-nums">
+                      <span>{m.roomCode}</span>
+                      <span aria-hidden="true">·</span>
+                      <span>
+                        {m.players.length}/{cap} voices
+                      </span>
+                      <span aria-hidden="true">·</span>
+                      <span
+                        className={
+                          m.status === 'voting'
+                            ? 'text-emerald-400'
+                            : m.status === 'live'
+                              ? 'text-amber-300'
+                              : 'text-slate-400'
+                        }
+                      >
+                        {m.status === 'lobby'
+                          ? 'Open Lobby'
+                          : m.status === 'live'
+                            ? 'Live Round'
+                            : m.status === 'voting'
+                              ? 'Voting Live'
+                              : 'Completed'}
+                      </span>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </aside>
+
+          {/* Right Column (8 cols): Active Discord-Style Squad Lobby & Booth */}
+          {activeMatch && (
+            <div className="lg:col-span-8 space-y-6">
+              {/* Room Info & Host Controls Bar */}
+              <div
+                data-cosmic-theme="crimson-duel"
+                className="vf-cosmic-surface rounded-xl border border-white/[0.09] p-5 space-y-4"
+              >
+                <CosmicSceneBackdrop variant="arena_battle_collision" />
+                <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+                  <div className="space-y-1">
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-slate-400">
+                      <span className="font-semibold text-amber-400">
+                        {ARENA_FORMAT_META[activeMatch.format].label}
+                      </span>
+                      <span aria-hidden="true">·</span>
+                      <span>{activeMatch.sceneGenre}</span>
+                      <span aria-hidden="true">·</span>
+                      <span>{activeMatch.targetLanguage}</span>
+                      <span aria-hidden="true">·</span>
+                      <span className="font-mono">{activeMatch.roomCode}</span>
+                    </div>
+                    <h2 className="font-display text-xl font-bold text-slate-100">
+                      {activeMatch.title}
+                    </h2>
+                    <p className="text-xs text-slate-400">
+                      Host: {activeMatch.hostHandle} · Win Bonus +{ARENA_FORMAT_META[activeMatch.format].winPoints} Arena Pts
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    <div className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.07] bg-[#090C12] px-3 py-2 text-xs font-mono tabular-nums text-amber-300">
+                      <Timer className="w-3.5 h-3.5" />
+                      <span>{activeMatch.currentRoundSecLeft}s</span>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={handleCopyInviteLink}
+                      className="min-h-[38px] inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-[#090C12] hover:bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-200 whitespace-nowrap"
+                    >
+                      {copiedCode ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5 text-amber-400" />}
+                      <span>{copiedCode ? 'Copied Link' : 'Invite Link'}</span>
+                    </button>
+
+                    <Tactile3DButton
+                      type="button"
+                      icon="film"
+                      iconSize="xs"
+                      variant="amber"
+                      onClick={() => setSubView('stage')}
+                      className="min-h-[38px] inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs whitespace-nowrap"
+                    >
+                      <span>Open Stage &amp; Vote</span>
+                    </Tactile3DButton>
+                  </div>
+                </div>
+
+                {/* Host & Squad Quick Toolbar */}
+                <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-white/[0.07]">
+                  {!localSlotInActive && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const res = joinArenaRoomByCode(arenaState, activeMatch.roomCode);
+                        if (res.ok) commitState(res.state, res.state.matches.find((m) => m.id === activeMatch.id));
+                      }}
+                      className="min-h-[36px] inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 px-3 py-1.5 text-xs font-bold text-slate-950"
+                    >
+                      <UserPlus className="w-3.5 h-3.5" />
+                      <span>Join Open Seat</span>
+                    </button>
+                  )}
+
+                  {localSlotInActive && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const res = swapPlayerTeam(arenaState, activeMatch.id, localSlotInActive.id);
+                          if (!res.ok) {
+                            setStatusBanner({type: 'err', text: res.reason || 'Team swap blocked.'});
+                            return;
+                          }
+                          commitState(res.state, res.state.matches.find((m) => m.id === activeMatch.id));
+                        }}
+                        className="min-h-[36px] inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-[#090C12] hover:bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-200"
+                      >
+                        <Users className="w-3.5 h-3.5 text-amber-400" />
+                        <span>Swap to Team {localSlotInActive.team === 'A' ? 'B' : 'A'}</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const nextMatches = arenaState.matches.map((m) =>
+                            m.id === activeMatch.id
+                              ? {
+                                  ...m,
+                                  players: m.players.map((p) =>
+                                    p.id === localSlotInActive.id
+                                      ? {
+                                          ...p,
+                                          micMuted: !p.micMuted,
+                                          status: !p.micMuted
+                                            ? ('ready' as const)
+                                            : ('mic_active' as const),
+                                        }
+                                      : p,
+                                  ),
+                                }
+                              : m,
+                          );
+                          commitState({...arenaState, matches: nextMatches});
+                        }}
+                        className="min-h-[36px] inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-[#090C12] hover:bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-200"
+                      >
+                        {localSlotInActive.micMuted ? (
+                          <MicOff className="w-3.5 h-3.5 text-red-400" />
+                        ) : (
+                          <Mic className="w-3.5 h-3.5 text-emerald-400" />
+                        )}
+                        <span>{localSlotInActive.micMuted ? 'Unmute Mic' : 'Mic Live'}</span>
+                      </button>
+                    </>
+                  )}
+
+                  {activeMatch.players.length < ARENA_FORMAT_META[activeMatch.format].maxPlayers && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const next = fillOpenSeatsWithSparringSquad(arenaState, activeMatch.id);
+                        commitState(next, next.matches.find((m) => m.id === activeMatch.id));
+                        setStatusBanner({
+                          type: 'ok',
+                          text: `Filled all ${ARENA_FORMAT_META[activeMatch.format].maxPlayers} slots for ${activeMatch.format.toUpperCase()} squad battle.`,
+                        });
+                      }}
+                      className="min-h-[36px] inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-[#090C12] hover:bg-slate-800 px-3 py-1.5 text-xs font-medium text-amber-300"
+                    >
+                      <UserPlus className="w-3.5 h-3.5" />
+                      <span>Fill Open Seats ({activeMatch.format.toUpperCase()})</span>
+                    </button>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const nextStatus =
+                        activeMatch.status === 'lobby'
+                          ? ('live' as const)
+                          : activeMatch.status === 'live'
+                            ? ('voting' as const)
+                            : ('lobby' as const);
+                      const nextMatches = arenaState.matches.map((m) =>
+                        m.id === activeMatch.id
+                          ? {
+                              ...m,
+                              status: nextStatus,
+                              currentRoundSecLeft:
+                                nextStatus === 'lobby' ? m.roundTimerSec : m.currentRoundSecLeft,
+                            }
+                          : m,
+                      );
+                      commitState({...arenaState, matches: nextMatches});
+                    }}
+                    className="min-h-[36px] inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-[#090C12] hover:bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-200 ml-auto"
+                  >
+                    <RefreshCw className="w-3.5 h-3.5 text-amber-400" />
+                    <span>
+                      {activeMatch.status === 'lobby'
+                        ? 'Start Live Round'
+                        : activeMatch.status === 'live'
+                          ? 'Advance to Voting'
+                          : 'Reopen Lobby'}
+                    </span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Discord-Style Team A vs Team B Voice Channel Rosters (supports 1v1 up to 8v8) */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {(['A', 'B'] as const).map((teamId) => {
+                  const capPerTeam = ARENA_FORMAT_META[activeMatch.format].teamSize;
+                  const teamPlayers = activeMatch.players
+                    .filter((p) => p.team === teamId)
+                    .sort((a, b) => a.seatIndex - b.seatIndex);
+                  const teamAvg =
+                    teamId === 'A' ? activeHybrid?.teamA.aiAvg : activeHybrid?.teamB.aiAvg;
+
+                  return (
+                    <div
+                      key={teamId}
+                      data-cosmic-theme={teamId === 'A' ? 'crimson-duel' : 'cyan-wave'}
+                      className="vf-cosmic-surface rounded-xl border border-white/[0.09] p-4 space-y-3"
+                    >
+                      <CosmicSceneBackdrop variant={teamId === 'A' ? 'arena_team_a' : 'arena_team_b'} />
+                      <div className="flex items-center justify-between border-b border-white/[0.07] pb-2.5">
+                        <div className="flex items-center gap-2">
+                          <span
+                            className={`text-sm font-bold ${
+                              teamId === 'A' ? 'text-amber-400' : 'text-emerald-400'
+                            }`}
+                          >
+                            Team {teamId} Voice Channel
+                          </span>
+                          <span className="text-xs font-mono tabular-nums text-slate-400">
+                            {teamPlayers.length}/{capPerTeam}
+                          </span>
+                        </div>
+                        <span className="text-xs font-mono tabular-nums text-slate-300">
+                          AI Avg: {teamAvg ? `${teamAvg}` : '--'}
+                        </span>
+                      </div>
+
+                      <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
+                        {Array.from({length: capPerTeam}, (_, seatIdx) => {
+                          const slot = teamPlayers.find((p) => p.seatIndex === seatIdx);
+                          if (!slot) {
+                            return (
+                              <div
+                                key={`empty-${teamId}-${seatIdx}`}
+                                className="flex items-center justify-between rounded-lg border border-dashed border-sky-400/25 vf-cosmic-subcard px-3 py-2 text-xs text-slate-500"
+                              >
+                                <span>Seat {seatIdx + 1} · Open Voice Slot</span>
+                                <span className="font-mono text-[11px]">Waiting</span>
+                              </div>
+                            );
+                          }
+
+                          const statusText =
+                            slot.status === 'recording'
+                              ? 'Recording Live'
+                              : slot.status === 'mic_active'
+                                ? 'Mic Active'
+                                : slot.status === 'submitted'
+                                  ? 'Take Submitted'
+                                  : 'Ready';
+
+                          return (
+                            <div
+                              key={slot.id}
+                              className={`flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-xs vf-cosmic-subcard ${
+                                slot.isLocalUser
+                                  ? 'border-amber-500/45 bg-amber-500/10'
+                                  : 'border-white/[0.08]'
+                              }`}
+                            >
+                              <div className="flex items-center gap-2.5 min-w-0">
+                                <span
+                                  className={`h-7 w-7 rounded-md font-mono text-[11px] font-bold flex items-center justify-center shrink-0 ${
+                                    teamId === 'A'
+                                      ? 'bg-amber-500/15 text-amber-300'
+                                      : 'bg-emerald-500/15 text-emerald-300'
+                                  }`}
+                                >
+                                  {slot.avatarTag}
+                                </span>
+                                <div className="min-w-0">
+                                  <div className="flex items-center gap-1.5 font-semibold text-slate-100 truncate">
+                                    <span className="truncate">{slot.handle}</span>
+                                    {slot.isHost && <Crown className="w-3 h-3 text-amber-400 shrink-0" />}
+                                  </div>
+                                  <div className="text-[11px] text-slate-400 truncate">
+                                    {statusText}
+                                    <span aria-hidden="true"> · </span>
+                                    <span className="font-mono tabular-nums">{slot.arenaPoints} pts</span>
+                                  </div>
+                                </div>
+                              </div>
+
+                              <div className="flex items-center gap-2 shrink-0">
+                                {slot.aiScore ? (
+                                  <span className="font-mono tabular-nums text-xs font-semibold text-emerald-400">
+                                    {slot.aiScore.overall}/100
+                                  </span>
+                                ) : slot.micMuted ? (
+                                  <MicOff className="w-3.5 h-3.5 text-red-400" />
+                                ) : (
+                                  <Mic className="w-3.5 h-3.5 text-emerald-400" />
+                                )}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Performer Stage Submission Booth (Live Record, Saved Studio Take, or Match Video) */}
+              <div
+                data-cosmic-theme="gold-core"
+                className="vf-cosmic-surface rounded-xl border border-white/[0.09] p-5 space-y-4"
+              >
+                <CosmicSceneBackdrop variant="arena_submission_booth" />
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div>
+                    <h3 className="font-display text-base font-bold text-slate-100">
+                      Submit Performance
+                    </h3>
+                    <p className="text-xs text-slate-400">
+                      Perform the challenge prompt below via live mic or select a saved Studio take to compute your AI Voice Recognition score.
+                    </p>
+                  </div>
+                  <div className="shrink-0">
+                    <input
+                      ref={videoUploadInputRef}
+                      id="arena-match-video-upload"
+                      name="arenaMatchVideo"
+                      type="file"
+                      accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov"
+                      aria-label="Upload match video clip"
+                      onChange={handleAttachMatchVideo}
+                      className="hidden"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => videoUploadInputRef.current?.click()}
+                      className="min-h-[36px] inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-[#090C12] hover:bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-200 whitespace-nowrap"
+                    >
+                      <Upload className="w-3.5 h-3.5 text-amber-400" />
+                      <span>Attach Stage Video (.MP4/.WebM)</span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* Challenge Prompt Script */}
+                <div className="rounded-lg border border-white/[0.08] vf-cosmic-subcard p-3.5 text-xs text-slate-200 whitespace-pre-line leading-relaxed">
+                  {activeMatch.sceneScript}
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
+                  {/* Option 1: Live Arena Mic Record */}
+                  <div className="flex items-center gap-3">
+                    {isRecordingTake ? (
+                      <button
+                        type="button"
+                        onClick={handleStopArenaRecording}
+                        className="flex-1 min-h-[42px] inline-flex items-center justify-center gap-2 rounded-lg bg-red-500 hover:bg-red-400 px-4 text-xs sm:text-sm font-bold text-white"
+                      >
+                        <Square className="w-4 h-4 fill-current" />
+                        <span className="font-mono tabular-nums">
+                          Stop &amp; Score Take ({recordingSec}s)
+                        </span>
+                      </button>
+                    ) : (
+                      <Tactile3DButton
+                        type="button"
+                        icon="mic"
+                        iconSize="xs"
+                        variant="amber"
+                        disabled={isScoringTake}
+                        onClick={() => void handleStartArenaRecording()}
+                        className="flex-1 min-h-[42px] inline-flex items-center justify-center gap-2 rounded-lg px-4 text-xs sm:text-sm font-bold disabled:opacity-40"
+                      >
+                        <span>{isScoringTake ? 'Scoring Vocal Audio...' : 'Record Live Arena Take'}</span>
+                      </Tactile3DButton>
+                    )}
+                  </div>
+
+                  {/* Option 2: Submit Saved Studio Take */}
+                  <div className="flex items-center gap-2">
+                    <label htmlFor="arena-studio-take-select" className="sr-only">
+                      Select saved VoiceForge take to submit
+                    </label>
+                    <select
+                      id="arena-studio-take-select"
+                      name="arenaStudioTake"
+                      value={selectedStudioTakeId}
+                      onChange={(e) => setSelectedStudioTakeId(e.target.value)}
+                      className="flex-1 min-h-[42px] rounded-lg border border-slate-700 bg-[#090C12] px-3 text-xs text-slate-100 font-mono"
+                    >
+                      <option value="">
+                        -- Or pick from {storedRecordings.length} Saved Studio Takes --
+                      </option>
+                      {storedRecordings.map((r) => (
+                        <option key={r.id} value={r.id}>
+                          {r.title} ({r.durationSec?.toFixed(1) || '0'}s)
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      type="button"
+                      disabled={!selectedStudioTakeId || isScoringTake}
+                      onClick={() => void handleSubmitStudioTake()}
+                      className="min-h-[42px] px-3.5 rounded-lg border border-slate-700 bg-[#090C12] hover:bg-slate-800 text-xs font-semibold text-amber-300 disabled:opacity-40 whitespace-nowrap"
+                    >
+                      Submit Take
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ========================================================= */}
+      {/* SUB-VIEW 2: MATCH VIDEO SHOWCASE + HYBRID SCORING & VOTE  */}
+      {/* ========================================================= */}
+      {subView === 'stage' && activeMatch && activeHybrid && (
+        <div className="space-y-6">
+          {/* Quick Match Selector Strip */}
+          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+            {arenaState.matches.map((m) => (
+              <button
+                key={m.id}
+                type="button"
+                onClick={() => {
+                  stopStagePlayback();
+                  commitState({...arenaState, activeMatchId: m.id});
+                }}
+                className={`min-h-[38px] px-3.5 py-1.5 rounded-lg border text-xs font-semibold whitespace-nowrap transition-colors ${
+                  activeMatch.id === m.id
+                    ? 'border-amber-500 bg-amber-500/15 text-amber-300'
+                    : 'border-white/[0.07] bg-[#11151E] text-slate-400 hover:text-slate-100'
+                }`}
+              >
+                {m.format.toUpperCase()} · {m.title}
+              </button>
+            ))}
+          </div>
+
+          {/* Main Stage Grid: Video Showcase (7 cols) + Hybrid Scoreboard & Voting (5 cols) */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            {/* Left (7 cols): Match Performance Video + Team A / Team B Audio Switcher */}
+            <div
+              data-cosmic-theme="crimson-duel"
+              className="lg:col-span-7 vf-cosmic-surface rounded-xl border border-white/[0.09] p-5 space-y-4"
+            >
+              <CosmicSceneBackdrop variant="arena_battle_collision" />
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <div className="text-xs text-slate-400">
+                    {activeMatch.format.toUpperCase()} Match Showcase · {activeMatch.videoTrackTitle}
+                  </div>
+                  <h2 className="font-display text-lg font-bold text-slate-100">
+                    {activeMatch.title}
+                  </h2>
+                </div>
+                <span className="font-mono tabular-nums text-xs text-amber-400">
+                  {activeMatch.status === 'completed'
+                    ? 'Final Result Locked'
+                    : activeMatch.status === 'voting'
+                      ? 'Voting Open'
+                      : 'Stage Preview'}
+                </span>
+              </div>
+
+              {/* Video / Canvas Stage */}
+              <div className="relative aspect-video w-full overflow-hidden rounded-lg border border-white/[0.07] bg-black">
+                {activeMatch.customVideoUrl ? (
+                  <video
+                    ref={stageVideoRef}
+                    src={activeMatch.customVideoUrl}
+                    controls
+                    playsInline
+                    className="h-full w-full object-contain"
+                  />
+                ) : (
+                  <canvas
+                    ref={stageCanvasRef}
+                    width={960}
+                    height={540}
+                    className="h-full w-full object-contain"
+                  />
+                )}
+              </div>
+
+              {/* Stage Playback Controls (Compare Team A vs Team B Performance) */}
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-white/[0.08] vf-cosmic-subcard p-3.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  {(['A', 'B'] as const).map((tId) => {
+                    const isPlayingTeam = playingTeam === tId;
+                    const activeCls = tId === 'A' ? 'bg-amber-500 text-slate-950' : 'bg-emerald-500 text-slate-950';
+                    const idleCls =
+                      tId === 'A'
+                        ? 'border border-amber-500/40 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20'
+                        : 'border border-emerald-500/40 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20';
+                    return (
+                      <button
+                        key={tId}
+                        type="button"
+                        onClick={() => void handlePlayTeamStage(tId)}
+                        className={`min-h-[38px] inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-bold whitespace-nowrap transition-colors ${
+                          isPlayingTeam ? activeCls : idleCls
+                        }`}
+                      >
+                        {isPlayingTeam ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+                        <span>{isPlayingTeam ? `Pause Team ${tId}` : `Play Team ${tId}`}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="flex items-center gap-2 text-xs font-mono tabular-nums text-slate-400">
+                  <Volume2 className="w-4 h-4 text-amber-400" />
+                  <span>
+                    {stageProgressSec.toFixed(1)}s / {activeMatch.videoDurationSec}s
+                  </span>
+                </div>
+              </div>
+
+              {/* Per-Performer AI Voice Recognition Roster Breakdown */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                {(['A', 'B'] as const).map((tId) => {
+                  const list = activeMatch.players.filter((p) => p.team === tId && p.aiScore);
+                  return (
+                    <div key={tId} className="rounded-lg border border-white/[0.08] vf-cosmic-subcard p-3 space-y-2">
+                      <div
+                        className={`text-xs font-bold ${
+                          tId === 'A' ? 'text-amber-400' : 'text-emerald-400'
+                        }`}
+                      >
+                        Team {tId} Performer AI Audits ({list.length})
+                      </div>
+                      {list.length === 0 ? (
+                        <p className="text-[11px] text-slate-500">
+                          Waiting for Team {tId} takes to be submitted.
+                        </p>
+                      ) : (
+                        <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
+                          {list.map((p) => (
+                            <div
+                              key={p.id}
+                              className="border-b border-white/[0.07]/80 last:border-b-0 pb-1.5 text-[11px]"
+                            >
+                              <div className="flex items-center justify-between font-semibold text-slate-200">
+                                <span>{p.handle}</span>
+                                <span className="font-mono tabular-nums text-amber-300">
+                                  {p.aiScore!.overall}/100
+                                </span>
+                              </div>
+                              <div className="flex flex-wrap gap-x-2 text-slate-400 font-mono tabular-nums mt-0.5">
+                                <span>Constancy {p.aiScore!.constancy}%</span>
+                                <span>Emotion {p.aiScore!.emotionControl}%</span>
+                                <span>Sync {p.aiScore!.timingSync}%</span>
+                                <span>Breaks {p.aiScore!.breakCount}</span>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Right (5 cols): Hybrid Score Breakdown + Anti-Duplicate Community Voting */}
+            <div className="lg:col-span-5 space-y-4">
+              {/* Final Hybrid Winner Card */}
+              <div
+                data-cosmic-theme="crimson-duel"
+                className="vf-cosmic-surface rounded-xl border border-white/[0.09] p-5 space-y-4"
+              >
+                <CosmicSceneBackdrop variant="arena_battle_collision" />
+                <div className="flex items-center justify-between">
+                  <h3 className="font-display text-base font-bold text-slate-100">
+                    Match Scoreboard
+                  </h3>
+                  <span className="text-[11px] font-mono text-slate-400">
+                    60% AI Voice + 40% Votes
+                  </span>
+                </div>
+
+                {/* Combined Score Bars */}
+                <div className="space-y-3">
+                  {(['A', 'B'] as const).map((tId) => {
+                    const stats = tId === 'A' ? activeHybrid.teamA : activeHybrid.teamB;
+                    return (
+                      <div key={tId} className="space-y-1">
+                        <div className="flex items-center justify-between text-xs">
+                          <span className={`font-bold ${tId === 'A' ? 'text-amber-400' : 'text-emerald-400'}`}>
+                            Team {tId} Hybrid Score
+                          </span>
+                          <span className="font-mono tabular-nums font-bold text-slate-100">
+                            {stats.hybridTotal.toFixed(1)} pts
+                          </span>
+                        </div>
+                        <div className="h-2.5 w-full rounded bg-[#090C12] overflow-hidden">
+                          <div
+                            className={`h-full transition-all ${tId === 'A' ? 'bg-amber-500' : 'bg-emerald-500'}`}
+                            style={{width: `${Math.min(100, stats.hybridTotal)}%`}}
+                          />
+                        </div>
+                        <div className="flex justify-between text-[11px] text-slate-400 font-mono tabular-nums">
+                          <span>AI Recognition: {stats.aiAvg}/100</span>
+                          <span>
+                            Community Votes: {stats.voteCount} ({stats.voteSharePct}%)
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* Winner Verdict Strip */}
+                <div className="rounded-lg border border-amber-500/35 vf-cosmic-subcard p-3.5 flex items-center justify-between">
+                  <div className="flex items-center gap-2 text-xs font-semibold text-slate-200">
+                    <Crown className="w-4 h-4 text-amber-400" />
+                    <span>
+                      {activeHybrid.winnerTeam === 'draw'
+                        ? 'Match Tied — Next Vote Breaks Draw'
+                        : `Leading / Winner: Team ${activeHybrid.winnerTeam}`}
+                    </span>
+                  </div>
+                  <span className="font-mono tabular-nums text-xs text-slate-400">
+                    {activeHybrid.totalVotes} total votes
+                  </span>
+                </div>
+              </div>
+
+              {/* Community & Peer Voting Card */}
+              <div
+                data-cosmic-theme="emerald-crown"
+                className="vf-cosmic-surface rounded-xl border border-white/[0.09] p-5 space-y-4"
+              >
+                <CosmicSceneBackdrop variant="arena_reward_vault" />
+                <div className="space-y-1">
+                  <div className="flex items-center justify-between">
+                    <h3 className="font-display text-base font-bold text-slate-100">
+                      Community &amp; Peer Voting
+                    </h3>
+                    <ShieldCheck className="w-4 h-4 text-emerald-400" />
+                  </div>
+                  <p className="text-xs text-slate-400">
+                    Listen to both teams above before voting. Duplicate-vote prevention enforces 1 verified vote per session per match.
+                  </p>
+                </div>
+
+                {userVoteReceipt ? (
+                  <div className="rounded-lg border border-emerald-500/40 bg-emerald-500/10 p-3.5 space-y-1 text-xs">
+                    <div className="flex items-center gap-2 font-semibold text-emerald-300">
+                      <Lock className="w-3.5 h-3.5" />
+                      <span>Vote Locked for Team {userVoteReceipt.votedTeam}</span>
+                    </div>
+                    <p className="text-slate-300">
+                      Your single-session vote was recorded cleanly. Duplicate voting on this match is blocked.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-2 gap-3">
+                    {(['A', 'B'] as const).map((tId) => (
+                      <button
+                        key={tId}
+                        type="button"
+                        disabled={activeMatch.status === 'lobby'}
+                        onClick={() => handleVoteForTeam(tId)}
+                        className={`min-h-[44px] inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-bold text-slate-950 disabled:opacity-40 transition-colors ${
+                          tId === 'A' ? 'bg-amber-500 hover:bg-amber-400' : 'bg-emerald-500 hover:bg-emerald-400'
+                        }`}
+                      >
+                        <ThumbsUp className="w-4 h-4" />
+                        <span>Vote Team {tId}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                {activeMatch.status === 'lobby' && (
+                  <p className="text-[11px] text-amber-300">
+                    This match is still in Lobby setup — submit a take or start the round to unlock voting.
+                  </p>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ========================================================= */}
+      {/* SUB-VIEW 3: GLOBAL & SEASONAL LEADERBOARD + REWARDS       */}
+      {/* ========================================================= */}
+      {subView === 'leaderboard' && (
+        <div className="space-y-6">
+          {/* Current User Rank Card */}
+          <div
+            data-cosmic-theme="gold-core"
+            className="vf-cosmic-surface rounded-xl border border-amber-500/35 p-5 flex flex-col md:flex-row md:items-center justify-between gap-4"
+          >
+            <CosmicSceneBackdrop variant="arena_reward_crown" />
+            <div className="space-y-1">
+              <div className="text-xs text-amber-400 font-semibold">
+                Your Active Season Standing · {arenaState.seasonTitle}
+              </div>
+              <div className="flex flex-wrap items-baseline gap-3">
+                <span className="font-display text-2xl sm:text-3xl font-bold tabular-nums text-slate-100">
+                  Rank #{currentUserEntry.rank}
+                </span>
+                <span className="text-sm text-slate-300">
+                  {currentUserEntry.handle} · {getRewardTierLabel(currentUserEntry.rewardTier)}
+                </span>
+              </div>
+              <div className="flex flex-wrap gap-4 text-xs font-mono tabular-nums text-slate-400 pt-1">
+                <span>Arena Points: {currentUserEntry.arenaPoints}</span>
+                <span>Win Rate: {currentUserEntry.winRate}% ({currentUserEntry.wins}W/{currentUserEntry.matches}M)</span>
+                <span>Studio XP: {currentUserEntry.xp}</span>
+                <span>Avg AI Score: {currentUserEntry.avgAiScore}/100</span>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setClaimTierModal(currentUserEntry.rewardTier)}
+              className="min-h-[42px] inline-flex items-center justify-center gap-2 rounded-lg bg-amber-500 hover:bg-amber-400 px-4 py-2 text-xs sm:text-sm font-bold text-slate-950 whitespace-nowrap shrink-0"
+            >
+              <Gift className="w-4 h-4" />
+              <span>Check Tier &amp; Claim Reward</span>
+            </button>
+          </div>
+
+          {/* 3-Tier Reward System Breakdown */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {REWARD_TIER_SPECS.map((spec) => {
+              const isUserTier = currentUserEntry.rewardTier === spec.tier;
+              const tierTheme: CosmicThemeName =
+                spec.tier === 'physical_gifts'
+                  ? 'solar-flare'
+                  : spec.tier === 'cash_prize'
+                    ? 'emerald-crown'
+                    : 'plasma-fusion';
+              const tierVariant: CosmicSceneVariant =
+                spec.tier === 'physical_gifts'
+                  ? 'arena_reward_crown'
+                  : spec.tier === 'cash_prize'
+                    ? 'arena_reward_vault'
+                    : 'arena_reward_comet';
+              return (
+                <div
+                  key={spec.tier}
+                  data-cosmic-theme={tierTheme}
+                  className={`vf-cosmic-surface rounded-xl border p-5 flex flex-col justify-between gap-4 ${
+                    isUserTier
+                      ? 'border-amber-500/60'
+                      : 'border-white/[0.09]'
+                  }`}
+                >
+                  <CosmicSceneBackdrop variant={tierVariant} />
+                  <div className="space-y-2.5">
+                    <div className="flex items-center justify-between">
+                      <span className="font-mono tabular-nums text-xs font-bold text-amber-400">
+                        {spec.rankRange}
+                      </span>
+                      {spec.tier === 'physical_gifts' ? (
+                        <Award className="w-4 h-4 text-amber-400" />
+                      ) : spec.tier === 'cash_prize' ? (
+                        <Trophy className="w-4 h-4 text-emerald-400" />
+                      ) : (
+                        <Gift className="w-4 h-4 text-sky-400" />
+                      )}
+                    </div>
+                    <h3 className="font-display text-base font-bold text-slate-100">
+                      {spec.title}
+                    </h3>
+                    <p className="text-xs font-semibold text-emerald-300">{spec.rewardSummary}</p>
+                    <ul className="space-y-1 text-xs text-slate-400 list-disc pl-4">
+                      {spec.items.map((item) => (
+                        <li key={item}>{item}</li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  <div className="pt-3 border-t border-white/[0.07] space-y-2.5">
+                    <p className="text-[11px] text-slate-400">{spec.eligibilityRule}</p>
+                    <button
+                      type="button"
+                      onClick={() => setClaimTierModal(spec.tier)}
+                      className="w-full min-h-[36px] rounded-lg border border-slate-700 bg-[#090C12] hover:bg-slate-800 text-xs font-semibold text-slate-200"
+                    >
+                      {isUserTier ? 'Open My Reward Claim' : 'View Eligibility & Claim'}
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Claim Reward Modal / Drawer */}
+          {claimTierModal && (
+            <div className="vf-cosmic-surface rounded-xl border border-amber-500/45 p-5 space-y-4">
+              <div className="flex items-center justify-between">
+                <h3 className="font-display text-base font-bold text-slate-100">
+                  Season Reward Eligibility &amp; Claim ({getRewardTierLabel(claimTierModal)})
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setClaimTierModal(null)}
+                  className="p-1 text-slate-400 hover:text-slate-100"
+                  aria-label="Close reward claim panel"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              {claimTierModal === 'contender' ? (
+                <p className="text-xs text-slate-300">
+                  Climb into the Top 1000 via 1v1–8v8 matches to unlock vouchers, cash prizes, or creator gear.
+                </p>
+              ) : (
+                <form onSubmit={handleSubmitClaim} className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label htmlFor="arena-claim-name" className="block text-[11px] text-slate-400 mb-1">
+                      Full Name (for verification)
+                    </label>
+                    <input
+                      id="arena-claim-name"
+                      name="claimRecipientName"
+                      type="text"
+                      required
+                      value={claimName}
+                      onChange={(e) => setClaimName(e.target.value)}
+                      className="w-full rounded-lg border border-slate-700 bg-[#090C12] px-3 py-2 text-xs text-slate-100"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="arena-claim-email" className="block text-[11px] text-slate-400 mb-1">
+                      Verified Contact Email
+                    </label>
+                    <input
+                      id="arena-claim-email"
+                      name="claimEmail"
+                      type="email"
+                      required
+                      value={claimEmail}
+                      onChange={(e) => setClaimEmail(e.target.value)}
+                      className="w-full rounded-lg border border-slate-700 bg-[#090C12] px-3 py-2 text-xs text-slate-100"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="arena-claim-detail" className="block text-[11px] text-slate-400 mb-1">
+                      {claimTierModal === 'physical_gifts'
+                        ? 'Shipping City & Phone'
+                        : claimTierModal === 'cash_prize'
+                          ? 'UPI / PayPal / Wise Payout Handle'
+                          : 'Preferred Store Voucher Region'}
+                    </label>
+                    <input
+                      id="arena-claim-detail"
+                      name="claimDeliveryDetail"
+                      type="text"
+                      required
+                      value={claimDetail}
+                      onChange={(e) => setClaimDetail(e.target.value)}
+                      className="w-full rounded-lg border border-slate-700 bg-[#090C12] px-3 py-2 text-xs text-slate-100"
+                    />
+                  </div>
+                  <div className="sm:col-span-3 flex items-center justify-between pt-1">
+                    <span className="text-[11px] text-slate-400">
+                      Current Rank #{currentUserEntry.rank} · Claims undergo Season Lock &amp; Anti-Cheat verification before dispatch.
+                    </span>
+                    <button
+                      type="submit"
+                      className="min-h-[38px] px-4 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-xs font-bold text-slate-950"
+                    >
+                      Submit Reward Claim
+                    </button>
+                  </div>
+                </form>
+              )}
+
+              {arenaState.rewardClaims.length > 0 && (
+                <div className="pt-3 border-t border-white/[0.07] space-y-1.5 text-xs">
+                  <div className="font-semibold text-slate-200">Submitted Reward Claims</div>
+                  {arenaState.rewardClaims.map((c) => (
+                    <div key={c.id} className="flex items-center justify-between text-slate-400 font-mono tabular-nums">
+                      <span>
+                        {c.recipientName} · {getRewardTierLabel(c.tier)} (Rank #{c.rankAtClaim})
+                      </span>
+                      <span className="text-amber-300">Pending Season Audit</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Ranked Leaderboard Table */}
+          <div
+            data-cosmic-theme="indigo-warp"
+            className="vf-cosmic-surface rounded-xl border border-white/[0.09] p-5 space-y-4"
+          >
+            <CosmicSceneBackdrop variant="progress_session_log" />
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+              <div className="flex items-center gap-1 p-1 rounded-lg vf-cosmic-subcard border border-white/[0.08] overflow-x-auto no-scrollbar">
+                {(
+                  [
+                    {id: 'global', label: 'Global Ladder'},
+                    {id: 'seasonal', label: 'Season 4'},
+                    {id: 'solo_1v1', label: '1v1 Solo'},
+                    {id: 'squads', label: 'Squads (2v2–8v8)'},
+                  ] as const
+                ).map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setLbScope(tab.id)}
+                    className={`px-3 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap transition-colors ${
+                      lbScope === tab.id
+                        ? 'bg-amber-500 text-slate-950'
+                        : 'text-slate-400 hover:text-slate-100'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+
+              <div className="relative w-full md:w-64">
+                <label htmlFor="arena-leaderboard-search" className="sr-only">
+                  Search leaderboard handle or squad
+                </label>
+                <Search className="w-3.5 h-3.5 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  id="arena-leaderboard-search"
+                  name="leaderboardSearch"
+                  type="text"
+                  placeholder="Search performer or squad..."
+                  value={lbSearch}
+                  onChange={(e) => setLbSearch(e.target.value)}
+                  className="w-full rounded-lg border border-slate-700 bg-[#090C12] pl-8 pr-3 py-2 text-xs text-slate-100"
+                />
+              </div>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr className="border-b border-white/[0.07] text-slate-400">
+                    <th className="py-2.5 pr-3 font-semibold">Rank</th>
+                    <th className="py-2.5 pr-3 font-semibold">Performer &amp; Squad</th>
+                    <th className="py-2.5 pr-3 font-semibold">Format</th>
+                    <th className="py-2.5 pr-3 font-semibold text-right">Win Rate</th>
+                    <th className="py-2.5 pr-3 font-semibold text-right">AI Avg</th>
+                    <th className="py-2.5 pr-3 font-semibold text-right">Arena Pts</th>
+                    <th className="py-2.5 font-semibold">Reward Tier</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-800/70">
+                  {leaderboardEntries.map((row) => (
+                    <tr
+                      key={row.userId}
+                      className={
+                        row.isLocalUser
+                          ? 'bg-amber-500/10 text-slate-100'
+                          : 'hover:bg-[#090C12]/70 text-slate-300'
+                      }
+                    >
+                      <td className="py-3 pr-3 font-mono tabular-nums font-bold text-amber-400">
+                        #{row.rank}
+                      </td>
+                      <td className="py-3 pr-3">
+                        <div className="font-semibold text-slate-100">
+                          {row.handle}
+                          {row.isLocalUser ? ' (You)' : ''}
+                        </div>
+                        <div className="text-[11px] text-slate-400">
+                          [{row.squadTag}] · {row.region}
+                        </div>
+                      </td>
+                      <td className="py-3 pr-3 font-mono text-slate-300">
+                        {row.bestFormat.toUpperCase()}
+                      </td>
+                      <td className="py-3 pr-3 text-right font-mono tabular-nums">
+                        {row.winRate}%
+                      </td>
+                      <td className="py-3 pr-3 text-right font-mono tabular-nums text-emerald-400">
+                        {row.avgAiScore}/100
+                      </td>
+                      <td className="py-3 pr-3 text-right font-mono tabular-nums font-bold text-slate-100">
+                        {row.arenaPoints}
+                      </td>
+                      <td className="py-3 text-xs">
+                        <span
+                          className={
+                            row.rewardTier === 'physical_gifts'
+                              ? 'text-amber-300 font-semibold'
+                              : row.rewardTier === 'cash_prize'
+                                ? 'text-emerald-300 font-semibold'
+                                : row.rewardTier === 'gift_voucher'
+                                  ? 'text-sky-300'
+                                  : 'text-slate-500'
+                          }
+                        >
+                          {row.rewardTier === 'physical_gifts'
+                            ? 'Top 1–10 Physical Gifts'
+                            : row.rewardTier === 'cash_prize'
+                              ? 'Top 11–100 Cash Prize'
+                              : row.rewardTier === 'gift_voucher'
+                                ? 'Top 101–1000 Voucher'
+                                : 'Contender'}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          {/* Transparent Season Rules & Fair-Play Info Panel */}
+          <div
+            data-cosmic-theme="emerald-crown"
+            className="vf-cosmic-surface rounded-xl border border-white/[0.09] p-5 space-y-3"
+          >
+            <CosmicSceneBackdrop variant="byok_vault_shield" />
+            <div className="flex items-center gap-2">
+              <ShieldCheck className="w-4 h-4 text-emerald-400" />
+              <h3 className="font-display text-base font-bold text-slate-100">
+                Season Scoring &amp; Fair-Play Rules
+              </h3>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs text-slate-300 leading-relaxed">
+              <div className="space-y-2">
+                <p>
+                  <strong className="text-slate-100">1. Hybrid Winner Formula:</strong> Matches combine <span className="font-mono text-amber-300">60% AI Voice Score</span> (constancy, zero breaks, emotion, sync) with <span className="font-mono text-emerald-300">40% Community Votes</span>.
+                </p>
+                <p>
+                  <strong className="text-slate-100">2. Arena Points &amp; XP:</strong> 1v1 wins earn +45 pts, 2v2 +65 pts, 4v4 +95 pts, and 8v8 +140 pts—plus Studio XP toward your rank.
+                </p>
+              </div>
+              <div className="space-y-2">
+                <p>
+                  <strong className="text-slate-100">3. One Vote Per Session:</strong> Each match enforces a single verified session vote. Duplicate votes and spoofing are blocked during Season audits.
+                </p>
+                <p>
+                  <strong className="text-slate-100">4. Reward Verification:</strong> Top 1–10 physical gifts and Top 11–100 cash prizes require identity verification and 5+ audited matches; Top 101–1000 vouchers ship digitally.
+                </p>
+              </div>
+            </div>
+            <div className="pt-2 border-t border-white/[0.07] flex items-center justify-between text-[11px] text-slate-400">
+              <span>Sync: {transportRef.current.transportName}</span>
+              <span className="inline-flex items-center gap-1 text-slate-400">
+                <ExternalLink className="w-3 h-3" />
+                <span>voice-forge.in Arena Rules</span>
+              </span>
+            </div>
+          </div>
+        </div>
+      )}
+      </ModeSpatialPanel>
+    </div>
+  );
+});
