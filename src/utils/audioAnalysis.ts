@@ -1,4 +1,5 @@
 import {Mp3Encoder} from '@breezystack/lamejs';
+import {tKey} from './i18n';
 import type {
   AcousticDiagnosticSummary,
   CoachingPillarItem,
@@ -21,6 +22,9 @@ export interface FxChainSettings {
   reverbMix: number; // 0 to 100
   voiceVolume: number; // 0 to 150 (%)
   backgroundVolume: number; // 0 to 100 (%)
+  deEsserAmount?: number; // 0 to 100 (%) sibilance reduction at 6.5kHz
+  fadeInSec?: number; // 0 to 2.0s smooth intro fade
+  fadeOutSec?: number; // 0 to 2.0s smooth outro fade
 }
 
 export type StemPresetId = 'remove_vocals' | 'isolate_vocals' | 'balanced';
@@ -228,6 +232,163 @@ export const FX_PRESETS: Record<FxPresetId, {label: string; settings: FxChainSet
 
 export function buildFxChainSettings(presetId: FxPresetId): FxChainSettings {
   return {...(FX_PRESETS[presetId] || FX_PRESETS.natural_clean).settings};
+}
+
+export function createNeutralFxChainSettings(backgroundVolume = 35): FxChainSettings {
+  return {
+    ...buildFxChainSettings('natural_clean'),
+    eqClarityDb: 0,
+    eqBassDb: 0,
+    noiseGateThresholdDb: -60,
+    compressorAmount: 0,
+    reverbMix: 0,
+    voiceVolume: 100,
+    backgroundVolume,
+    deEsserAmount: 0,
+    fadeInSec: 0,
+    fadeOutSec: 0,
+  };
+}
+
+export interface LiveFxNodeTargets {
+  bassEqDb: number;
+  clarityEqDb: number;
+  compressorThresholdDb: number;
+  compressorRatio: number;
+  dryGain: number;
+  wetGain: number;
+  voiceGain: number;
+  backingGain: number;
+}
+
+/**
+ * Computes real-time WebAudio node parameter targets from the active FX chain and mix sliders.
+ */
+export function computeLiveFxNodeTargets(
+  fx: FxChainSettings,
+  isABComparing: boolean,
+  originalVideoMixPct: number,
+  hasCustomVideo = false,
+): LiveFxNodeTargets {
+  const clampedBg = Math.max(0, Math.min(1.5, (originalVideoMixPct || 0) / 100));
+  const backingGain = hasCustomVideo ? clampedBg : 1.0;
+
+  if (isABComparing) {
+    return {
+      bassEqDb: 0,
+      clarityEqDb: 0,
+      compressorThresholdDb: 0,
+      compressorRatio: 1,
+      dryGain: 1,
+      wetGain: 0,
+      voiceGain: 1,
+      backingGain,
+    };
+  }
+
+  const compFactor = Math.max(0, Math.min(1, (fx.compressorAmount || 0) / 100));
+  const wetRatio =
+    (Math.max(0, Math.min(100, fx.reverbMix || 0)) / 100) *
+    (Math.max(0, Math.min(100, fx.wetDryMix ?? 100)) / 100);
+
+  return {
+    bassEqDb: fx.eqBassDb || 0,
+    clarityEqDb: fx.eqClarityDb || 0,
+    compressorThresholdDb: -10 - compFactor * 28,
+    compressorRatio: 1 + compFactor * 10,
+    dryGain: 1 - wetRatio * 0.45,
+    wetGain: wetRatio * 0.65,
+    voiceGain: Math.max(0, Math.min(1.8, (fx.voiceVolume ?? 100) / 100)),
+    backingGain,
+  };
+}
+
+export function computeDeEsserGainDb(fx: FxChainSettings, isABComparing: boolean): number {
+  if (isABComparing) return 0;
+  const amt = Math.max(0, Math.min(100, Number(fx.deEsserAmount) || 0));
+  return -((amt / 100) * 12);
+}
+
+/**
+ * Smooth raised-cosine Fade In / Fade Out on PCM audio.
+ */
+export function applyFadeInOutChannel(
+  input: Float32Array,
+  fadeInSec: number,
+  fadeOutSec: number,
+  sampleRate: number,
+): Float32Array<ArrayBuffer> {
+  const n = input.length;
+  const out = new Float32Array(new ArrayBuffer(n * 4));
+  out.set(input);
+  if (n === 0 || sampleRate <= 0) return out;
+  const inSamples = Math.min(Math.floor(n * 0.48), Math.max(0, Math.round((fadeInSec || 0) * sampleRate)));
+  const outSamples = Math.min(Math.floor(n * 0.48), Math.max(0, Math.round((fadeOutSec || 0) * sampleRate)));
+  for (let i = 0; i < inSamples; i++) {
+    const gain = 0.5 * (1 - Math.cos((Math.PI * i) / Math.max(1, inSamples)));
+    out[i] *= gain;
+  }
+  for (let i = 0; i < outSamples; i++) {
+    const idx = n - 1 - i;
+    const gain = 0.5 * (1 - Math.cos((Math.PI * i) / Math.max(1, outSamples)));
+    out[idx] *= gain;
+  }
+  return out;
+}
+
+/**
+ * Normalizes multi-channel PCM peak level to targetDb (default -1.0 dBFS broadcast headroom).
+ */
+export function normalizeChannelsToTargetDb(
+  channels: Float32Array[],
+  targetDb = -1.0,
+): Float32Array<ArrayBuffer>[] {
+  let peak = 0;
+  for (const ch of channels) {
+    for (let i = 0; i < ch.length; i++) {
+      const a = Math.abs(ch[i]);
+      if (a > peak) peak = a;
+    }
+  }
+  const targetAmp = Math.pow(10, targetDb / 20);
+  const scale = peak > 1e-5 ? Math.min(12, targetAmp / peak) : 1;
+  return channels.map((ch) => {
+    const out = new Float32Array(new ArrayBuffer(ch.length * 4));
+    for (let i = 0; i < ch.length; i++) {
+      out[i] = Math.max(-1, Math.min(1, ch[i] * scale));
+    }
+    return out;
+  });
+}
+
+/**
+ * Detects leading and trailing silence below thresholdDb and returns normalized [startRatio, endRatio].
+ */
+export function detectSilenceTrimRatios(
+  channel: Float32Array,
+  sampleRate: number,
+  thresholdDb = -42,
+): {startRatio: number; endRatio: number} {
+  if (channel.length === 0 || sampleRate <= 0) return {startRatio: 0, endRatio: 1};
+  const threshAmp = Math.pow(10, thresholdDb / 20);
+  const padSamples = Math.floor(sampleRate * 0.08);
+  let first = 0;
+  while (first < channel.length && Math.abs(channel[first]) < threshAmp) {
+    first++;
+  }
+  let last = channel.length - 1;
+  while (last > first && Math.abs(channel[last]) < threshAmp) {
+    last--;
+  }
+  if (first >= last) return {startRatio: 0, endRatio: 1};
+  const startSample = Math.max(0, first - padSamples);
+  const endSample = Math.min(channel.length, last + padSamples);
+  const minSpan = Math.floor(sampleRate * 0.25);
+  if (endSample - startSample < minSpan) return {startRatio: 0, endRatio: 1};
+  return {
+    startRatio: Number((startSample / channel.length).toFixed(3)),
+    endRatio: Number((endSample / channel.length).toFixed(3)),
+  };
 }
 
 /**
@@ -461,6 +622,10 @@ export function applySmoothNoiseGate(
 ): Float32Array<ArrayBuffer> {
   const out = new Float32Array(new ArrayBuffer(input.length * 4));
   if (input.length === 0) return out;
+  if (thresholdDb <= -59) {
+    out.set(input);
+    return out;
+  }
 
   const thresholdAmp = Math.pow(10, Math.max(-80, Math.min(-10, thresholdDb)) / 20);
   const attackSamples = Math.max(1, Math.floor(((options?.attackMs ?? 5) / 1000) * sampleRate));
@@ -1795,3 +1960,485 @@ export function computeOptimalLipAlignment(
     overlapPct: report.overlapPct,
   };
 }
+
+export interface AudioAudibilityInspection {
+  durationSec: number;
+  peakAmp: number;
+  peakDb: number;
+  rmsDb: number;
+  isTooShort: boolean;
+  isSilent: boolean;
+  isUsable: boolean;
+}
+
+/**
+ * Inspects decoded PCM samples so dead-silent mics, empty blobs, or sub-350ms clicks
+ * never produce fabricated pitch or voice quality metrics.
+ */
+export function inspectAudioBufferAudibility(
+  samples: Float32Array,
+  sampleRate: number,
+): AudioAudibilityInspection {
+  const safeRate = Math.max(1, sampleRate || 44100);
+  const durationSec = samples.length / safeRate;
+  let peakAmp = 0;
+  let sumSq = 0;
+  for (let i = 0; i < samples.length; i++) {
+    const val = samples[i];
+    const abs = val < 0 ? -val : val;
+    if (abs > peakAmp) peakAmp = abs;
+    sumSq += val * val;
+  }
+  const rms = samples.length > 0 ? Math.sqrt(sumSq / samples.length) : 0;
+  const peakDb = peakAmp > 0 ? Math.max(-60, Math.round(20 * Math.log10(peakAmp) * 10) / 10) : -60;
+  const rmsDb = rms > 0 ? Math.max(-60, Math.round(20 * Math.log10(rms) * 10) / 10) : -60;
+  const isTooShort = durationSec < 0.35;
+  const isSilent = peakAmp < 0.002 || rmsDb <= -54;
+  return {
+    durationSec: Math.round(durationSec * 100) / 100,
+    peakAmp: Math.round(peakAmp * 10000) / 10000,
+    peakDb,
+    rmsDb,
+    isTooShort,
+    isSilent,
+    isUsable: !isTooShort && !isSilent,
+  };
+}
+
+export type StudioErrorCode =
+  | 'mic_denied'
+  | 'mic_not_found'
+  | 'mic_busy'
+  | 'mic_unavailable'
+  | 'silent_audio'
+  | 'short_audio'
+  | 'decode_failed'
+  | 'file_too_large'
+  | 'missing_ai_key';
+
+export function formatLocalizedStudioError(
+  code: StudioErrorCode,
+  uiLanguage = 'English',
+  detail?: string,
+): string {
+  switch (code) {
+    case 'mic_denied':
+      return tKey(uiLanguage, 'errors.micDenied');
+    case 'mic_not_found':
+      return tKey(uiLanguage, 'errors.micNotFound');
+    case 'mic_busy':
+      return tKey(uiLanguage, 'errors.micBusy');
+    case 'mic_unavailable':
+      return tKey(uiLanguage, 'errors.micUnavailable');
+    case 'silent_audio':
+      return tKey(uiLanguage, 'errors.micNoSignal');
+    case 'short_audio':
+      return tKey(uiLanguage, 'errors.audioTooShort');
+    case 'decode_failed':
+      return detail
+        ? tKey(uiLanguage, 'errors.decodeDetail', {detail})
+        : tKey(uiLanguage, 'errors.decodeGeneric');
+    case 'file_too_large':
+      return tKey(uiLanguage, 'errors.audioOver60Mb');
+    case 'missing_ai_key':
+      return tKey(uiLanguage, 'errors.missingByokHint');
+  }
+}
+
+export function classifyMicExceptionToStudioError(err: unknown): StudioErrorCode {
+  const name = err instanceof DOMException ? err.name : '';
+  const msg = (err instanceof Error ? err.message : '').toLowerCase();
+  if (name === 'NotAllowedError' || name === 'PermissionDeniedError' || msg.includes('denied')) {
+    return 'mic_denied';
+  }
+  if (name === 'NotFoundError' || name === 'DevicesNotFoundError' || msg.includes('not found')) {
+    return 'mic_not_found';
+  }
+  if (name === 'NotReadableError') {
+    return 'mic_busy';
+  }
+  if (msg.includes('unavailable')) {
+    return 'mic_unavailable';
+  }
+  return 'mic_unavailable';
+}
+
+export function summarizeActiveFxDiff(fx: FxChainSettings): {
+  isModified: boolean;
+  tags: string[];
+} {
+  const tags: string[] = [];
+  if (Math.abs(fx.pitchSemitones) >= 0.25) {
+    tags.push(`${fx.pitchSemitones > 0 ? `+${fx.pitchSemitones}` : fx.pitchSemitones} st Pitch`);
+  }
+  if (Math.abs(fx.paceRate - 1) >= 0.02) {
+    tags.push(`${fx.paceRate.toFixed(2)}x Pace`);
+  }
+  if (Math.abs(fx.formantTilt) >= 1) {
+    tags.push(`Formant ${fx.formantTilt > 0 ? `+${fx.formantTilt}` : fx.formantTilt}`);
+  }
+  if (fx.eqBassDb !== 0) {
+    tags.push(`Bass ${fx.eqBassDb > 0 ? `+${fx.eqBassDb}` : fx.eqBassDb}dB`);
+  }
+  if (fx.eqClarityDb !== 0) {
+    tags.push(`Clarity ${fx.eqClarityDb > 0 ? `+${fx.eqClarityDb}` : fx.eqClarityDb}dB`);
+  }
+  if (fx.reverbMix > 0) {
+    tags.push(`Rev ${fx.reverbMix}%`);
+  }
+  if (fx.compressorAmount > 0) {
+    tags.push(`Comp ${fx.compressorAmount}%`);
+  }
+  if (fx.noiseGateThresholdDb > -58) {
+    tags.push(`Gate ${fx.noiseGateThresholdDb}dB`);
+  }
+  if (fx.roboticModHz && fx.roboticModHz > 0) {
+    tags.push(`Mod ${fx.roboticModHz}Hz`);
+  }
+  return {
+    isModified: tags.length > 0,
+    tags,
+  };
+}
+
+export interface ComputedTakeTelemetry {
+  avgPitchHz: number;
+  pitchStability: number;
+  peakDb: number;
+  pitchSamples: number[];
+  dbSamples: number[];
+  breakFlags: boolean[];
+  previewWaveform: Float32Array;
+  diagnostics: VocalAcousticDiagnostics;
+}
+
+/**
+ * Computes full pitch, dB energy, break markers, waveform preview, and vocal diagnostics
+ * from an AudioBuffer-like mono channel source so any selected/played take populates
+ * the studio telemetry monitor and coach panels consistently.
+ */
+export function computeStudioTakeTelemetryFromChannel(
+  channel: Float32Array,
+  sampleRate: number,
+  fallbackPitchHz: number,
+  targetPitchMinHz?: number,
+  targetPitchMaxHz?: number,
+): ComputedTakeTelemetry {
+  const diagnostics = analyzeVocalPerformanceFrames(channel, sampleRate, {
+    targetPitchMinHz,
+    targetPitchMaxHz,
+  });
+
+  const windowSize = 2048;
+  const step = Math.max(windowSize, Math.floor(channel.length / 48));
+  const pitchSamples: number[] = [];
+  const dbSamples: number[] = [];
+  const breakFlags: boolean[] = [];
+
+  for (let offset = 0; offset + windowSize <= channel.length; offset += step) {
+    const tSec = offset / sampleRate;
+    const frame = channel.subarray(offset, offset + windowSize);
+    const db = computeRmsDb(frame);
+    dbSamples.push(db);
+    const pitch = detectPitchAutocorrelation(frame, sampleRate);
+    if (pitch !== null) {
+      pitchSamples.push(pitch);
+    }
+    const nearBreak = diagnostics.breakEvents.some(
+      (b) => tSec >= b.startSec - 0.08 && tSec <= b.endSec + 0.08,
+    );
+    breakFlags.push(nearBreak);
+  }
+
+  const avgPitchHz =
+    diagnostics.avgPitchHz > 0
+      ? diagnostics.avgPitchHz
+      : pitchSamples.length > 0
+        ? Math.round(pitchSamples.reduce((a, b) => a + b, 0) / pitchSamples.length)
+        : fallbackPitchHz;
+  const peakDb =
+    diagnostics.peakDb > -60
+      ? diagnostics.peakDb
+      : dbSamples.length > 0
+        ? Math.max(...dbSamples)
+        : -18;
+  const pitchStability =
+    diagnostics.pitchStability > 0
+      ? diagnostics.pitchStability
+      : pitchSamples.length > 0
+        ? computeStabilityScore(pitchSamples)
+        : 0;
+
+  return {
+    avgPitchHz,
+    pitchStability,
+    peakDb,
+    pitchSamples,
+    dbSamples,
+    breakFlags,
+    previewWaveform: channel.slice(0, 512),
+    diagnostics,
+  };
+}
+
+/**
+ * Ensures studio error banners never expose raw backend/DOM stack traces,
+ * status codes, JSON blobs, or technical jargon to end users.
+ */
+export function sanitizeUserFacingStudioError(
+  err: unknown,
+  fallbackMessage: string,
+  uiLanguage = 'English',
+): string {
+  const raw =
+    err instanceof Error
+      ? err.message
+      : typeof err === 'string'
+        ? err
+        : '';
+  const trimmed = raw.trim();
+  if (!trimmed) return fallbackMessage;
+
+  const lower = trimmed.toLowerCase();
+
+  if (
+    lower.includes('network') ||
+    lower.includes('failed to fetch') ||
+    lower.includes('timeout') ||
+    lower.includes('econn')
+  ) {
+    return tKey(uiLanguage, 'errors.networkHiccup');
+  }
+
+  if (
+    lower.includes('api key') ||
+    lower.includes('byok') ||
+    lower.includes('rate limit') ||
+    lower.includes('quota')
+  ) {
+    // Keep already-humanized AI key/quota messages if free of raw status/backend words
+    if (
+      !/(\b(4\d\d|5\d\d)\b|supabase|oauth|jwt|database|domexception|stack|typeerror|syntaxerror|\{)/i.test(
+        trimmed,
+      )
+    ) {
+      return trimmed;
+    }
+    return tKey(uiLanguage, 'errors.aiServiceUnavailable');
+  }
+
+  // Reject any raw technical, stack-trace, DOM, JSON, status-code, or backend terms
+  const hasTechnicalLeak =
+    /(domexception|encodingerror|notreadableerror|notsupportederror|typeerror|referenceerror|syntaxerror|failed to execute|unexpected token|status\s*\d{3}|\b(400|401|403|404|429|500|502|503|504)\b|supabase|oauth|jwt|postgres|database|sql|stack|at\s+\w+\s+\(|\{|\})/i.test(
+      trimmed,
+    );
+
+  if (hasTechnicalLeak || trimmed.length > 200) {
+    return fallbackMessage;
+  }
+
+  return trimmed;
+}
+
+export interface VoiceoverScheduleTiming {
+  shouldPlay: boolean;
+  startDelaySec: number;
+  offsetIntoAudioSec: number;
+}
+
+/**
+ * Computes exact WebAudio start delay and buffer seek offset for a paired voiceover take
+ * relative to the video player's current playhead and A/V sync offset.
+ */
+export function computeVoiceoverScheduleTiming(
+  playheadSec: number,
+  syncOffsetMs: number,
+  bufferDurationSec: number,
+): VoiceoverScheduleTiming {
+  const safePlayhead = Number.isFinite(playheadSec) && playheadSec > 0 ? playheadSec : 0;
+  const safeOffsetSec = Number.isFinite(syncOffsetMs) ? syncOffsetMs / 1000 : 0;
+  const safeDuration = Number.isFinite(bufferDurationSec) && bufferDurationSec > 0 ? bufferDurationSec : 0;
+  if (safeDuration <= 0.03) {
+    return {shouldPlay: false, startDelaySec: 0, offsetIntoAudioSec: 0};
+  }
+
+  const relativeDelaySec = safeOffsetSec - safePlayhead;
+  if (relativeDelaySec >= 0) {
+    return {
+      shouldPlay: true,
+      startDelaySec: relativeDelaySec,
+      offsetIntoAudioSec: 0,
+    };
+  }
+
+  const offsetIntoAudioSec = Math.abs(relativeDelaySec);
+  if (offsetIntoAudioSec >= safeDuration - 0.03) {
+    return {
+      shouldPlay: false,
+      startDelaySec: 0,
+      offsetIntoAudioSec,
+    };
+  }
+
+  return {
+    shouldPlay: true,
+    startDelaySec: 0,
+    offsetIntoAudioSec,
+  };
+}
+
+export interface VideoPreviewMixState {
+  muteVideoElement: boolean;
+  nativeVideoVolume: number;
+  useWebAudioBacking: boolean;
+}
+
+export function resolveVideoPreviewMixState(input: {
+  voiceTrackMode: 'layer' | 'replace';
+  hasVoiceover: boolean;
+  hasSeparatedStems: boolean;
+  backgroundMusicMuted: boolean;
+  backgroundMusicVolume: number;
+  originalVocalsMuted?: boolean;
+  originalVocalsVolume?: number;
+  isExporting: boolean;
+}): VideoPreviewMixState {
+  if (input.isExporting) {
+    return {muteVideoElement: true, nativeVideoVolume: 0, useWebAudioBacking: false};
+  }
+  if (input.voiceTrackMode === 'replace' && input.hasVoiceover) {
+    return {muteVideoElement: true, nativeVideoVolume: 0, useWebAudioBacking: false};
+  }
+  if (input.hasSeparatedStems) {
+    return {muteVideoElement: true, nativeVideoVolume: 0, useWebAudioBacking: true};
+  }
+  if (input.backgroundMusicMuted && (input.originalVocalsMuted ?? false)) {
+    return {muteVideoElement: true, nativeVideoVolume: 0, useWebAudioBacking: false};
+  }
+  const scaled = Math.max(
+    0,
+    Math.min(1, (input.backgroundMusicMuted ? 0 : input.backgroundMusicVolume) / 100),
+  );
+  return {
+    muteVideoElement: scaled <= 0.001,
+    nativeVideoVolume: scaled,
+    useWebAudioBacking: false,
+  };
+}
+
+export interface MicTrackLike {
+  enabled?: boolean;
+  muted?: boolean;
+  readyState?: string;
+  label?: string;
+}
+
+export interface MicStreamTrackDiagnostic {
+  hasActiveAudioTrack: boolean;
+  trackCount: number;
+  enabled: boolean;
+  muted: boolean;
+  readyState: string;
+  deviceLabel: string;
+  issueCode?: 'mic_not_found' | 'mic_unavailable';
+}
+
+/**
+ * Verifies a captured MediaStream has at least one live, enabled audio track,
+ * ensures enabled = true if paused/disabled, and resolves a clean device name.
+ */
+export function inspectAndNormalizeMicStream(
+  stream: {getAudioTracks?: () => MicTrackLike[]} | null | undefined,
+  enumeratedLabel?: string,
+): MicStreamTrackDiagnostic {
+  const tracks = stream?.getAudioTracks ? stream.getAudioTracks() : [];
+  if (!tracks || tracks.length === 0) {
+    return {
+      hasActiveAudioTrack: false,
+      trackCount: 0,
+      enabled: false,
+      muted: true,
+      readyState: 'ended',
+      deviceLabel: (enumeratedLabel || '').trim() || 'Default Microphone',
+      issueCode: 'mic_not_found',
+    };
+  }
+
+  const primary = tracks.find((tr) => tr.readyState === 'live') || tracks[0];
+  if (primary.enabled === false) {
+    try {
+      primary.enabled = true;
+    } catch {
+      // ignore readonly mocks
+    }
+  }
+  const enabled = primary.enabled !== false;
+  const muted = Boolean(primary.muted);
+  const readyState = primary.readyState || 'live';
+  const rawLabel = (primary.label || enumeratedLabel || '').trim();
+  const deviceLabel = rawLabel || 'Default Microphone';
+  const hasActiveAudioTrack = tracks.length > 0 && enabled && readyState === 'live';
+
+  return {
+    hasActiveAudioTrack,
+    trackCount: tracks.length,
+    enabled,
+    muted,
+    readyState,
+    deviceLabel,
+    issueCode: hasActiveAudioTrack ? undefined : 'mic_unavailable',
+  };
+}
+
+/**
+ * Selects the best supported MediaRecorder audio MIME type or returns undefined
+ * so the browser can fall back cleanly to its default audio container.
+ */
+export function pickSupportedRecordingMimeType(
+  isSupported?: (mime: string) => boolean,
+): string | undefined {
+  const check =
+    isSupported ||
+    ((mime: string) =>
+      typeof MediaRecorder !== 'undefined' &&
+      typeof MediaRecorder.isTypeSupported === 'function' &&
+      MediaRecorder.isTypeSupported(mime));
+
+  const candidates = [
+    'audio/webm;codecs=opus',
+    'audio/webm',
+    'audio/ogg;codecs=opus',
+    'audio/mp4',
+  ];
+  for (const mime of candidates) {
+    try {
+      if (check(mime)) return mime;
+    } catch {
+      // try next
+    }
+  }
+  return undefined;
+}
+
+export function computeMicInputMeterPercent(db: number): number {
+  if (!Number.isFinite(db)) return 0;
+  return Math.round(Math.max(0, Math.min(100, ((db + 60) / 56) * 100)));
+}
+
+export function hasAudibleMicInputSignal(db: number, peakAbs = 0): boolean {
+  return (Number.isFinite(db) && db > -50) || peakAbs >= 0.004;
+}
+
+export function prepareAudioElementForPlayback(audio: {
+  muted?: boolean;
+  volume?: number;
+  preload?: string;
+}): void {
+  audio.muted = false;
+  audio.volume = 1;
+  if ('preload' in audio || audio.preload !== undefined) {
+    audio.preload = 'auto';
+  }
+}
+
+

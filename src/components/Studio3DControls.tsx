@@ -62,6 +62,9 @@ export function useInteractionVfx(defaultTone: VfxTone = 'amber') {
 
   const triggerVfx = useCallback(
     (e?: React.MouseEvent<HTMLElement>, overrideTone?: VfxTone) => {
+      if (typeof document !== 'undefined' && document.documentElement.dataset.vfTransitioning === 'true') {
+        return;
+      }
       let xPct = 50;
       let yPct = 50;
       if (e && e.currentTarget) {
@@ -85,7 +88,7 @@ export function useInteractionVfx(defaultTone: VfxTone = 'amber') {
   return {pulses, triggerVfx};
 }
 
-export const InteractionVfxLayer: React.FC<{pulses: VfxPulse[]}> = ({pulses}) => {
+export const InteractionVfxLayer: React.FC<{pulses: VfxPulse[]}> = React.memo(({pulses}) => {
   if (pulses.length === 0) return null;
   return (
     <span aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]">
@@ -93,56 +96,29 @@ export const InteractionVfxLayer: React.FC<{pulses: VfxPulse[]}> = ({pulses}) =>
         const palette = TONE_HEX[p.tone];
         return (
           <React.Fragment key={p.id}>
-            {/* Directional light sheen */}
             <span
               className="vf-vfx-sheen absolute inset-y-0 left-0 w-1/2"
               style={{
                 background: `linear-gradient(90deg, transparent, ${palette.glow}, rgba(255,255,255,0.28), transparent)`,
               }}
             />
-            {/* Expanding inner + outer anime sonic shockwaves */}
             <span
               className="vf-vfx-shockwave absolute h-12 w-12 rounded-full border-2"
               style={{
                 left: `${p.xPct}%`,
                 top: `${p.yPct}%`,
                 borderColor: '#FFFFFF',
-                boxShadow: `0 0 14px ${palette.glow}`,
               }}
             />
-            <span
-              className="vf-vfx-shockwave-outer absolute h-14 w-14 rounded-full border"
-              style={{
-                left: `${p.xPct}%`,
-                top: `${p.yPct}%`,
-                borderColor: palette.ring,
-                boxShadow: `0 0 18px ${palette.glow}`,
-              }}
-            />
-            {/* High-contrast horizontal plasma energy wave */}
             <span
               className="vf-vfx-wavepulse absolute h-1 w-24 rounded-full"
               style={{
                 left: `${p.xPct}%`,
                 top: `${p.yPct}%`,
                 background: `linear-gradient(90deg, transparent, ${palette.ring}, #FFFFFF, ${palette.ring}, transparent)`,
-                boxShadow: `0 0 12px ${palette.ring}`,
               }}
             />
-            {/* Diagonal anime slash flare */}
-            <span
-              className="vf-vfx-slash absolute h-0.5 w-20 rounded-full"
-              style={
-                {
-                  left: `${p.xPct}%`,
-                  top: `${p.yPct}%`,
-                  background: `linear-gradient(90deg, transparent, #FFFFFF, ${palette.spark}, transparent)`,
-                  '--slash-deg': '-26deg',
-                } as React.CSSProperties
-              }
-            />
-            {/* 6 crisp orbital ember sparks */}
-            {SPARK_VECTORS.map((vec, idx) => (
+            {SPARK_VECTORS.slice(0, 4).map((vec, idx) => (
               <span
                 key={idx}
                 className="vf-vfx-spark absolute h-1.5 w-1.5 rounded-full"
@@ -151,7 +127,6 @@ export const InteractionVfxLayer: React.FC<{pulses: VfxPulse[]}> = ({pulses}) =>
                     left: `${p.xPct}%`,
                     top: `${p.yPct}%`,
                     backgroundColor: idx % 2 === 0 ? '#FFFFFF' : palette.spark,
-                    boxShadow: `0 0 6px ${palette.spark}`,
                     '--tx': vec.tx,
                     '--ty': vec.ty,
                   } as React.CSSProperties
@@ -163,7 +138,7 @@ export const InteractionVfxLayer: React.FC<{pulses: VfxPulse[]}> = ({pulses}) =>
       })}
     </span>
   );
-};
+});
 
 interface Orbital3DIconProps {
   id: OrbitalIconId;
@@ -197,25 +172,49 @@ const ICON_TONE: Record<OrbitalIconId, {primary: string; rim: string; core: stri
 };
 
 export function usePointerTilt3D(maxDeg = 6) {
+  const rafRef = useRef(0);
+  const pendingRef = useRef<{el: HTMLElement; clientX: number; clientY: number} | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (rafRef.current) {
+        cancelAnimationFrame(rafRef.current);
+      }
+    };
+  }, []);
+
   const onPointerMove = useCallback(
     (e: React.PointerEvent<HTMLElement>) => {
-      if (e.pointerType === 'touch') return;
-      const el = e.currentTarget;
-      const rect = el.getBoundingClientRect();
-      if (rect.width <= 0 || rect.height <= 0) return;
-      const lx = ((e.clientX - rect.left) / rect.width) * 100;
-      const ly = ((e.clientY - rect.top) / rect.height) * 100;
-      const nx = (e.clientX - rect.left) / rect.width - 0.5;
-      const ny = (e.clientY - rect.top) / rect.height - 0.5;
-      el.style.setProperty('--vf-lx', `${lx.toFixed(1)}%`);
-      el.style.setProperty('--vf-ly', `${ly.toFixed(1)}%`);
-      el.style.setProperty('--vf-rx', `${(-ny * maxDeg * 2).toFixed(2)}deg`);
-      el.style.setProperty('--vf-ry', `${(nx * maxDeg * 2).toFixed(2)}deg`);
+      if (
+        e.pointerType === 'touch' ||
+        (typeof document !== 'undefined' && document.documentElement.dataset.vfTransitioning === 'true')
+      ) {
+        return;
+      }
+      pendingRef.current = {el: e.currentTarget, clientX: e.clientX, clientY: e.clientY};
+      if (rafRef.current) return;
+      rafRef.current = requestAnimationFrame(() => {
+        rafRef.current = 0;
+        const job = pendingRef.current;
+        pendingRef.current = null;
+        if (!job || !job.el.isConnected) return;
+        const rect = job.el.getBoundingClientRect();
+        if (rect.width <= 0 || rect.height <= 0) return;
+        const nx = (job.clientX - rect.left) / rect.width - 0.5;
+        const ny = (job.clientY - rect.top) / rect.height - 0.5;
+        job.el.style.setProperty('--vf-rx', `${(-ny * maxDeg * 2).toFixed(2)}deg`);
+        job.el.style.setProperty('--vf-ry', `${(nx * maxDeg * 2).toFixed(2)}deg`);
+      });
     },
     [maxDeg],
   );
 
   const onPointerLeave = useCallback((e: React.PointerEvent<HTMLElement>) => {
+    pendingRef.current = null;
+    if (rafRef.current) {
+      cancelAnimationFrame(rafRef.current);
+      rafRef.current = 0;
+    }
     const el = e.currentTarget;
     el.style.setProperty('--vf-rx', '0deg');
     el.style.setProperty('--vf-ry', '0deg');
@@ -471,7 +470,7 @@ interface Tactile3DButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElem
   children: React.ReactNode;
 }
 
-export const Tactile3DButton: React.FC<Tactile3DButtonProps> = ({
+export const Tactile3DButton: React.FC<Tactile3DButtonProps> = React.memo(({
   icon,
   iconSize = 'sm',
   variant = 'dark',
@@ -489,10 +488,10 @@ export const Tactile3DButton: React.FC<Tactile3DButtonProps> = ({
 
   const surfaceClass =
     variant === 'amber'
-      ? 'vf-3d-key-amber text-slate-950 font-semibold'
+      ? 'vf-3d-key-amber vf-font-montserrat vf-ink-dark font-extrabold'
       : variant === 'active'
-        ? 'vf-3d-key border-amber-400/75 text-amber-300 font-semibold'
-        : 'vf-3d-key text-slate-200 hover:text-white';
+        ? 'vf-3d-key border-amber-400/80 vf-font-montserrat vf-ink-warm font-bold'
+        : 'vf-3d-key vf-font-poppins vf-ink-white hover:text-amber-200 font-semibold';
 
   return (
     <button
@@ -512,8 +511,8 @@ export const Tactile3DButton: React.FC<Tactile3DButtonProps> = ({
       className={`group ${surfaceClass} ${className}`}
     >
       {icon && <Orbital3DIcon id={icon} size={iconSize} active={variant !== 'dark'} />}
-      <span className="relative z-10 inline-flex items-center gap-1.5">{children}</span>
+      <span className="relative z-10 inline-flex items-center justify-center gap-1.5 leading-snug py-0.5">{children}</span>
       <InteractionVfxLayer pulses={pulses} />
     </button>
   );
-};
+});

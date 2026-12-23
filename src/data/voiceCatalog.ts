@@ -159,6 +159,7 @@ export interface VoiceAnalysisReport {
 export const SUPPORTED_LANGUAGES: LanguageOption[] = [
   {code: 'en', name: 'English', nativeName: 'English', region: 'Global', speechLang: 'en-US'},
   {code: 'hi', name: 'Hindi', nativeName: 'हिन्दी', region: 'Indian', speechLang: 'hi-IN'},
+  {code: 'hi-en', name: 'Hinglish', nativeName: 'Hinglish (हिन्दी + English)', region: 'Indian', speechLang: 'hi-IN'},
   {code: 'ja', name: 'Japanese', nativeName: '日本語', region: 'Asian', speechLang: 'ja-JP'},
   {code: 'ko', name: 'Korean', nativeName: '한국어', region: 'Asian', speechLang: 'ko-KR'},
   {code: 'es', name: 'Spanish', nativeName: 'Español', region: 'Global', speechLang: 'es-ES'},
@@ -580,3 +581,9 @@ export function getTodaysPersonalizedChallenge(): DrillScene {
   if (dayIndex === 1) return DEFAULT_DRILL_SCENES.anime;
   return DEFAULT_DRILL_SCENES.documentary;
 }
+
+export {
+  getLocalizedArchetypePresets,
+  getLocalizedVoiceGenres,
+  getLocalizedGenreById,
+} from './localizedPresets';

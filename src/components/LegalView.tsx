@@ -1,38 +1,51 @@
 import React, {useState} from 'react';
 import {ArrowLeft, Loader2, Send} from 'lucide-react';
-import {LEGAL_DOCUMENTS, type LegalSectionId} from '../data/legalData';
+import {getLegalDocuments, type LegalSectionId} from '../data/legalData';
+import {getCardTypography, getPageTypography} from '../utils/cosmicTypography';
+import {
+  getUiStrings,
+  msg,
+  resolveUiMessage,
+  tKey,
+  type UiMessage,
+} from '../utils/i18n';
+import {CosmicSceneBackdrop} from './CosmicFeatureScenes';
 
 interface LegalViewProps {
   sectionId: LegalSectionId;
   onSelectSection: (id: LegalSectionId) => void;
   onBackHome: () => void;
+  uiLanguage?: string;
 }
 
 export const LegalView: React.FC<LegalViewProps> = ({
   sectionId,
   onSelectSection,
   onBackHome,
+  uiLanguage = 'English',
 }) => {
-  const doc = LEGAL_DOCUMENTS[sectionId];
+  const t = getUiStrings(uiLanguage);
+  const doc = getLegalDocuments(uiLanguage)[sectionId];
+  const pageTypo = getPageTypography('legal');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [message, setMessage] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [submitNotice, setSubmitNotice] = useState('');
-  const [submitError, setSubmitError] = useState('');
+  const [submitNotice, setSubmitNotice] = useState<UiMessage>(null);
+  const [submitError, setSubmitError] = useState<UiMessage>(null);
 
   const tabs: Array<{id: LegalSectionId; label: string}> = [
-    {id: 'privacy', label: 'Privacy Policy'},
-    {id: 'terms', label: 'Terms & Conditions'},
-    {id: 'disclaimer', label: 'Disclaimer'},
-    {id: 'about', label: 'About Us'},
-    {id: 'contact', label: 'Contact Us'},
+    {id: 'privacy', label: t.footerPrivacy},
+    {id: 'terms', label: t.footerTerms},
+    {id: 'disclaimer', label: t.footerDisclaimer},
+    {id: 'about', label: t.footerAbout},
+    {id: 'contact', label: t.footerContact},
   ];
 
   const handleContactSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSubmitNotice('');
-    setSubmitError('');
+    setSubmitNotice(null);
+    setSubmitError(null);
 
     if (!name.trim() || !email.trim() || !message.trim()) return;
 
@@ -49,19 +62,18 @@ export const LegalView: React.FC<LegalViewProps> = ({
       });
       const data = (await res.json()) as {ok?: boolean; notice?: string; error?: string};
       if (!res.ok || !data.ok) {
-        throw new Error(data.error || 'Could not submit inquiry right now.');
+        setSubmitError(data.error || msg('legal.submitError'));
+        return;
       }
-      setSubmitNotice(
-        data.notice || 'Thank you — your studio inquiry has been submitted to support@voice-forge.in.',
-      );
+      setSubmitNotice(data.notice || msg('legal.submitSuccess'));
       setName('');
       setEmail('');
       setMessage('');
     } catch (err) {
       setSubmitError(
-        err instanceof Error
+        err instanceof Error && err.message
           ? err.message
-          : 'Failed to submit inquiry. Please email support@voice-forge.in directly.',
+          : msg('legal.submitFailedEmail'),
       );
     } finally {
       setIsSubmitting(false);
@@ -73,10 +85,10 @@ export const LegalView: React.FC<LegalViewProps> = ({
       <button
         type="button"
         onClick={onBackHome}
-        className="min-h-[40px] inline-flex items-center gap-2 text-sm font-medium text-amber-400 hover:underline"
+        className="min-h-[40px] inline-flex items-center gap-2 vf-font-montserrat text-sm font-bold vf-ink-warm hover:underline"
       >
-        <ArrowLeft className="w-4 h-4" />
-        <span>Return to VoiceForge Home</span>
+        <ArrowLeft className="w-4 h-4 rtl-flip" />
+        <span>{tKey(uiLanguage, 'legal.backHome')}</span>
       </button>
 
       <div className="flex flex-wrap gap-2">
@@ -85,14 +97,14 @@ export const LegalView: React.FC<LegalViewProps> = ({
             key={tab.id}
             type="button"
             onClick={() => {
-              setSubmitNotice('');
-              setSubmitError('');
+              setSubmitNotice(null);
+              setSubmitError(null);
               onSelectSection(tab.id);
             }}
-            className={`min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap ${
+            className={`min-h-[38px] px-3.5 py-1.5 rounded-lg vf-font-montserrat text-xs font-bold transition-colors whitespace-nowrap ${
               tab.id === sectionId
-                ? 'bg-amber-500 text-slate-950'
-                : 'border border-white/[0.07] bg-[#11151E] text-slate-300 hover:text-slate-100'
+                ? 'bg-amber-400 vf-ink-dark'
+                : 'border border-white/[0.08] bg-[#11151E] vf-ink-white hover:text-amber-300'
             }`}
           >
             {tab.label}
@@ -100,97 +112,111 @@ export const LegalView: React.FC<LegalViewProps> = ({
         ))}
       </div>
 
-      <article className="vf-cosmic-surface rounded-xl p-6 sm:p-8 space-y-6">
-        <header className="border-b border-white/[0.07] pb-4 space-y-1">
-          <h1 className="font-display text-2xl sm:text-3xl font-bold text-slate-100">
-            {doc.title}
-          </h1>
-          <p className="text-xs text-slate-400">Last updated: {doc.updatedAt}</p>
-        </header>
+      <article data-cosmic-theme="indigo-warp" className="vf-cosmic-surface rounded-xl p-6 sm:p-8 space-y-6">
+        <CosmicSceneBackdrop variant="legal_document_stage" />
+        <div className="vf-text-plate space-y-6">
+          <header className="border-b border-white/[0.08] pb-4 space-y-1">
+            <h1 className={`${pageTypo.pageHeroClass} text-3xl sm:text-4xl font-bold`}>
+              {doc.title}
+            </h1>
+            <p className={`${pageTypo.kickerClass} text-xs`}>
+              {tKey(uiLanguage, 'legal.lastUpdatedLabel')}: {doc.updatedAt}
+            </p>
+          </header>
 
-        <div className="space-y-5">
-          {doc.sections.map((sec) => (
-            <section key={sec.heading} className="space-y-1.5">
-              <h2 className="text-base font-semibold text-slate-100">{sec.heading}</h2>
-              <p className="text-sm text-slate-300 leading-relaxed">{sec.body}</p>
-            </section>
-          ))}
+          <div className="space-y-5">
+            {doc.sections.map((sec, idx) => {
+              const secTypo = getCardTypography('legal', idx + 1);
+              return (
+                <section key={sec.heading} className="space-y-1.5">
+                  <h2 className={`${secTypo.titleClass} text-lg font-bold`}>{sec.heading}</h2>
+                  <p className={`${secTypo.bodyClass} text-sm leading-relaxed`}>{sec.body}</p>
+                </section>
+              );
+            })}
+          </div>
+
+          {sectionId === 'contact' && (
+            <form
+              onSubmit={(e) => void handleContactSubmit(e)}
+              className="border-t border-white/[0.08] pt-5 space-y-4"
+            >
+              <h2 className={`${pageTypo.sectionHeaderClass} text-lg font-bold`}>
+                {tKey(uiLanguage, 'legal.sendMessageHeading')}
+              </h2>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <label htmlFor="contact-name" className={`block text-xs ${pageTypo.kickerClass}`}>
+                    {tKey(uiLanguage, 'legal.yourNameLabel')}
+                  </label>
+                  <input
+                    id="contact-name"
+                    name="contactName"
+                    type="text"
+                    required
+                    minLength={2}
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    className="w-full min-h-[42px] rounded-lg border border-slate-700 bg-[#090C12] px-3 vf-font-poppins text-sm text-white"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label htmlFor="contact-email" className={`block text-xs ${pageTypo.kickerClass}`}>
+                    {tKey(uiLanguage, 'legal.emailAddressLabel')}
+                  </label>
+                  <input
+                    id="contact-email"
+                    name="contactEmail"
+                    type="email"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    className="w-full min-h-[42px] rounded-lg border border-slate-700 bg-[#090C12] px-3 vf-font-poppins text-sm text-white"
+                  />
+                </div>
+              </div>
+              <div className="space-y-1.5">
+                <label htmlFor="contact-msg" className={`block text-xs ${pageTypo.kickerClass}`}>
+                  {tKey(uiLanguage, 'legal.messageLabel')}
+                </label>
+                <textarea
+                  id="contact-msg"
+                  name="contactMessage"
+                  rows={3}
+                  required
+                  minLength={10}
+                  value={message}
+                  onChange={(e) => setMessage(e.target.value)}
+                  className="w-full rounded-lg border border-slate-700 bg-[#090C12] p-3 vf-font-poppins text-sm text-white"
+                />
+              </div>
+              <div className="flex flex-wrap items-center gap-4">
+                <button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="min-h-[42px] inline-flex items-center gap-2 rounded-lg bg-amber-400 hover:bg-amber-300 px-5 py-2 vf-font-montserrat text-sm font-extrabold vf-ink-dark disabled:opacity-50"
+                >
+                  {isSubmitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+                  <span>
+                    {isSubmitting
+                      ? tKey(uiLanguage, 'legal.sendingBtn')
+                      : tKey(uiLanguage, 'legal.sendInquiryBtn')}
+                  </span>
+                </button>
+                {submitNotice && (
+                  <span role="status" className="text-xs vf-ink-emerald">
+                    {resolveUiMessage(uiLanguage, submitNotice)}
+                  </span>
+                )}
+                {submitError && (
+                  <span role="alert" className="text-xs text-red-300">
+                    {resolveUiMessage(uiLanguage, submitError)}
+                  </span>
+                )}
+              </div>
+            </form>
+          )}
         </div>
-
-        {sectionId === 'contact' && (
-          <form
-            onSubmit={(e) => void handleContactSubmit(e)}
-            className="border-t border-white/[0.07] pt-5 space-y-4"
-          >
-            <h2 className="text-base font-semibold text-slate-100">Send a Studio Message</h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="space-y-1.5">
-                <label htmlFor="contact-name" className="block text-xs text-slate-300">
-                  Your Name
-                </label>
-                <input
-                  id="contact-name"
-                  name="contactName"
-                  type="text"
-                  required
-                  minLength={2}
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  className="w-full min-h-[42px] rounded-lg border border-slate-700 bg-[#090C12] px-3 text-sm text-slate-100"
-                />
-              </div>
-              <div className="space-y-1.5">
-                <label htmlFor="contact-email" className="block text-xs text-slate-300">
-                  Email Address
-                </label>
-                <input
-                  id="contact-email"
-                  name="contactEmail"
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className="w-full min-h-[42px] rounded-lg border border-slate-700 bg-[#090C12] px-3 text-sm text-slate-100"
-                />
-              </div>
-            </div>
-            <div className="space-y-1.5">
-              <label htmlFor="contact-msg" className="block text-xs text-slate-300">
-                Message
-              </label>
-              <textarea
-                id="contact-msg"
-                name="contactMessage"
-                rows={3}
-                required
-                minLength={10}
-                value={message}
-                onChange={(e) => setMessage(e.target.value)}
-                className="w-full rounded-lg border border-slate-700 bg-[#090C12] p-3 text-sm text-slate-100"
-              />
-            </div>
-            <div className="flex flex-wrap items-center gap-4">
-              <button
-                type="submit"
-                disabled={isSubmitting}
-                className="min-h-[42px] inline-flex items-center gap-2 rounded-lg bg-amber-500 hover:bg-amber-400 px-5 py-2 text-sm font-semibold text-slate-950 disabled:opacity-50"
-              >
-                {isSubmitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
-                <span>{isSubmitting ? 'Sending...' : 'Send Inquiry'}</span>
-              </button>
-              {submitNotice && (
-                <span role="status" className="text-xs text-emerald-400">
-                  {submitNotice}
-                </span>
-              )}
-              {submitError && (
-                <span role="alert" className="text-xs text-red-300">
-                  {submitError}
-                </span>
-              )}
-            </div>
-          </form>
-        )}
       </article>
     </div>
   );

@@ -1,4 +1,4 @@
-import React, {useId} from 'react';
+import React from 'react';
 import {getCosmicPhotoForVariant, getHomePortalPhotos} from '../utils/cosmicAssetRegistry';
 
 export type CosmicThemeName =
@@ -16,7 +16,7 @@ export type CosmicThemeName =
   | 'plasma-fusion';
 
 export type CosmicSceneVariant =
-  // Home hero + launchpads + KPIs + 10 presets
+  // Home hero + launchpads + KPIs + 10 presets + empty state
   | 'home_daily_hero'
   | 'home_studio_booth'
   | 'kpi_streak'
@@ -34,38 +34,64 @@ export type CosmicSceneVariant =
   | 'preset_hinglish_action'
   | 'preset_gaming_streamer'
   | 'preset_faceless_hook'
+  | 'preset_empty_vault'
   // Dubbing Studio + Telemetry + Coach
   | 'studio_storyboard'
   | 'studio_video_stage'
+  | 'studio_video_empty'
+  | 'studio_video_mixer'
   | 'studio_headphone_field'
   | 'studio_cue_deck'
+  | 'studio_script_editor'
   | 'studio_freestyle_flux'
+  | 'studio_script_line'
   | 'telemetry_arena'
   | 'coach_fracture_map'
   | 'coach_break_repair'
   | 'coach_continuity_halo'
   | 'coach_demo_star'
+  | 'coach_voice_badge'
   | 'coach_ab_binary'
+  | 'coach_ab_user'
   | 'coach_spoken_guidance'
   | 'coach_missing_shard'
   | 'coach_pillar_cycle'
-  // Voice Editor + 12 DSP Controls
+  | 'coach_empty_prompt'
+  // Voice Editor + DSP Controls
   | 'voice_trimmer_laser'
   | 'voice_stem_fission'
+  | 'voice_studio_rack'
+  | 'voice_waveform_stage'
+  | 'voice_stem_vocals'
+  | 'voice_stem_music'
   | 'voice_fx_rack'
   // Video Editor
   | 'video_composite_stage'
+  | 'video_empty_dropzone'
+  | 'video_controls_bar'
+  | 'video_tabs_deck'
   | 'video_fx_cinema'
   | 'video_fx_bloom'
   | 'video_fx_quake'
   | 'video_fx_chromatic'
   | 'video_lip_sync'
+  | 'video_lip_readout'
+  | 'video_lip_voice_select'
+  | 'video_lip_align'
+  | 'video_lip_stat_vid'
+  | 'video_lip_stat_voc'
+  | 'video_lip_map'
+  | 'video_lip_confidence'
+  | 'video_lip_finetune'
+  | 'video_mixer_stem'
+  | 'video_mixer_3bus'
   | 'video_mixer_bus_dub'
   | 'video_mixer_bus_orig'
   | 'video_mixer_bus_bgm'
   | 'video_captions_constellation'
+  | 'video_captions_add'
   | 'video_projects_vault'
-  // New Drill Genres (8 distinct)
+  // Drill Genres (8 distinct)
   | 'drill_mode_deck'
   | 'genre_anime'
   | 'genre_mimicry'
@@ -76,22 +102,36 @@ export type CosmicSceneVariant =
   | 'genre_audiobook'
   | 'genre_gaming'
   // Arena & Leaderboard
+  | 'arena_subnav_bar'
+  | 'arena_lobbies_aside'
+  | 'arena_filter_bar'
+  | 'arena_create_form'
   | 'arena_lobby_card'
   | 'arena_team_a'
   | 'arena_team_b'
   | 'arena_submission_booth'
+  | 'arena_script_preview'
+  | 'arena_score_panel'
   | 'arena_battle_collision'
   | 'arena_reward_crown'
   | 'arena_reward_vault'
   | 'arena_reward_comet'
-  // Progress, Guides, Settings, BYOK
+  | 'arena_claim_drawer'
+  // Progress, Guides, Settings, BYOK & Legal
   | 'progress_constellation_chart'
   | 'progress_wpm_ionosphere'
   | 'progress_session_log'
   | 'guide_holocron'
   | 'byok_vault_shield'
+  | 'byok_status_bar'
+  | 'byok_guide_section'
+  | 'byok_provider_tile'
+  | 'byok_custom_tile'
   | 'settings_pwa_beacon'
-  | 'settings_red_dwarf';
+  | 'settings_red_dwarf'
+  | 'settings_offline_card'
+  | 'settings_storage_card'
+  | 'legal_document_stage';
 
 interface CosmicSceneBackdropProps {
   variant: CosmicSceneVariant;
@@ -100,8 +140,9 @@ interface CosmicSceneBackdropProps {
 }
 
 /**
- * Unique, feature-aware GPU-composited cosmic micro-scene rendered behind card content.
- * Zero copy-pasted animations across sibling features; all SVG <defs> IDs isolated via useId().
+ * Full-bleed opaque, unblurred, video-looping cosmic artwork backdrop for every card,
+ * stat box, banner, and container. Uses `.vf-scene-backdrop` so unlayered card rules
+ * never collapse its absolute positioning.
  */
 export const CosmicSceneBackdrop: React.FC<CosmicSceneBackdropProps> = React.memo(
   ({variant, accentIndex = 0, className = ''}) => {
@@ -110,7 +151,7 @@ export const CosmicSceneBackdrop: React.FC<CosmicSceneBackdropProps> = React.mem
     return (
       <div
         aria-hidden="true"
-        className={`pointer-events-none absolute inset-0 overflow-hidden select-none z-0 ${className}`}
+        className={`vf-scene-backdrop ${className}`}
       >
         <div className="vf-photo-card-surface">
           <img
@@ -120,9 +161,8 @@ export const CosmicSceneBackdrop: React.FC<CosmicSceneBackdropProps> = React.mem
             className={`vf-photo-artwork ${photo.motionClass}`}
             style={{
               objectPosition: photo.focalPoint || 'center',
-              transform: photo.zoomScale || 'scale(1.12)',
             }}
-            loading="lazy"
+            loading="eager"
             decoding="async"
           />
           <div className="vf-photo-contrast-scrim" />
@@ -144,7 +184,7 @@ export const PortalCosmicStage: React.FC<PortalCosmicStageProps> = React.memo(({
   const photo = portalPhotos[portal];
 
   return (
-    <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden z-0 rounded-xl">
+    <div aria-hidden="true" className="vf-scene-backdrop rounded-xl">
       <div className="vf-photo-card-surface">
         <img
           src={photo.url}
@@ -153,9 +193,8 @@ export const PortalCosmicStage: React.FC<PortalCosmicStageProps> = React.memo(({
           className={`vf-photo-artwork ${photo.motionClass}`}
           style={{
             objectPosition: photo.focalPoint || 'center',
-            transform: photo.zoomScale || 'scale(1.15)',
           }}
-          loading="lazy"
+          loading="eager"
           decoding="async"
         />
         <div className="vf-photo-contrast-scrim" />

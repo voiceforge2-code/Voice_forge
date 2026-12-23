@@ -1,7 +1,16 @@
-import React, {useEffect, useState} from 'react';
-import {Database, KeyRound, Smartphone, Trash2} from 'lucide-react';
+import React, {useEffect, useMemo, useRef, useState} from 'react';
+import {Database, KeyRound, Smartphone, Trash2, ShieldCheck, User as UserIcon} from 'lucide-react';
 import {getIdbStorageEstimate} from '../utils/gateAndStorage';
-import {getUiStrings} from '../utils/i18n';
+import {
+  formatLocaleNumber,
+  getUiStrings,
+  msg,
+  resolveUiMessage,
+  tKey,
+  tPlural,
+  type UiMessage,
+} from '../utils/i18n';
+import {getCardTypography, getPageTypography} from '../utils/cosmicTypography';
 import {PWAInstallButton} from './PWAInstallButton';
 import {AiProviderVault} from './AiProviderVault';
 import {Tactile3DButton} from './Studio3DControls';
@@ -14,6 +23,10 @@ interface SettingsViewProps {
   byokKey: string;
   onByokKeyChange: (nextKey: string) => void;
   onResetProgress: () => void;
+  onOpenLegal?: (section: 'privacy' | 'terms') => void;
+  currentUser?: {id: string; displayName: string; email: string} | null;
+  onOpenAuth?: () => void;
+  onOpenProfile?: () => void;
 }
 
 export const SettingsView: React.FC<SettingsViewProps> = React.memo(({
@@ -22,11 +35,28 @@ export const SettingsView: React.FC<SettingsViewProps> = React.memo(({
   recordingsCount = 0,
   onByokKeyChange,
   onResetProgress,
+  onOpenLegal,
+  currentUser,
+  onOpenAuth,
+  onOpenProfile,
 }) => {
-  const t = getUiStrings(uiLanguage);
-  const [resetNotice, setResetNotice] = useState('');
+  const t = useMemo(() => getUiStrings(uiLanguage), [uiLanguage]);
+  const pageTypo = useMemo(() => getPageTypography('settings'), []);
+  const {vaultTypo, offlineTypo, pwaTypo, storageTypo, resetTypo} = useMemo(
+    () => ({
+      vaultTypo: getCardTypography('settings', 0),
+      offlineTypo: getCardTypography('settings', 1),
+      pwaTypo: getCardTypography('settings', 2),
+      storageTypo: getCardTypography('settings', 3),
+      resetTypo: getCardTypography('settings', 4),
+    }),
+    [],
+  );
+
+  const [resetNotice, setResetNotice] = useState<UiMessage>(null);
   const [confirmResetOpen, setConfirmResetOpen] = useState(false);
   const [idbStats, setIdbStats] = useState<{usageMb: number; quotaMb: number} | null>(null);
+  const resetTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -38,21 +68,65 @@ export const SettingsView: React.FC<SettingsViewProps> = React.memo(({
     };
   }, [recordingsCount]);
 
+  useEffect(() => {
+    return () => {
+      if (resetTimerRef.current) window.clearTimeout(resetTimerRef.current);
+    };
+  }, []);
+
   const confirmResetProgress = () => {
     onResetProgress();
     setConfirmResetOpen(false);
-    setResetNotice(
-      'Your progress, saved recordings, AI scores, WPM, and daily streak have been reset to zero.',
-    );
-    window.setTimeout(() => setResetNotice(''), 5000);
+    setResetNotice(msg('settings.resetDoneNotice'));
+    if (resetTimerRef.current) window.clearTimeout(resetTimerRef.current);
+    resetTimerRef.current = window.setTimeout(() => setResetNotice(null), 5000);
   };
 
   return (
     <div className="max-w-3xl mx-auto space-y-8">
       <div className="space-y-1">
-        <h1 className="font-display text-3xl font-bold text-slate-100">{t.settingsHeading}</h1>
-        <p className="text-base text-slate-400">{t.settingsSubtitle}</p>
+        <h1 className={`${pageTypo.pageHeroClass} text-[clamp(1.65rem,4.8vw,2.25rem)] font-bold leading-tight`}>{t.settingsHeading}</h1>
+        <p className={`${pageTypo.bodyClass} text-base`}>{t.settingsSubtitle}</p>
       </div>
+
+      {/* User Profile & Account Settings Section */}
+      <section data-cosmic-theme="emerald-crown" className="vf-cosmic-surface rounded-xl p-6 space-y-4">
+        <CosmicSceneBackdrop variant="settings_pwa_beacon" />
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="vf-text-plate flex items-start gap-3 flex-1">
+            <UserIcon className="w-5 h-5 text-amber-400 mt-0.5 shrink-0" />
+            <div>
+              <h2 className={`${pwaTypo.titleClass} text-xl font-bold`}>
+                {tKey(uiLanguage, 'settings.profileTitle')}
+              </h2>
+              <p className={`${pwaTypo.bodyClass} text-sm mt-0.5`}>
+                {currentUser
+                  ? tKey(uiLanguage, 'settings.profileSignedInDesc', {email: currentUser.email})
+                  : tKey(uiLanguage, 'settings.profileGuestDesc')}
+              </p>
+            </div>
+          </div>
+          {currentUser ? (
+            <Tactile3DButton
+              type="button"
+              variant="amber"
+              onClick={onOpenProfile}
+              className="min-h-[40px] px-4 rounded-xl text-xs font-bold whitespace-nowrap"
+            >
+              {tKey(uiLanguage, 'settings.manageProfileDeleteBtn')}
+            </Tactile3DButton>
+          ) : (
+            <Tactile3DButton
+              type="button"
+              variant="amber"
+              onClick={onOpenAuth}
+              className="min-h-[40px] px-4 rounded-xl text-xs font-bold whitespace-nowrap"
+            >
+              {tKey(uiLanguage, 'settings.signInProfileBtn')}
+            </Tactile3DButton>
+          )}
+        </div>
+      </section>
 
       {/* Multi-Provider AI Vault */}
       <section
@@ -61,25 +135,26 @@ export const SettingsView: React.FC<SettingsViewProps> = React.memo(({
         className="vf-cosmic-surface rounded-xl p-6 space-y-5"
       >
         <CosmicSceneBackdrop variant="byok_vault_shield" />
-        <div className="flex items-start gap-3 border-b border-white/[0.07] pb-4">
+        <div className="vf-text-plate-compact flex items-start gap-3">
           <KeyRound className="w-5 h-5 text-amber-400 mt-0.5 shrink-0" />
           <div>
-            <h2 id="byok-setup-heading" className="text-lg font-semibold text-slate-100">
+            <h2 id="byok-setup-heading" className={`${vaultTypo.titleClass} text-xl font-bold`}>
               {t.byokModalTitle}
             </h2>
-            <p className="text-sm text-slate-400 mt-0.5">{t.byokModalSubtitle}</p>
+            <p className={`${vaultTypo.bodyClass} text-sm mt-0.5`}>{t.byokModalSubtitle}</p>
           </div>
         </div>
 
         <AiProviderVault uiLanguage={uiLanguage} onConfigUpdated={onByokKeyChange} />
 
         <div className="vf-cosmic-subcard rounded-lg p-4 space-y-1.5 text-xs">
-          <div className="font-semibold text-slate-200">Works 100% Offline (No Key Required)</div>
-          <p className="text-slate-400 leading-relaxed">
-            Mic recording, live pitch/dB telemetry, character presets, Voice FX rack, multi-track
-            Video Editor, Vocal Stem Splitter, WAV/MP3/WebM export, and speech synthesis work
-            offline without any API key.
-          </p>
+          <CosmicSceneBackdrop variant="settings_offline_card" />
+          <div className="vf-text-plate-compact space-y-1">
+            <div className={`${offlineTypo.titleClass} text-sm font-bold`}>{t.settingsOfflineTitle}</div>
+            <p className={`${offlineTypo.bodyClass} leading-relaxed`}>
+              {t.settingsOfflineDesc}
+            </p>
+          </div>
         </div>
       </section>
 
@@ -87,19 +162,54 @@ export const SettingsView: React.FC<SettingsViewProps> = React.memo(({
       <section data-cosmic-theme="emerald-crown" className="vf-cosmic-surface rounded-xl p-6 space-y-4">
         <CosmicSceneBackdrop variant="settings_pwa_beacon" />
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-start gap-3">
+          <div className="vf-text-plate flex items-start gap-3 flex-1">
             <Smartphone className="w-5 h-5 text-emerald-400 mt-0.5 shrink-0" />
             <div>
-              <h2 className="text-lg font-semibold text-slate-100">
-                Cross-Platform App Installation (PWA)
+              <h2 className={`${pwaTypo.titleClass} text-xl font-bold`}>
+                {t.settingsPwaTitle}
               </h2>
-              <p className="text-sm text-slate-400">
-                Install VoiceForge on Windows, macOS, Android, and iOS for full-screen standalone
-                studio access and offline guide caching.
+              <p className={`${pwaTypo.bodyClass} text-sm mt-0.5`}>
+                {t.settingsPwaDesc}
               </p>
             </div>
           </div>
-          <PWAInstallButton />
+          <PWAInstallButton uiLanguage={uiLanguage} />
+        </div>
+      </section>
+
+      {/* Privacy Policy, Terms & Data Disclosure Section */}
+      <section data-cosmic-theme="indigo-warp" className="vf-cosmic-surface rounded-xl p-6 space-y-4">
+        <CosmicSceneBackdrop variant="legal_document_stage" />
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="vf-text-plate flex items-start gap-3 flex-1">
+            <ShieldCheck className="w-5 h-5 text-cyan-400 mt-0.5 shrink-0" />
+            <div>
+              <h2 className={`${pwaTypo.titleClass} text-lg font-bold`}>
+                {tKey(uiLanguage, 'settings.legalCardTitle')}
+              </h2>
+              <p className={`${pwaTypo.bodyClass} text-sm mt-0.5`}>
+                {tKey(uiLanguage, 'settings.legalCardDesc')}
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <Tactile3DButton
+              type="button"
+              variant="dark"
+              onClick={() => onOpenLegal?.('privacy')}
+              className="min-h-[40px] px-4 rounded-xl text-xs font-bold text-amber-300 whitespace-nowrap"
+            >
+              {tKey(uiLanguage, 'settings.viewPrivacyBtn')}
+            </Tactile3DButton>
+            <Tactile3DButton
+              type="button"
+              variant="dark"
+              onClick={() => onOpenLegal?.('terms')}
+              className="min-h-[40px] px-4 rounded-xl text-xs font-bold text-cyan-300 whitespace-nowrap"
+            >
+              {tKey(uiLanguage, 'settings.termsBtn')}
+            </Tactile3DButton>
+          </div>
         </div>
       </section>
 
@@ -107,17 +217,27 @@ export const SettingsView: React.FC<SettingsViewProps> = React.memo(({
       <section data-cosmic-theme="crimson-duel" className="vf-cosmic-surface rounded-xl p-6 space-y-4">
         <CosmicSceneBackdrop variant="settings_red_dwarf" />
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg vf-cosmic-subcard px-4 py-3 text-xs">
-          <div className="inline-flex items-center gap-2 text-slate-300">
+          <CosmicSceneBackdrop variant="settings_storage_card" />
+          <div className={`vf-text-plate-compact inline-flex items-center gap-2 ${storageTypo.bodyClass}`}>
             <Database className="w-4 h-4 text-amber-400 shrink-0" />
             <span>
-              Local Storage:{' '}
-              <strong className="text-slate-100">{recordingsCount}</strong> saved vocal take
-              {recordingsCount === 1 ? '' : 's'}
+              {t.settingsStorageTitle}:{' '}
+              <strong className={`${storageTypo.titleClass} text-sm font-bold`}>
+                {formatLocaleNumber(uiLanguage, recordingsCount)}
+              </strong>{' '}
+              {tPlural(uiLanguage, 'meta.savedRecording', recordingsCount, {
+                count: formatLocaleNumber(uiLanguage, recordingsCount),
+              })}
             </span>
           </div>
           {idbStats && (
-            <span className="font-mono text-slate-400 tabular-nums">
-              Used {idbStats.usageMb} MB / {idbStats.quotaMb} MB quota
+            <span className="vf-text-plate-compact inline-block tabular-nums">
+              <span className={`${storageTypo.valueClass} text-xs font-bold`}>
+                {tKey(uiLanguage, 'meta.usedMbQuota', {
+                  used: formatLocaleNumber(uiLanguage, idbStats.usageMb, {maximumFractionDigits: 1}),
+                  quota: formatLocaleNumber(uiLanguage, idbStats.quotaMb, {maximumFractionDigits: 1}),
+                })}
+              </span>
             </span>
           )}
         </div>
@@ -125,17 +245,17 @@ export const SettingsView: React.FC<SettingsViewProps> = React.memo(({
         {storageWarning && (
           <p
             role="alert"
-            className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-3.5 py-2 text-xs text-amber-200"
+            className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-3.5 py-2 text-xs vf-ink-warm"
           >
             {storageWarning}
           </p>
         )}
 
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <h2 className="text-base font-semibold text-slate-100">{t.resetProgressBtn}</h2>
-            <p className="text-xs text-slate-400 mt-1">
-              Clears your saved voice recordings, scores, WPM logs, and daily practice streak back to zero.
+          <div className="vf-text-plate-compact">
+            <h2 className={`${resetTypo.titleClass} text-lg font-bold`}>{t.resetProgressBtn}</h2>
+            <p className={`${resetTypo.bodyClass} text-xs mt-1`}>
+              {tKey(uiLanguage, 'settings.resetDesc')}
             </p>
           </div>
           <Tactile3DButton
@@ -160,36 +280,36 @@ export const SettingsView: React.FC<SettingsViewProps> = React.memo(({
             className="rounded-lg border border-red-500/40 bg-[#090C12] p-4 space-y-3"
           >
             <div className="space-y-1">
-              <h3 id="reset-confirm-title" className="text-sm font-semibold text-red-300">
-                Confirm Progress &amp; Recordings Reset
+              <h3 id="reset-confirm-title" className={`${resetTypo.titleClass} text-sm font-bold text-red-300`}>
+                {tKey(uiLanguage, 'settings.resetConfirmTitle')}
               </h3>
-              <p className="text-xs text-slate-300">
-                This permanently removes all saved studio takes from local device storage, along with your streak, XP, scores, and WPM logs. Saved AI keys stay untouched.
+              <p className={`${resetTypo.bodyClass} text-xs`}>
+                {tKey(uiLanguage, 'settings.resetConfirmBody')}
               </p>
             </div>
             <div className="flex flex-wrap items-center justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setConfirmResetOpen(false)}
-                className="min-h-[36px] rounded-md border border-slate-700 bg-slate-800 hover:bg-slate-700 px-3.5 py-1.5 text-xs font-medium text-slate-200"
+                className="min-h-[36px] rounded-md border border-slate-700 bg-slate-800 hover:bg-slate-700 px-3.5 py-1.5 vf-font-poppins text-xs font-medium text-white"
               >
                 {t.cancelBtn}
               </button>
               <button
                 type="button"
                 onClick={confirmResetProgress}
-                className="min-h-[36px] inline-flex items-center gap-1.5 rounded-md bg-red-600 hover:bg-red-500 px-3.5 py-1.5 text-xs font-semibold text-white"
+                className="min-h-[36px] inline-flex items-center gap-1.5 rounded-md bg-red-600 hover:bg-red-500 px-3.5 py-1.5 vf-font-montserrat text-xs font-bold text-white"
               >
                 <Trash2 className="w-3.5 h-3.5" />
-                <span>Yes, Reset All Progress</span>
+                <span>{tKey(uiLanguage, 'settings.resetConfirmBtn')}</span>
               </button>
             </div>
           </div>
         )}
 
         {resetNotice && (
-          <p role="status" className="text-xs font-medium text-emerald-400">
-            {resetNotice}
+          <p role="status" className="text-xs font-medium vf-ink-emerald">
+            {resolveUiMessage(uiLanguage, resetNotice)}
           </p>
         )}
       </section>

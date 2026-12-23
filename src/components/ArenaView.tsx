@@ -1,4 +1,4 @@
-import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
+import React, {useCallback, useDeferredValue, useEffect, useMemo, useRef, useState} from 'react';
 import {
   Award,
   Check,
@@ -28,14 +28,21 @@ import {
   X,
 } from 'lucide-react';
 import {SUPPORTED_LANGUAGES, VOICE_GENRES} from '../data/voiceCatalog';
-import {analyzeVocalPerformanceFrames, base64ToBytes} from '../utils/audioAnalysis';
+import {
+  analyzeVocalPerformanceFrames,
+  base64ToBytes,
+  formatLocalizedStudioError,
+  inspectAndNormalizeMicStream,
+  inspectAudioBufferAudibility,
+  pickSupportedRecordingMimeType,
+} from '../utils/audioAnalysis';
 import type {StoredRecordingEntry} from '../utils/gateAndStorage';
 import {getUiStrings} from '../utils/i18n';
 import {Tactile3DButton} from './Studio3DControls';
-import {ModeSpatialPanel} from './CosmicSpatialTransition';
 import {CosmicProcessSimulation, useCosmicSimulation} from './CosmicProcessSimulation';
 import {CosmicSceneBackdrop, type CosmicThemeName, type CosmicSceneVariant} from './CosmicFeatureScenes';
 import {cosmicAudio} from '../utils/cosmicAudioEngine';
+import {getCardTypography, getPageTypography} from '../utils/cosmicTypography';
 import {
   ARENA_FORMAT_META,
   REWARD_TIER_SPECS,
@@ -82,7 +89,35 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
   initialRoomCode,
   onAwardXp,
 }) => {
-  const t = getUiStrings(uiLanguage);
+  const t = useMemo(() => getUiStrings(uiLanguage), [uiLanguage]);
+  const {
+    pageTypo,
+    lobbiesAsideTypo,
+    activeMatchTypo,
+    teamATypo,
+    teamBTypo,
+    boothTypo,
+    stageShowcaseTypo,
+    scoreboardTypo,
+    votingTypo,
+    rankBannerTypo,
+    rulesTypo,
+  } = useMemo(
+    () => ({
+      pageTypo: getPageTypography('arena'),
+      lobbiesAsideTypo: getCardTypography('arena', 0),
+      activeMatchTypo: getCardTypography('arena', 1),
+      teamATypo: getCardTypography('arena', 2),
+      teamBTypo: getCardTypography('arena', 3),
+      boothTypo: getCardTypography('arena', 4),
+      stageShowcaseTypo: getCardTypography('arena', 5),
+      scoreboardTypo: getCardTypography('arena', 6),
+      votingTypo: getCardTypography('arena', 7),
+      rankBannerTypo: getCardTypography('arena', 8),
+      rulesTypo: getCardTypography('arena', 9),
+    }),
+    [],
+  );
   const [arenaState, setArenaState] = useState<ArenaState>(() => loadArenaState());
   const [subView, setSubView] = useState<ArenaSubView>('lobbies');
   const [formatFilter, setFormatFilter] = useState<ArenaFormat | 'all'>('all');
@@ -124,6 +159,7 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
   // Leaderboard Filters & Claim Modal
   const [lbScope, setLbScope] = useState<'global' | 'seasonal' | 'solo_1v1' | 'squads'>('global');
   const [lbSearch, setLbSearch] = useState('');
+  const deferredLbSearch = useDeferredValue(lbSearch);
   const [claimTierModal, setClaimTierModal] = useState<ArenaRewardTier | null>(null);
   const [claimName, setClaimName] = useState('');
   const [claimEmail, setClaimEmail] = useState('');
@@ -139,6 +175,8 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
   const stageProgressRef = useRef<number>(0);
   const playingTeamRef = useRef<ArenaTeamId | null>(null);
   const stageAudioCtxRef = useRef<AudioContext | null>(null);
+  const stageAnalyserRef = useRef<AnalyserNode | null>(null);
+  const stageFreqBufRef = useRef<Uint8Array<ArrayBuffer> | null>(null);
   const stageVideoRef = useRef<HTMLVideoElement | null>(null);
   const stageCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const videoUploadInputRef = useRef<HTMLInputElement | null>(null);
@@ -228,7 +266,7 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
     () =>
       buildArenaLeaderboard(arenaState, userSummary, {
         scope: lbScope,
-        search: lbSearch,
+        search: deferredLbSearch,
       }),
     [
       arenaState.localUserHandle,
@@ -238,7 +276,7 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
       arenaState.localMatches,
       userSummary,
       lbScope,
-      lbSearch,
+      deferredLbSearch,
     ],
   );
 
@@ -251,6 +289,7 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
     if (!activeMatch || activeMatch.status !== 'live') return;
 
     roundTimerRef.current = window.setInterval(() => {
+      if (document.documentElement.dataset.vfTransitioning === 'true') return;
       setArenaState((prev) => {
         const cur = prev.matches.find((m) => m.id === prev.activeMatchId);
         if (!cur || cur.status !== 'live') return prev;
@@ -287,6 +326,8 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
     }
     playingTeamRef.current = null;
     stageProgressRef.current = 0;
+    stageAnalyserRef.current = null;
+    stageFreqBufRef.current = null;
     if (stageAudioCtxRef.current && stageAudioCtxRef.current.state !== 'closed') {
       void stageAudioCtxRef.current.close();
       stageAudioCtxRef.current = null;
@@ -359,11 +400,19 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
       const barWidth = (w - 120 - barGap * (barCount - 1)) / barCount;
       const centerY = h * 0.52;
 
+      const analyser = stageAnalyserRef.current;
+      const freqBuf = stageFreqBufRef.current;
+      if (activeTeam && analyser && freqBuf) {
+        analyser.getByteFrequencyData(freqBuf);
+      }
+
       for (let i = 0; i < barCount; i++) {
-        const phase = progressSec * 4.5 + i * 0.42;
-        const amp = activeTeam
-          ? 22 + Math.abs(Math.sin(phase) * Math.cos(phase * 0.5)) * 78
-          : 12 + Math.abs(Math.sin(i * 0.5)) * 22;
+        let amp = 8;
+        if (activeTeam && analyser && freqBuf && freqBuf.length > 0) {
+          const binIdx = Math.min(freqBuf.length - 1, Math.floor((i / barCount) * (freqBuf.length * 0.75)));
+          const norm = freqBuf[binIdx] / 255;
+          amp = 10 + norm * 92;
+        }
         const isTeamA = activeTeam === 'A' || (!activeTeam && i < barCount / 2);
         ctx.fillStyle = isTeamA ? 'rgba(245, 158, 11, 0.85)' : 'rgba(52, 211, 153, 0.82)';
         const x = 60 + i * (barWidth + barGap);
@@ -377,15 +426,15 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
       ctx.strokeStyle = 'rgba(245, 158, 11, 0.35)';
       ctx.strokeRect(24, 20, w - 48, 44);
 
-      ctx.font = '600 14px "Plus Jakarta Sans", sans-serif';
-      ctx.fillStyle = '#F8FAFC';
+      ctx.font = '700 14px "Oswald", "Montserrat", sans-serif';
+      ctx.fillStyle = '#FFFFFF';
       ctx.fillText(
         `${activeMatch.title} · ${activeMatch.format.toUpperCase()} Showcase`,
         40,
         47,
       );
 
-      ctx.font = '600 13px "JetBrains Mono", monospace';
+      ctx.font = '700 13px "Montserrat", sans-serif';
       ctx.fillStyle = activeTeam === 'B' ? '#34D399' : '#FBBF24';
       const labelRight = activeTeam
         ? `TEAM ${activeTeam} · ${progressSec.toFixed(1)}s`
@@ -402,7 +451,7 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
       ctx.roundRect(40, h - 88, w - 80, 62, 8);
       ctx.fill();
 
-      ctx.font = '600 13px "JetBrains Mono", monospace';
+      ctx.font = '700 13px "Montserrat", sans-serif';
       ctx.fillStyle = activeLead?.team === 'B' ? '#34D399' : '#FBBF24';
       ctx.fillText(
         activeLead
@@ -412,8 +461,8 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
         h - 64,
       );
 
-      ctx.font = '500 15px "Plus Jakarta Sans", sans-serif';
-      ctx.fillStyle = '#E2E8F0';
+      ctx.font = '500 15px "Playfair Display", "Raleway", serif';
+      ctx.fillStyle = '#FFFFFF';
       const clippedLine = lineText.length > 74 ? `${lineText.slice(0, 71)}...` : lineText;
       ctx.fillText(clippedLine, 58, h - 40);
     },
@@ -454,6 +503,12 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
     try {
       const ctx = new AudioContext();
       stageAudioCtxRef.current = ctx;
+      const analyser = ctx.createAnalyser();
+      analyser.fftSize = 256;
+      analyser.smoothingTimeConstant = 0.72;
+      analyser.connect(ctx.destination);
+      stageAnalyserRef.current = analyser;
+      stageFreqBufRef.current = new Uint8Array(new ArrayBuffer(analyser.frequencyBinCount));
 
       if (matchingRec && (matchingRec.audioBlob || matchingRec.audioBase64)) {
         const ab = matchingRec.audioBlob
@@ -462,10 +517,10 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
         const decoded = await ctx.decodeAudioData(ab.slice(0));
         const src = ctx.createBufferSource();
         src.buffer = decoded;
-        src.connect(ctx.destination);
+        src.connect(analyser);
         src.start();
       } else {
-        // Expressive multi-syllable WebAudio showcase cadence for opponent/demo performers
+        // Expressive multi-syllable WebAudio showcase cadence for AI sparring bot opponents
         const leadPitch = teamPlayers[0]?.synthPitchHz || (team === 'A' ? 145 : 172);
         const now = ctx.currentTime;
         const phrases = [0, 0.45, 0.9, 1.5, 2.0, 2.55, 3.2, 3.85];
@@ -489,7 +544,7 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
 
           osc.connect(filter);
           filter.connect(gain);
-          gain.connect(ctx.destination);
+          gain.connect(analyser);
           osc.start(now + offsetSec);
           osc.stop(now + offsetSec + 0.4);
         });
@@ -504,6 +559,10 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
 
     const animateStage = (nowTs: number) => {
       if (playingTeamRef.current !== team) return;
+      if (document.documentElement.dataset.vfTransitioning === 'true') {
+        stageRafRef.current = requestAnimationFrame(animateStage);
+        return;
+      }
       const elapsed = (nowTs - startTs) / 1000;
       if (elapsed >= totalDur) {
         stopStagePlayback();
@@ -524,8 +583,16 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
   // Create Custom Room Handler
   const handleCreateRoom = (e: React.FormEvent) => {
     e.preventDefault();
+    const cleanTitle = newRoomTitle.trim();
+    if (cleanTitle.length < 3) {
+      setStatusBanner({
+        type: 'err',
+        text: 'Please enter a room name (at least 3 characters) before launching a battle room.',
+      });
+      return;
+    }
     const {state: nextState, createdMatch} = createArenaRoom(arenaState, {
-      title: newRoomTitle,
+      title: cleanTitle,
       format: newRoomFormat,
       promptTitle: `${newRoomGenre} Challenge`,
       sceneScript: newRoomScript,
@@ -590,9 +657,23 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
   ) => {
     if (!activeMatch) return;
     const ctx = new AudioContext();
-    const decoded = await ctx.decodeAudioData(ab.slice(0));
-    void ctx.close();
-    const diag = analyzeVocalPerformanceFrames(decoded.getChannelData(0), decoded.sampleRate);
+    let decoded: AudioBuffer;
+    try {
+      decoded = await ctx.decodeAudioData(ab.slice(0));
+    } finally {
+      void ctx.close();
+    }
+    const ch0 = decoded.getChannelData(0);
+    const audibility = inspectAudioBufferAudibility(ch0, decoded.sampleRate);
+    if (!audibility.isUsable) {
+      throw new Error(
+        formatLocalizedStudioError(
+          audibility.isTooShort ? 'short_audio' : 'silent_audio',
+          uiLanguage,
+        ),
+      );
+    }
+    const diag = analyzeVocalPerformanceFrames(ch0, decoded.sampleRate);
     const aiScore = scoreUserTakeForArena(diag, {
       targetDurationSec: activeMatch.videoDurationSec,
       targetPitchHz: 155,
@@ -616,7 +697,29 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
     if (!activeMatch || isRecordingTake) return;
     setStatusBanner(null);
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({audio: true});
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          echoCancellation: true,
+          noiseSuppression: false,
+          autoGainControl: true,
+        },
+      });
+      const diag = inspectAndNormalizeMicStream(stream);
+      console.info('[VoiceForge Arena Mic]', {
+        trackCount: diag.trackCount,
+        enabled: diag.enabled,
+        readyState: diag.readyState,
+        muted: diag.muted,
+        deviceLabel: diag.deviceLabel,
+      });
+      if (!diag.hasActiveAudioTrack) {
+        stream.getTracks().forEach((tr) => tr.stop());
+        setStatusBanner({
+          type: 'err',
+          text: formatLocalizedStudioError(diag.issueCode || 'mic_unavailable', uiLanguage),
+        });
+        return;
+      }
       micStreamRef.current = stream;
       audioChunksRef.current = [];
 
@@ -633,10 +736,13 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
       );
       commitState({...arenaState, matches: nextMatches});
 
-      const recorder = new MediaRecorder(stream);
+      const mimeType = pickSupportedRecordingMimeType();
+      const recorder = mimeType
+        ? new MediaRecorder(stream, {mimeType})
+        : new MediaRecorder(stream);
       mediaRecorderRef.current = recorder;
       recorder.ondataavailable = (ev) => {
-        if (ev.data.size > 0) audioChunksRef.current.push(ev.data);
+        if (ev.data && ev.data.size > 0) audioChunksRef.current.push(ev.data);
       };
       recorder.onstop = async () => {
         if (recTimerRef.current) {
@@ -656,10 +762,13 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
             formatSuccess: (aiScore) =>
               `Live Arena take analyzed & submitted! AI Recognition Score: ${aiScore.overall}/100 (${aiScore.breakCount} vocal breaks).`,
           });
-        } catch {
+        } catch (err) {
           setStatusBanner({
             type: 'err',
-            text: 'Could not decode recorded audio. Make sure microphone captured >= 0.5s of audio.',
+            text:
+              err instanceof Error && err.message
+                ? err.message
+                : formatLocalizedStudioError('decode_failed', uiLanguage),
           });
         } finally {
           setIsScoringTake(false);
@@ -670,11 +779,12 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
       setIsRecordingTake(true);
       setRecordingSec(0);
       recTimerRef.current = window.setInterval(() => setRecordingSec((s) => s + 1), 1000);
-    } catch {
+    } catch (err) {
       setStatusBanner({
         type: 'err',
-        text: 'Microphone access denied or unavailable. You can also submit any saved Studio take below!',
+        text: formatLocalizedStudioError('mic_denied', uiLanguage),
       });
+      void err;
     }
   };
 
@@ -713,8 +823,14 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
         formatSuccess: (aiScore) =>
           `Submitted "${rec.title}"! AI Voice Recognition Score: ${aiScore.overall}/100 (Constancy ${aiScore.constancy}%, Breaks: ${aiScore.breakCount}).`,
       });
-    } catch {
-      setStatusBanner({type: 'err', text: 'Failed to decode selected studio recording.'});
+    } catch (err) {
+      setStatusBanner({
+        type: 'err',
+        text:
+          err instanceof Error && err.message
+            ? err.message
+            : formatLocalizedStudioError('decode_failed', uiLanguage),
+      });
     } finally {
       setIsScoringTake(false);
     }
@@ -785,23 +901,29 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
   const userVoteReceipt = activeMatch ? arenaState.votedMatchMap[activeMatch.id] : undefined;
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto pb-16">
+    <div className="space-y-6 w-full max-w-7xl mx-auto pb-16 overflow-x-hidden">
+      {/* Honest Local Demo Mode Disclosure */}
+      <div className="rounded-xl border border-amber-400/30 bg-amber-500/10 px-4 py-2.5 text-xs text-amber-100">
+        <strong className="font-bold text-amber-200">Local Demo Mode:</strong>{' '}
+        Matches, votes, and rankings currently sync locally in your browser (BroadcastChannel + IndexedDB). Tier rewards shown below are preview XP tiers — no real cash payouts or physical prizes are active yet.
+      </div>
+
       {/* Top Arena Header */}
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 border-b border-white/[0.07] pb-5">
-        <div className="space-y-1.5">
-          <div className="flex flex-wrap items-center gap-2 text-xs text-slate-400">
-            <span className="font-semibold text-amber-400">{arenaState.seasonTitle}</span>
-            <span aria-hidden="true">·</span>
-            <span>{arenaState.seasonEndsLabel}</span>
-            <span aria-hidden="true">·</span>
-            <span className="font-mono tabular-nums text-emerald-400">
+        <div className="vf-text-plate-compact space-y-1.5">
+          <div className="flex flex-wrap items-center gap-2 text-[11px]">
+            <span className={`${pageTypo.kickerClass} font-bold`}>{arenaState.seasonTitle}</span>
+            <span aria-hidden="true" className="vf-ink-light">·</span>
+            <span className="vf-font-raleway vf-ink-light">{arenaState.seasonEndsLabel}</span>
+            <span aria-hidden="true" className="vf-ink-light">·</span>
+            <span className={`${pageTypo.statClass} vf-ink-emerald font-bold`}>
               Your Rank #{currentUserEntry.rank} ({currentUserEntry.arenaPoints} pts)
             </span>
           </div>
-          <h1 className="font-display text-2xl sm:text-3xl font-bold text-slate-100">
+          <h1 className={`${pageTypo.pageHeroClass} text-3xl sm:text-4xl font-bold`}>
             {t.arenaTitle || 'VoiceForge Competitive Arena'}
           </h1>
-          <p className="text-xs sm:text-sm text-slate-400 max-w-3xl">
+          <p className={`${pageTypo.bodyClass} text-xs sm:text-sm leading-relaxed max-w-3xl`}>
             {t.arenaSubtitle ||
               '1v1 to 8v8 squad battles · Hybrid AI + Community Voting · Ranked Season Rewards'}
           </p>
@@ -839,7 +961,7 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
               />
               <button
                 type="submit"
-                className="min-h-[34px] px-2.5 rounded-lg bg-amber-500 text-slate-950 text-xs font-semibold"
+                className="min-h-[34px] px-2.5 rounded-lg bg-amber-500 vf-ink-dark vf-font-montserrat text-xs font-extrabold"
               >
                 Save
               </button>
@@ -851,24 +973,25 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
                 setHandleDraft(arenaState.localUserHandle);
                 setEditingHandle(true);
               }}
-              className="min-h-[38px] inline-flex items-center gap-2 rounded-lg border border-white/[0.07] bg-[#11151E] hover:border-slate-700 px-3 py-1.5 text-xs text-slate-300 whitespace-nowrap"
+              className="min-h-[38px] inline-flex items-center gap-2 rounded-lg border border-white/[0.07] bg-[#11151E] hover:border-slate-700 px-3 py-1.5 text-xs vf-ink-light whitespace-nowrap"
             >
-              <span className="h-6 w-6 rounded bg-amber-500/15 text-amber-400 font-mono font-bold flex items-center justify-center">
+              <span className="h-6 w-6 rounded bg-amber-500/20 text-amber-300 vf-font-montserrat font-extrabold flex items-center justify-center">
                 {arenaState.localUserHandle.slice(0, 2).toUpperCase()}
               </span>
-              <span className="font-medium text-slate-100">{arenaState.localUserHandle}</span>
-              <span className="text-slate-500 font-mono">Edit</span>
+              <span className="vf-font-poppins font-semibold vf-ink-white">{arenaState.localUserHandle}</span>
+              <span className="vf-ink-warm vf-font-montserrat font-bold">Edit</span>
             </button>
           )}
 
-          <div className="inline-flex items-center gap-1.5 p-1 rounded-lg border border-white/[0.08] vf-cosmic-subcard">
+          <div className="flex flex-wrap items-center gap-2 p-1.5 rounded-lg border border-white/[0.08] vf-cosmic-subcard w-full sm:w-auto">
+            <CosmicSceneBackdrop variant="arena_subnav_bar" />
             <Tactile3DButton
               type="button"
               icon="arena"
               iconSize="xs"
               variant={subView === 'lobbies' ? 'amber' : 'dark'}
               onClick={() => setSubView('lobbies')}
-              className="min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap"
+              className="min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap shrink-0"
             >
               <span>{t.arenaRoomsTab || 'Match Lobbies (1v1–8v8)'}</span>
             </Tactile3DButton>
@@ -878,7 +1001,7 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
               iconSize="xs"
               variant={subView === 'stage' ? 'amber' : 'dark'}
               onClick={() => setSubView('stage')}
-              className="min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap"
+              className="min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap shrink-0"
             >
               <span>{t.arenaStageTab || 'Match Stage & Voting'}</span>
             </Tactile3DButton>
@@ -889,7 +1012,7 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
               variant={subView === 'leaderboard' ? 'amber' : 'dark'}
               vfxTone="emerald"
               onClick={() => setSubView('leaderboard')}
-              className="min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap"
+              className="min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap shrink-0"
             >
               <span>{t.arenaLeaderboardTab || 'Leaderboard & Rewards'}</span>
             </Tactile3DButton>
@@ -931,10 +1054,7 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
       {/* ========================================================= */}
       {/* SUB-VIEW 1: DISCORD-STYLE SQUAD & BATTLE ROOM LOBBIES     */}
       {/* ========================================================= */}
-      <ModeSpatialPanel
-        modeKey={subView}
-        signature={subView === 'lobbies' ? 'rift' : subView === 'stage' ? 'gates' : 'constellation'}
-      >
+      <div>
       {subView === 'lobbies' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* Left Column (4 cols): Discord Channel List + Join Code + Create Room */}
@@ -942,28 +1062,30 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
             data-cosmic-theme="indigo-warp"
             className="lg:col-span-4 vf-cosmic-surface rounded-xl border border-white/[0.09] p-4 space-y-4"
           >
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="font-display text-sm font-bold text-slate-100">
-                Match Lobbies
+            <CosmicSceneBackdrop variant="arena_lobbies_aside" />
+            <div className="vf-text-plate-compact flex items-center justify-between gap-2">
+              <h2 className={`${lobbiesAsideTypo.titleClass} text-base font-bold`}>
+                {t.arenaLobbiesTitle || 'Match Lobbies'}
               </h2>
               <button
                 type="button"
                 onClick={() => setShowCreateForm((v) => !v)}
-                className="min-h-[34px] inline-flex items-center gap-1 rounded-lg bg-amber-500 hover:bg-amber-400 px-3 py-1.5 text-xs font-semibold text-slate-950 whitespace-nowrap"
+                className="min-h-[34px] inline-flex items-center gap-1 rounded-lg bg-amber-500 hover:bg-amber-400 px-3 py-1.5 text-xs vf-font-montserrat font-extrabold vf-ink-dark whitespace-nowrap"
               >
                 <Plus className="w-3.5 h-3.5" />
-                <span>{showCreateForm ? 'Close Form' : 'New Room'}</span>
+                <span>{showCreateForm ? (t.arenaCloseFormBtn || 'Close Form') : (t.arenaNewRoomBtn || 'New Room')}</span>
               </button>
             </div>
 
             {/* Format Filter Tabs */}
-            <div className="flex items-center gap-1 p-1 rounded-lg vf-cosmic-subcard border border-white/[0.08] overflow-x-auto no-scrollbar">
+            <div className="flex flex-wrap sm:flex-nowrap items-center gap-1.5 p-1 rounded-lg vf-cosmic-subcard border border-white/[0.08]">
+              <CosmicSceneBackdrop variant="arena_filter_bar" />
               {(['all', '1v1', '2v2', '4v4', '8v8'] as const).map((fmt) => (
                 <button
                   key={fmt}
                   type="button"
                   onClick={() => setFormatFilter(fmt)}
-                  className={`flex-1 px-2 py-1 rounded text-[11px] font-semibold whitespace-nowrap transition-colors ${
+                  className={`flex-1 min-w-[46px] shrink-0 px-2.5 py-1.5 rounded text-[11px] font-semibold whitespace-nowrap transition-colors ${
                     formatFilter === fmt
                       ? 'bg-slate-800 text-amber-400'
                       : 'text-slate-400 hover:text-slate-200'
@@ -980,6 +1102,7 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
                 onSubmit={handleCreateRoom}
                 className="rounded-lg border border-amber-500/35 vf-cosmic-subcard p-3.5 space-y-3 text-xs"
               >
+                <CosmicSceneBackdrop variant="arena_create_form" />
                 <div className="font-semibold text-amber-300">Create Custom Battle Room</div>
                 <div>
                   <label htmlFor="arena-new-room-title" className="block text-[11px] text-slate-400 mb-1">
@@ -1100,7 +1223,7 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
 
                 <button
                   type="submit"
-                  className="w-full min-h-[38px] rounded-lg bg-amber-500 hover:bg-amber-400 text-xs font-bold text-slate-950"
+                  className="w-full min-h-[38px] rounded-lg bg-amber-500 hover:bg-amber-400 text-xs vf-font-montserrat font-extrabold vf-ink-dark"
                 >
                   Launch {newRoomFormat.toUpperCase()} Battle Room
                 </button>
@@ -1134,6 +1257,7 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
               {filteredMatches.map((m, idx) => {
                 const isSelected = activeMatch?.id === m.id;
                 const cap = ARENA_FORMAT_META[m.format].maxPlayers;
+                const roomTypo = getCardTypography('arena', idx);
                 const formatThemeMap: Record<ArenaFormat, CosmicThemeName> = {
                   '1v1': 'crimson-duel',
                   '2v2': 'solar-flare',
@@ -1153,15 +1277,16 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
                     }`}
                   >
                     <CosmicSceneBackdrop variant="arena_lobby_card" accentIndex={idx} />
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-semibold text-slate-100 truncate">
+                    <div className="vf-text-plate-compact">
+                    <div className="flex items-start justify-between gap-2">
+                      <span className={`${roomTypo.titleClass} text-xs sm:text-sm font-bold leading-snug text-left break-words`}>
                         {m.title}
                       </span>
-                      <span className="font-mono tabular-nums text-[11px] text-amber-400 shrink-0">
+                      <span className={`${roomTypo.valueClass} vf-ink-warm text-[11px] shrink-0`}>
                         {m.format.toUpperCase()}
                       </span>
                     </div>
-                    <div className="flex items-center gap-1.5 text-[11px] text-slate-400 mt-1 font-mono tabular-nums">
+                    <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] vf-ink-light mt-1 vf-font-montserrat tabular-nums">
                       <span>{m.roomCode}</span>
                       <span aria-hidden="true">·</span>
                       <span>
@@ -1171,10 +1296,10 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
                       <span
                         className={
                           m.status === 'voting'
-                            ? 'text-emerald-400'
+                            ? 'vf-ink-emerald font-bold'
                             : m.status === 'live'
-                              ? 'text-amber-300'
-                              : 'text-slate-400'
+                              ? 'vf-ink-warm font-bold'
+                              : 'vf-ink-light'
                         }
                       >
                         {m.status === 'lobby'
@@ -1185,6 +1310,7 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
                               ? 'Voting Live'
                               : 'Completed'}
                       </span>
+                    </div>
                     </div>
                   </button>
                 );
@@ -1202,9 +1328,9 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
               >
                 <CosmicSceneBackdrop variant="arena_battle_collision" />
                 <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
-                  <div className="space-y-1">
-                    <div className="flex flex-wrap items-center gap-2 text-xs text-slate-400">
-                      <span className="font-semibold text-amber-400">
+                  <div className="vf-text-plate-compact space-y-1">
+                    <div className="flex flex-wrap items-center gap-2 text-xs vf-ink-light">
+                      <span className={`${activeMatchTypo.kickerClass} font-bold`}>
                         {ARENA_FORMAT_META[activeMatch.format].label}
                       </span>
                       <span aria-hidden="true">·</span>
@@ -1212,18 +1338,18 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
                       <span aria-hidden="true">·</span>
                       <span>{activeMatch.targetLanguage}</span>
                       <span aria-hidden="true">·</span>
-                      <span className="font-mono">{activeMatch.roomCode}</span>
+                      <span className={`${activeMatchTypo.valueClass} vf-ink-warm`}>{activeMatch.roomCode}</span>
                     </div>
-                    <h2 className="font-display text-xl font-bold text-slate-100">
+                    <h2 className={`${activeMatchTypo.titleClass} text-xl font-bold`}>
                       {activeMatch.title}
                     </h2>
-                    <p className="text-xs text-slate-400">
+                    <p className={`${activeMatchTypo.bodyClass} text-xs`}>
                       Host: {activeMatch.hostHandle} · Win Bonus +{ARENA_FORMAT_META[activeMatch.format].winPoints} Arena Pts
                     </p>
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2 shrink-0">
-                    <div className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.07] bg-[#090C12] px-3 py-2 text-xs font-mono tabular-nums text-amber-300">
+                    <div className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.07] bg-[#090C12] px-3 py-2 text-xs vf-font-montserrat tabular-nums font-bold vf-ink-warm">
                       <Timer className="w-3.5 h-3.5" />
                       <span>{activeMatch.currentRoundSecLeft}s</span>
                     </div>
@@ -1259,7 +1385,7 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
                         const res = joinArenaRoomByCode(arenaState, activeMatch.roomCode);
                         if (res.ok) commitState(res.state, res.state.matches.find((m) => m.id === activeMatch.id));
                       }}
-                      className="min-h-[36px] inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 px-3 py-1.5 text-xs font-bold text-slate-950"
+                      className="min-h-[36px] inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 px-3 py-1.5 text-xs vf-font-montserrat font-extrabold vf-ink-dark"
                     >
                       <UserPlus className="w-3.5 h-3.5" />
                       <span>Join Open Seat</span>
@@ -1382,6 +1508,7 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
                   const teamAvg =
                     teamId === 'A' ? activeHybrid?.teamA.aiAvg : activeHybrid?.teamB.aiAvg;
 
+                  const teamTypo = teamId === 'A' ? teamATypo : teamBTypo;
                   return (
                     <div
                       key={teamId}
@@ -1389,20 +1516,20 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
                       className="vf-cosmic-surface rounded-xl border border-white/[0.09] p-4 space-y-3"
                     >
                       <CosmicSceneBackdrop variant={teamId === 'A' ? 'arena_team_a' : 'arena_team_b'} />
-                      <div className="flex items-center justify-between border-b border-white/[0.07] pb-2.5">
+                      <div className="vf-text-plate-compact flex items-center justify-between border-b border-white/[0.07] pb-2.5">
                         <div className="flex items-center gap-2">
                           <span
-                            className={`text-sm font-bold ${
-                              teamId === 'A' ? 'text-amber-400' : 'text-emerald-400'
+                            className={`${teamTypo.titleClass} text-sm font-bold ${
+                              teamId === 'A' ? 'vf-ink-warm' : 'vf-ink-emerald'
                             }`}
                           >
                             Team {teamId} Voice Channel
                           </span>
-                          <span className="text-xs font-mono tabular-nums text-slate-400">
+                          <span className={`${teamTypo.valueClass} text-xs vf-ink-light`}>
                             {teamPlayers.length}/{capPerTeam}
                           </span>
                         </div>
-                        <span className="text-xs font-mono tabular-nums text-slate-300">
+                        <span className={`${teamTypo.valueClass} text-xs vf-ink-white`}>
                           AI Avg: {teamAvg ? `${teamAvg}` : '--'}
                         </span>
                       </div>
@@ -1416,6 +1543,7 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
                                 key={`empty-${teamId}-${seatIdx}`}
                                 className="flex items-center justify-between rounded-lg border border-dashed border-sky-400/25 vf-cosmic-subcard px-3 py-2 text-xs text-slate-500"
                               >
+                                <CosmicSceneBackdrop variant="arena_lobby_card" accentIndex={seatIdx + (teamId === 'A' ? 10 : 20)} />
                                 <span>Seat {seatIdx + 1} · Open Voice Slot</span>
                                 <span className="font-mono text-[11px]">Waiting</span>
                               </div>
@@ -1440,6 +1568,7 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
                                   : 'border-white/[0.08]'
                               }`}
                             >
+                              <CosmicSceneBackdrop variant="arena_lobby_card" accentIndex={seatIdx + (teamId === 'A' ? 10 : 20)} />
                               <div className="flex items-center gap-2.5 min-w-0">
                                 <span
                                   className={`h-7 w-7 rounded-md font-mono text-[11px] font-bold flex items-center justify-center shrink-0 ${
@@ -1450,12 +1579,12 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
                                 >
                                   {slot.avatarTag}
                                 </span>
-                                <div className="min-w-0">
-                                  <div className="flex items-center gap-1.5 font-semibold text-slate-100 truncate">
-                                    <span className="truncate">{slot.handle}</span>
+                                <div className="min-w-0 flex-1">
+                                  <div className="flex flex-wrap items-center gap-1.5 font-semibold text-slate-100 leading-snug">
+                                    <span className="break-words">{slot.handle}</span>
                                     {slot.isHost && <Crown className="w-3 h-3 text-amber-400 shrink-0" />}
                                   </div>
-                                  <div className="text-[11px] text-slate-400 truncate">
+                                  <div className="text-[11px] text-slate-400 leading-snug break-words">
                                     {statusText}
                                     <span aria-hidden="true"> · </span>
                                     <span className="font-mono tabular-nums">{slot.arenaPoints} pts</span>
@@ -1490,12 +1619,12 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
               >
                 <CosmicSceneBackdrop variant="arena_submission_booth" />
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                  <div>
-                    <h3 className="font-display text-base font-bold text-slate-100">
-                      Submit Performance
+                  <div className="vf-text-plate-compact">
+                    <h3 className={`${boothTypo.titleClass} text-lg font-bold`}>
+                      {t.arenaSubmitTitle || 'Submit Performance'}
                     </h3>
-                    <p className="text-xs text-slate-400">
-                      Perform the challenge prompt below via live mic or select a saved Studio take to compute your AI Voice Recognition score.
+                    <p className={`${boothTypo.bodyClass} text-xs`}>
+                      {t.arenaSubmitDesc || 'Perform the challenge prompt below via live mic or select a saved Studio take to compute your AI Voice Recognition score.'}
                     </p>
                   </div>
                   <div className="shrink-0">
@@ -1515,14 +1644,17 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
                       className="min-h-[36px] inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-[#090C12] hover:bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-200 whitespace-nowrap"
                     >
                       <Upload className="w-3.5 h-3.5 text-amber-400" />
-                      <span>Attach Stage Video (.MP4/.WebM)</span>
+                      <span>{t.arenaAttachVideoBtn || 'Attach Stage Video (.MP4/.WebM)'}</span>
                     </button>
                   </div>
                 </div>
 
                 {/* Challenge Prompt Script */}
-                <div className="rounded-lg border border-white/[0.08] vf-cosmic-subcard p-3.5 text-xs text-slate-200 whitespace-pre-line leading-relaxed">
-                  {activeMatch.sceneScript}
+                <div className="rounded-lg border border-white/[0.08] vf-cosmic-subcard p-3.5 text-xs">
+                  <CosmicSceneBackdrop variant="arena_script_preview" />
+                  <div className="vf-text-plate-compact vf-ink-white vf-font-poppins whitespace-pre-line leading-relaxed">
+                    {activeMatch.sceneScript}
+                  </div>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
@@ -1536,7 +1668,7 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
                       >
                         <Square className="w-4 h-4 fill-current" />
                         <span className="font-mono tabular-nums">
-                          Stop &amp; Score Take ({recordingSec}s)
+                          {t.arenaStopScoreBtn || 'Stop & Score Take'} ({recordingSec}s)
                         </span>
                       </button>
                     ) : (
@@ -1549,13 +1681,13 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
                         onClick={() => void handleStartArenaRecording()}
                         className="flex-1 min-h-[42px] inline-flex items-center justify-center gap-2 rounded-lg px-4 text-xs sm:text-sm font-bold disabled:opacity-40"
                       >
-                        <span>{isScoringTake ? 'Scoring Vocal Audio...' : 'Record Live Arena Take'}</span>
+                        <span>{isScoringTake ? 'Scoring Vocal Audio...' : (t.arenaRecordLiveBtn || 'Record Live Arena Take')}</span>
                       </Tactile3DButton>
                     )}
                   </div>
 
                   {/* Option 2: Submit Saved Studio Take */}
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
                     <label htmlFor="arena-studio-take-select" className="sr-only">
                       Select saved VoiceForge take to submit
                     </label>
@@ -1564,7 +1696,7 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
                       name="arenaStudioTake"
                       value={selectedStudioTakeId}
                       onChange={(e) => setSelectedStudioTakeId(e.target.value)}
-                      className="flex-1 min-h-[42px] rounded-lg border border-slate-700 bg-[#090C12] px-3 text-xs text-slate-100 font-mono"
+                      className="flex-1 min-w-0 max-w-full min-h-[42px] rounded-lg border border-slate-700 bg-[#090C12] px-3 text-xs text-slate-100 font-mono"
                     >
                       <option value="">
                         -- Or pick from {storedRecordings.length} Saved Studio Takes --
@@ -1579,9 +1711,9 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
                       type="button"
                       disabled={!selectedStudioTakeId || isScoringTake}
                       onClick={() => void handleSubmitStudioTake()}
-                      className="min-h-[42px] px-3.5 rounded-lg border border-slate-700 bg-[#090C12] hover:bg-slate-800 text-xs font-semibold text-amber-300 disabled:opacity-40 whitespace-nowrap"
+                      className="min-h-[42px] w-full sm:w-auto px-3.5 rounded-lg border border-slate-700 bg-[#090C12] hover:bg-slate-800 text-xs font-semibold text-amber-300 disabled:opacity-40 whitespace-nowrap shrink-0"
                     >
-                      Submit Take
+                      {t.arenaSubmitTakeBtn || 'Submit Take'}
                     </button>
                   </div>
                 </div>
@@ -1597,7 +1729,7 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
       {subView === 'stage' && activeMatch && activeHybrid && (
         <div className="space-y-6">
           {/* Quick Match Selector Strip */}
-          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+          <div className="flex flex-wrap items-center gap-2 pb-1">
             {arenaState.matches.map((m) => (
               <button
                 key={m.id}
@@ -1606,7 +1738,7 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
                   stopStagePlayback();
                   commitState({...arenaState, activeMatchId: m.id});
                 }}
-                className={`min-h-[38px] px-3.5 py-1.5 rounded-lg border text-xs font-semibold whitespace-nowrap transition-colors ${
+                className={`min-h-[38px] shrink-0 px-3.5 py-1.5 rounded-lg border text-xs font-semibold whitespace-nowrap transition-colors ${
                   activeMatch.id === m.id
                     ? 'border-amber-500 bg-amber-500/15 text-amber-300'
                     : 'border-white/[0.07] bg-[#11151E] text-slate-400 hover:text-slate-100'
@@ -1625,16 +1757,16 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
               className="lg:col-span-7 vf-cosmic-surface rounded-xl border border-white/[0.09] p-5 space-y-4"
             >
               <CosmicSceneBackdrop variant="arena_battle_collision" />
-              <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="vf-text-plate-compact flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <div className="text-xs text-slate-400">
+                  <div className={`${stageShowcaseTypo.kickerClass} text-xs`}>
                     {activeMatch.format.toUpperCase()} Match Showcase · {activeMatch.videoTrackTitle}
                   </div>
-                  <h2 className="font-display text-lg font-bold text-slate-100">
+                  <h2 className={`${stageShowcaseTypo.titleClass} text-xl font-bold`}>
                     {activeMatch.title}
                   </h2>
                 </div>
-                <span className="font-mono tabular-nums text-xs text-amber-400">
+                <span className={`${stageShowcaseTypo.valueClass} vf-ink-warm text-xs font-bold`}>
                   {activeMatch.status === 'completed'
                     ? 'Final Result Locked'
                     : activeMatch.status === 'voting'
@@ -1665,20 +1797,21 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
 
               {/* Stage Playback Controls (Compare Team A vs Team B Performance) */}
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-white/[0.08] vf-cosmic-subcard p-3.5">
+                <CosmicSceneBackdrop variant="arena_score_panel" />
                 <div className="flex flex-wrap items-center gap-2">
                   {(['A', 'B'] as const).map((tId) => {
                     const isPlayingTeam = playingTeam === tId;
-                    const activeCls = tId === 'A' ? 'bg-amber-500 text-slate-950' : 'bg-emerald-500 text-slate-950';
+                    const activeCls = tId === 'A' ? 'bg-amber-500 vf-ink-dark' : 'bg-emerald-500 vf-ink-dark';
                     const idleCls =
                       tId === 'A'
-                        ? 'border border-amber-500/40 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20'
-                        : 'border border-emerald-500/40 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20';
+                        ? 'border border-amber-500/40 bg-amber-500/15 vf-ink-warm hover:bg-amber-500/25'
+                        : 'border border-emerald-500/40 bg-emerald-500/15 vf-ink-emerald hover:bg-emerald-500/25';
                     return (
                       <button
                         key={tId}
                         type="button"
                         onClick={() => void handlePlayTeamStage(tId)}
-                        className={`min-h-[38px] inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-bold whitespace-nowrap transition-colors ${
+                        className={`min-h-[38px] inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs vf-font-montserrat font-extrabold whitespace-nowrap transition-colors ${
                           isPlayingTeam ? activeCls : idleCls
                         }`}
                       >
@@ -1689,7 +1822,7 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
                   })}
                 </div>
 
-                <div className="flex items-center gap-2 text-xs font-mono tabular-nums text-slate-400">
+                <div className="vf-text-plate-compact flex items-center gap-2 text-xs vf-font-montserrat tabular-nums vf-ink-white font-bold">
                   <Volume2 className="w-4 h-4 text-amber-400" />
                   <span>
                     {stageProgressSec.toFixed(1)}s / {activeMatch.videoDurationSec}s
@@ -1701,17 +1834,20 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                 {(['A', 'B'] as const).map((tId) => {
                   const list = activeMatch.players.filter((p) => p.team === tId && p.aiScore);
+                  const auditTypo = tId === 'A' ? teamATypo : teamBTypo;
                   return (
                     <div key={tId} className="rounded-lg border border-white/[0.08] vf-cosmic-subcard p-3 space-y-2">
+                      <CosmicSceneBackdrop variant="arena_score_panel" accentIndex={tId === 'A' ? 1 : 2} />
+                      <div className="vf-text-plate-compact space-y-2">
                       <div
-                        className={`text-xs font-bold ${
-                          tId === 'A' ? 'text-amber-400' : 'text-emerald-400'
+                        className={`${auditTypo.titleClass} text-sm font-bold ${
+                          tId === 'A' ? 'vf-ink-warm' : 'vf-ink-emerald'
                         }`}
                       >
                         Team {tId} Performer AI Audits ({list.length})
                       </div>
                       {list.length === 0 ? (
-                        <p className="text-[11px] text-slate-500">
+                        <p className="text-[11px] vf-ink-light">
                           Waiting for Team {tId} takes to be submitted.
                         </p>
                       ) : (
@@ -1721,13 +1857,13 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
                               key={p.id}
                               className="border-b border-white/[0.07]/80 last:border-b-0 pb-1.5 text-[11px]"
                             >
-                              <div className="flex items-center justify-between font-semibold text-slate-200">
-                                <span>{p.handle}</span>
-                                <span className="font-mono tabular-nums text-amber-300">
+                              <div className="flex items-center justify-between font-bold vf-ink-white">
+                                <span className={auditTypo.bodyClass}>{p.handle}</span>
+                                <span className={`${auditTypo.valueClass} vf-ink-warm`}>
                                   {p.aiScore!.overall}/100
                                 </span>
                               </div>
-                              <div className="flex flex-wrap gap-x-2 text-slate-400 font-mono tabular-nums mt-0.5">
+                              <div className="flex flex-wrap gap-x-2 vf-ink-light vf-font-montserrat tabular-nums mt-0.5">
                                 <span>Constancy {p.aiScore!.constancy}%</span>
                                 <span>Emotion {p.aiScore!.emotionControl}%</span>
                                 <span>Sync {p.aiScore!.timingSync}%</span>
@@ -1737,6 +1873,7 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
                           ))}
                         </div>
                       )}
+                      </div>
                     </div>
                   );
                 })}
@@ -1751,11 +1888,11 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
                 className="vf-cosmic-surface rounded-xl border border-white/[0.09] p-5 space-y-4"
               >
                 <CosmicSceneBackdrop variant="arena_battle_collision" />
-                <div className="flex items-center justify-between">
-                  <h3 className="font-display text-base font-bold text-slate-100">
+                <div className="vf-text-plate-compact flex items-center justify-between">
+                  <h3 className={`${scoreboardTypo.titleClass} text-lg font-bold`}>
                     Match Scoreboard
                   </h3>
-                  <span className="text-[11px] font-mono text-slate-400">
+                  <span className={`${scoreboardTypo.kickerClass} text-[11px] font-bold`}>
                     60% AI Voice + 40% Votes
                   </span>
                 </div>
@@ -1793,6 +1930,7 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
 
                 {/* Winner Verdict Strip */}
                 <div className="rounded-lg border border-amber-500/35 vf-cosmic-subcard p-3.5 flex items-center justify-between">
+                  <CosmicSceneBackdrop variant="arena_score_panel" accentIndex={3} />
                   <div className="flex items-center gap-2 text-xs font-semibold text-slate-200">
                     <Crown className="w-4 h-4 text-amber-400" />
                     <span>
@@ -1813,25 +1951,25 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
                 className="vf-cosmic-surface rounded-xl border border-white/[0.09] p-5 space-y-4"
               >
                 <CosmicSceneBackdrop variant="arena_reward_vault" />
-                <div className="space-y-1">
+                <div className="vf-text-plate-compact space-y-1">
                   <div className="flex items-center justify-between">
-                    <h3 className="font-display text-base font-bold text-slate-100">
+                    <h3 className={`${votingTypo.titleClass} text-lg font-bold`}>
                       Community &amp; Peer Voting
                     </h3>
                     <ShieldCheck className="w-4 h-4 text-emerald-400" />
                   </div>
-                  <p className="text-xs text-slate-400">
+                  <p className={`${votingTypo.bodyClass} text-xs`}>
                     Listen to both teams above before voting. Duplicate-vote prevention enforces 1 verified vote per session per match.
                   </p>
                 </div>
 
                 {userVoteReceipt ? (
-                  <div className="rounded-lg border border-emerald-500/40 bg-emerald-500/10 p-3.5 space-y-1 text-xs">
-                    <div className="flex items-center gap-2 font-semibold text-emerald-300">
+                  <div className="rounded-lg border border-emerald-500/40 bg-emerald-950/75 p-3.5 space-y-1 text-xs">
+                    <div className="flex items-center gap-2 font-bold vf-ink-emerald">
                       <Lock className="w-3.5 h-3.5" />
                       <span>Vote Locked for Team {userVoteReceipt.votedTeam}</span>
                     </div>
-                    <p className="text-slate-300">
+                    <p className="vf-ink-light vf-font-poppins">
                       Your single-session vote was recorded cleanly. Duplicate voting on this match is blocked.
                     </p>
                   </div>
@@ -1843,7 +1981,7 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
                         type="button"
                         disabled={activeMatch.status === 'lobby'}
                         onClick={() => handleVoteForTeam(tId)}
-                        className={`min-h-[44px] inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-bold text-slate-950 disabled:opacity-40 transition-colors ${
+                        className={`min-h-[44px] inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs vf-font-montserrat font-extrabold vf-ink-dark disabled:opacity-40 transition-colors ${
                           tId === 'A' ? 'bg-amber-500 hover:bg-amber-400' : 'bg-emerald-500 hover:bg-emerald-400'
                         }`}
                       >
@@ -1876,19 +2014,19 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
             className="vf-cosmic-surface rounded-xl border border-amber-500/35 p-5 flex flex-col md:flex-row md:items-center justify-between gap-4"
           >
             <CosmicSceneBackdrop variant="arena_reward_crown" />
-            <div className="space-y-1">
-              <div className="text-xs text-amber-400 font-semibold">
+            <div className="vf-text-plate-compact space-y-1">
+              <div className={`${rankBannerTypo.kickerClass} text-xs font-bold`}>
                 Your Active Season Standing · {arenaState.seasonTitle}
               </div>
               <div className="flex flex-wrap items-baseline gap-3">
-                <span className="font-display text-2xl sm:text-3xl font-bold tabular-nums text-slate-100">
+                <span className={`${rankBannerTypo.titleClass} text-3xl sm:text-4xl font-bold tabular-nums`}>
                   Rank #{currentUserEntry.rank}
                 </span>
-                <span className="text-sm text-slate-300">
+                <span className={`${rankBannerTypo.subtitleClass} text-sm font-medium`}>
                   {currentUserEntry.handle} · {getRewardTierLabel(currentUserEntry.rewardTier)}
                 </span>
               </div>
-              <div className="flex flex-wrap gap-4 text-xs font-mono tabular-nums text-slate-400 pt-1">
+              <div className="flex flex-wrap gap-4 text-xs vf-font-montserrat tabular-nums vf-ink-light pt-1">
                 <span>Arena Points: {currentUserEntry.arenaPoints}</span>
                 <span>Win Rate: {currentUserEntry.winRate}% ({currentUserEntry.wins}W/{currentUserEntry.matches}M)</span>
                 <span>Studio XP: {currentUserEntry.xp}</span>
@@ -1899,7 +2037,7 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
             <button
               type="button"
               onClick={() => setClaimTierModal(currentUserEntry.rewardTier)}
-              className="min-h-[42px] inline-flex items-center justify-center gap-2 rounded-lg bg-amber-500 hover:bg-amber-400 px-4 py-2 text-xs sm:text-sm font-bold text-slate-950 whitespace-nowrap shrink-0"
+              className="min-h-[42px] inline-flex items-center justify-center gap-2 rounded-lg bg-amber-500 hover:bg-amber-400 px-4 py-2 text-xs sm:text-sm vf-font-montserrat font-extrabold vf-ink-dark whitespace-nowrap shrink-0"
             >
               <Gift className="w-4 h-4" />
               <span>Check Tier &amp; Claim Reward</span>
@@ -1908,8 +2046,9 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
 
           {/* 3-Tier Reward System Breakdown */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {REWARD_TIER_SPECS.map((spec) => {
+            {REWARD_TIER_SPECS.map((spec, tierIdx) => {
               const isUserTier = currentUserEntry.rewardTier === spec.tier;
+              const tierTypo = getCardTypography('arena', 5 + tierIdx);
               const tierTheme: CosmicThemeName =
                 spec.tier === 'physical_gifts'
                   ? 'solar-flare'
@@ -1933,9 +2072,9 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
                   }`}
                 >
                   <CosmicSceneBackdrop variant={tierVariant} />
-                  <div className="space-y-2.5">
+                  <div className="vf-text-plate-compact space-y-2.5">
                     <div className="flex items-center justify-between">
-                      <span className="font-mono tabular-nums text-xs font-bold text-amber-400">
+                      <span className={`${tierTypo.valueClass} vf-ink-warm text-xs font-bold`}>
                         {spec.rankRange}
                       </span>
                       {spec.tier === 'physical_gifts' ? (
@@ -1946,11 +2085,11 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
                         <Gift className="w-4 h-4 text-sky-400" />
                       )}
                     </div>
-                    <h3 className="font-display text-base font-bold text-slate-100">
+                    <h3 className={`${tierTypo.titleClass} text-lg font-bold`}>
                       {spec.title}
                     </h3>
-                    <p className="text-xs font-semibold text-emerald-300">{spec.rewardSummary}</p>
-                    <ul className="space-y-1 text-xs text-slate-400 list-disc pl-4">
+                    <p className="text-xs font-bold vf-ink-emerald">{spec.rewardSummary}</p>
+                    <ul className={`${tierTypo.bodyClass} space-y-1 text-xs list-disc pl-4`}>
                       {spec.items.map((item) => (
                         <li key={item}>{item}</li>
                       ))}
@@ -1958,11 +2097,11 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
                   </div>
 
                   <div className="pt-3 border-t border-white/[0.07] space-y-2.5">
-                    <p className="text-[11px] text-slate-400">{spec.eligibilityRule}</p>
+                    <p className="vf-text-plate-compact text-[11px] vf-ink-light">{spec.eligibilityRule}</p>
                     <button
                       type="button"
                       onClick={() => setClaimTierModal(spec.tier)}
-                      className="w-full min-h-[36px] rounded-lg border border-slate-700 bg-[#090C12] hover:bg-slate-800 text-xs font-semibold text-slate-200"
+                      className="w-full min-h-[36px] rounded-lg border border-slate-700 bg-[#090C12] hover:bg-slate-800 text-xs vf-font-montserrat font-bold vf-ink-white"
                     >
                       {isUserTier ? 'Open My Reward Claim' : 'View Eligibility & Claim'}
                     </button>
@@ -1975,6 +2114,7 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
           {/* Claim Reward Modal / Drawer */}
           {claimTierModal && (
             <div className="vf-cosmic-surface rounded-xl border border-amber-500/45 p-5 space-y-4">
+              <CosmicSceneBackdrop variant="arena_claim_drawer" />
               <div className="flex items-center justify-between">
                 <h3 className="font-display text-base font-bold text-slate-100">
                   Season Reward Eligibility &amp; Claim ({getRewardTierLabel(claimTierModal)})
@@ -1991,7 +2131,7 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
 
               {claimTierModal === 'contender' ? (
                 <p className="text-xs text-slate-300">
-                  Climb into the Top 1000 via 1v1–8v8 matches to unlock vouchers, cash prizes, or creator gear.
+                  Climb local practice ranks via 1v1–8v8 demo matches to preview XP badge tiers (no real cash or prizes).
                 </p>
               ) : (
                 <form onSubmit={handleSubmitClaim} className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -2026,10 +2166,10 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
                   <div>
                     <label htmlFor="arena-claim-detail" className="block text-[11px] text-slate-400 mb-1">
                       {claimTierModal === 'physical_gifts'
-                        ? 'Shipping City & Phone'
+                        ? 'Favorite Voice Style (Demo Note)'
                         : claimTierModal === 'cash_prize'
-                          ? 'UPI / PayPal / Wise Payout Handle'
-                          : 'Preferred Store Voucher Region'}
+                          ? 'Preferred Badge Theme (Demo Note)'
+                          : 'Practice Goal Note (Demo Only)'}
                     </label>
                     <input
                       id="arena-claim-detail"
@@ -2078,23 +2218,24 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
           >
             <CosmicSceneBackdrop variant="progress_session_log" />
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-              <div className="flex items-center gap-1 p-1 rounded-lg vf-cosmic-subcard border border-white/[0.08] overflow-x-auto no-scrollbar">
+              <div className="flex flex-wrap items-center gap-1.5 p-1.5 rounded-lg vf-cosmic-subcard border border-white/[0.08]">
+                <CosmicSceneBackdrop variant="arena_filter_bar" accentIndex={1} />
                 {(
                   [
-                    {id: 'global', label: 'Global Ladder'},
-                    {id: 'seasonal', label: 'Season 4'},
-                    {id: 'solo_1v1', label: '1v1 Solo'},
-                    {id: 'squads', label: 'Squads (2v2–8v8)'},
+                    {id: 'global', label: t.arenaGlobalLadder || 'Global Ladder'},
+                    {id: 'seasonal', label: t.arenaSeason4 || 'Season 4'},
+                    {id: 'solo_1v1', label: t.arena1v1Solo || '1v1 Solo'},
+                    {id: 'squads', label: t.arenaSquads || 'Squads (2v2–8v8)'},
                   ] as const
                 ).map((tab) => (
                   <button
                     key={tab.id}
                     type="button"
                     onClick={() => setLbScope(tab.id)}
-                    className={`px-3 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap transition-colors ${
+                    className={`shrink-0 px-3 py-1.5 rounded-md text-xs vf-font-montserrat whitespace-nowrap transition-colors ${
                       lbScope === tab.id
-                        ? 'bg-amber-500 text-slate-950'
-                        : 'text-slate-400 hover:text-slate-100'
+                        ? 'bg-amber-500 vf-ink-dark font-extrabold'
+                        : 'vf-ink-light font-semibold hover:vf-ink-white'
                     }`}
                   >
                     {tab.label}
@@ -2106,7 +2247,7 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
                 <label htmlFor="arena-leaderboard-search" className="sr-only">
                   Search leaderboard handle or squad
                 </label>
-                <Search className="w-3.5 h-3.5 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
+                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   id="arena-leaderboard-search"
                   name="leaderboardSearch"
@@ -2114,22 +2255,22 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
                   placeholder="Search performer or squad..."
                   value={lbSearch}
                   onChange={(e) => setLbSearch(e.target.value)}
-                  className="w-full rounded-lg border border-slate-700 bg-[#090C12] pl-8 pr-3 py-2 text-xs text-slate-100"
+                  className="w-full rounded-lg border border-slate-700 bg-[#090C12] pl-8 pr-3 py-2 text-xs vf-ink-white vf-font-poppins"
                 />
               </div>
             </div>
 
-            <div className="overflow-x-auto">
+            <div className="vf-text-plate-compact overflow-x-auto max-w-full">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="border-b border-white/[0.07] text-slate-400">
-                    <th className="py-2.5 pr-3 font-semibold">Rank</th>
-                    <th className="py-2.5 pr-3 font-semibold">Performer &amp; Squad</th>
-                    <th className="py-2.5 pr-3 font-semibold">Format</th>
-                    <th className="py-2.5 pr-3 font-semibold text-right">Win Rate</th>
-                    <th className="py-2.5 pr-3 font-semibold text-right">AI Avg</th>
-                    <th className="py-2.5 pr-3 font-semibold text-right">Arena Pts</th>
-                    <th className="py-2.5 font-semibold">Reward Tier</th>
+                  <tr className="border-b border-white/[0.12] vf-font-oswald uppercase tracking-wider vf-ink-warm">
+                    <th className="py-2.5 pr-3 font-bold">Rank</th>
+                    <th className="py-2.5 pr-3 font-bold">Performer &amp; Squad</th>
+                    <th className="py-2.5 pr-3 font-bold">Format</th>
+                    <th className="py-2.5 pr-3 font-bold text-right">Win Rate</th>
+                    <th className="py-2.5 pr-3 font-bold text-right">AI Avg</th>
+                    <th className="py-2.5 pr-3 font-bold text-right">Arena Pts</th>
+                    <th className="py-2.5 font-bold">Reward Tier</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-800/70">
@@ -2138,32 +2279,32 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
                       key={row.userId}
                       className={
                         row.isLocalUser
-                          ? 'bg-amber-500/10 text-slate-100'
-                          : 'hover:bg-[#090C12]/70 text-slate-300'
+                          ? 'bg-amber-500/15 vf-ink-white'
+                          : 'hover:bg-[#090C12]/70 vf-ink-light'
                       }
                     >
-                      <td className="py-3 pr-3 font-mono tabular-nums font-bold text-amber-400">
+                      <td className="py-3 pr-3 vf-font-montserrat tabular-nums font-extrabold vf-ink-warm">
                         #{row.rank}
                       </td>
                       <td className="py-3 pr-3">
-                        <div className="font-semibold text-slate-100">
+                        <div className="vf-font-poppins font-bold vf-ink-white">
                           {row.handle}
                           {row.isLocalUser ? ' (You)' : ''}
                         </div>
-                        <div className="text-[11px] text-slate-400">
+                        <div className="text-[11px] vf-font-raleway vf-ink-light">
                           [{row.squadTag}] · {row.region}
                         </div>
                       </td>
-                      <td className="py-3 pr-3 font-mono text-slate-300">
+                      <td className="py-3 pr-3 vf-font-oswald tracking-wide vf-ink-white">
                         {row.bestFormat.toUpperCase()}
                       </td>
-                      <td className="py-3 pr-3 text-right font-mono tabular-nums">
+                      <td className="py-3 pr-3 text-right vf-font-montserrat tabular-nums vf-ink-white">
                         {row.winRate}%
                       </td>
-                      <td className="py-3 pr-3 text-right font-mono tabular-nums text-emerald-400">
+                      <td className="py-3 pr-3 text-right vf-font-montserrat tabular-nums vf-ink-emerald font-bold">
                         {row.avgAiScore}/100
                       </td>
-                      <td className="py-3 pr-3 text-right font-mono tabular-nums font-bold text-slate-100">
+                      <td className="py-3 pr-3 text-right vf-font-montserrat tabular-nums font-extrabold vf-ink-white">
                         {row.arenaPoints}
                       </td>
                       <td className="py-3 text-xs">
@@ -2179,11 +2320,11 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
                           }
                         >
                           {row.rewardTier === 'physical_gifts'
-                            ? 'Top 1–10 Physical Gifts'
+                            ? 'Top 1–10 Mythic Badge'
                             : row.rewardTier === 'cash_prize'
-                              ? 'Top 11–100 Cash Prize'
+                              ? 'Top 11–100 Master Badge'
                               : row.rewardTier === 'gift_voucher'
-                                ? 'Top 101–1000 Voucher'
+                                ? 'Top 101–1000 Pro Badge'
                                 : 'Contender'}
                         </span>
                       </td>
@@ -2200,41 +2341,43 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
             className="vf-cosmic-surface rounded-xl border border-white/[0.09] p-5 space-y-3"
           >
             <CosmicSceneBackdrop variant="byok_vault_shield" />
+            <div className="vf-text-plate-compact space-y-3">
             <div className="flex items-center gap-2">
               <ShieldCheck className="w-4 h-4 text-emerald-400" />
-              <h3 className="font-display text-base font-bold text-slate-100">
+              <h3 className={`${rulesTypo.titleClass} text-lg font-bold`}>
                 Season Scoring &amp; Fair-Play Rules
               </h3>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs text-slate-300 leading-relaxed">
+            <div className={`${rulesTypo.bodyClass} grid grid-cols-1 md:grid-cols-2 gap-4 text-xs leading-relaxed`}>
               <div className="space-y-2">
                 <p>
-                  <strong className="text-slate-100">1. Hybrid Winner Formula:</strong> Matches combine <span className="font-mono text-amber-300">60% AI Voice Score</span> (constancy, zero breaks, emotion, sync) with <span className="font-mono text-emerald-300">40% Community Votes</span>.
+                  <strong className="vf-ink-white">1. Hybrid Winner Formula:</strong> Matches combine <span className="vf-font-montserrat font-bold vf-ink-warm">60% AI Voice Score</span> (constancy, zero breaks, emotion, sync) with <span className="vf-font-montserrat font-bold vf-ink-emerald">40% Community Votes</span>.
                 </p>
                 <p>
-                  <strong className="text-slate-100">2. Arena Points &amp; XP:</strong> 1v1 wins earn +45 pts, 2v2 +65 pts, 4v4 +95 pts, and 8v8 +140 pts—plus Studio XP toward your rank.
+                  <strong className="vf-ink-white">2. Arena Points &amp; XP:</strong> 1v1 wins earn +45 pts, 2v2 +65 pts, 4v4 +95 pts, and 8v8 +140 pts—plus Studio XP toward your rank.
                 </p>
               </div>
               <div className="space-y-2">
                 <p>
-                  <strong className="text-slate-100">3. One Vote Per Session:</strong> Each match enforces a single verified session vote. Duplicate votes and spoofing are blocked during Season audits.
+                  <strong className="vf-ink-white">3. One Vote Per Session:</strong> Each match enforces a single verified session vote. Duplicate votes and spoofing are blocked during Season audits.
                 </p>
                 <p>
-                  <strong className="text-slate-100">4. Reward Verification:</strong> Top 1–10 physical gifts and Top 11–100 cash prizes require identity verification and 5+ audited matches; Top 101–1000 vouchers ship digitally.
+                  <strong className="vf-ink-white">4. Demo Badge Tiers:</strong> Top 1–10 Mythic, Top 11–100 Master, and Top 101–1000 Pro badges are local practice previews only—no real cash, vouchers, or physical prizes are active.
                 </p>
               </div>
             </div>
-            <div className="pt-2 border-t border-white/[0.07] flex items-center justify-between text-[11px] text-slate-400">
+            <div className="pt-2 border-t border-white/[0.07] flex items-center justify-between text-[11px] vf-ink-light">
               <span>Sync: {transportRef.current.transportName}</span>
-              <span className="inline-flex items-center gap-1 text-slate-400">
+              <span className="inline-flex items-center gap-1 vf-ink-light">
                 <ExternalLink className="w-3 h-3" />
                 <span>voice-forge.in Arena Rules</span>
               </span>
             </div>
+            </div>
           </div>
         </div>
       )}
-      </ModeSpatialPanel>
+      </div>
     </div>
   );
 });

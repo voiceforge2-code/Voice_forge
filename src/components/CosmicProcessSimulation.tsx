@@ -7,8 +7,8 @@ export type CosmicSimPhase = 'idle' | 'forming' | 'igniting' | 'revealing' | 'se
 /**
  * Coordinates the 3-stage cosmic simulation lifecycle:
  * Stage A ('forming'): live 60fps Canvas astronomical formation while busy.
- * Stage B ('igniting'): high-impact completion flash/shockwave (~480ms).
- * Stage C ('revealing'): 2D-to-3D perspective reveal class (`.vf-result-unfold`).
+ * Stage B ('igniting'): high-impact completion shockwave (~480ms).
+ * Stage C ('revealing'): clean settled reveal without filter flash.
  */
 export function useCosmicSimulation(isBusy: boolean, hasResult: boolean, hasError = false) {
   const [phase, setPhase] = useState<CosmicSimPhase>(hasResult ? 'settled' : 'idle');
@@ -53,7 +53,7 @@ export function useCosmicSimulation(isBusy: boolean, hasResult: boolean, hasErro
     runRevealSequence();
   }, [runRevealSequence]);
 
-  const revealClass = phase === 'revealing' ? 'vf-result-unfold' : '';
+  const revealClass = '';
   return {phase, triggerPulse, revealClass};
 }
 
@@ -141,6 +141,13 @@ export const CosmicProcessSimulation: React.FC<CosmicProcessSimulationProps> = R
       let lastTs = startTs;
 
       const draw = (nowTs: number) => {
+        if (document.documentElement.dataset.vfTransitioning === 'true' || document.hidden) {
+          lastTs = nowTs;
+          if (!reduced) {
+            rafId = requestAnimationFrame(draw);
+          }
+          return;
+        }
         const dt = Math.min(0.05, Math.max(0.004, (nowTs - lastTs) / 1000));
         lastTs = nowTs;
         const elapsed = (nowTs - startTs) / 1000;
@@ -324,18 +331,18 @@ export const CosmicProcessSimulation: React.FC<CosmicProcessSimulationProps> = R
           aria-hidden="true"
           className={`shrink-0 ${compact ? 'h-[74px] w-[74px]' : 'h-[96px] w-[96px]'}`}
         />
-        <div className="min-w-0 flex-1 space-y-1">
+        <div className="min-w-0 flex-1 space-y-1 vf-text-plate-compact">
           <div className="flex items-center justify-between gap-2">
-            <span className="font-display text-sm font-semibold text-slate-100 truncate">
+            <span className="vf-font-oswald vf-ink-white text-sm font-semibold tracking-wide leading-snug break-words">
               {isIgniting ? 'Field Locked · Revealing Output' : label}
             </span>
             {typeof progressPct === 'number' && !isIgniting && (
-              <span className="font-mono text-xs font-semibold text-amber-300 tabular-nums shrink-0">
+              <span className="vf-font-montserrat vf-ink-warm text-xs font-bold tabular-nums shrink-0">
                 {Math.round(progressPct)}%
               </span>
             )}
           </div>
-          {sublabel && <p className="text-xs text-slate-400 leading-relaxed">{sublabel}</p>}
+          {sublabel && <p className="vf-font-poppins vf-ink-light text-xs leading-relaxed">{sublabel}</p>}
           {typeof progressPct === 'number' && (
             <div className="h-1.5 w-full rounded-full bg-slate-800/90 overflow-hidden">
               <div

@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /auth/callback
+
+Sitemap: https://voice-forge.in/sitemap.xml

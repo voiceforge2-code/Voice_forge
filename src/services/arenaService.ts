@@ -245,38 +245,38 @@ export const REWARD_TIER_SPECS: Array<{
   {
     tier: 'physical_gifts',
     rankRange: 'Top 1 – 10',
-    title: 'Special Physical & Creator Gifts',
-    rewardSummary: 'Studio Hardware & Engraved Creator Kit',
+    title: 'Mythic Voice Tier (Demo Badge)',
+    rewardSummary: 'Local Practice Rank Badge — No Real Prizes',
     items: [
-      'Broadcast XLR/USB Condenser Microphone Bundle',
-      'Foldable Acoustic Booth Shield & Pop Filter',
-      'VoiceForge Season Trophy Plaque & Creator Merch Box',
+      'Mythic Performer Profile Badge (local browser only)',
+      'Custom Arena Practice Highlight Tag',
+      'Bonus Local XP Milestone Recognition',
     ],
-    eligibilityRule: 'Requires >= 5 verified Arena matches & clean anti-cheat audio audit.',
+    eligibilityRule: 'Offline/local practice preview only. No physical prizes or payouts are active.',
   },
   {
     tier: 'cash_prize',
     rankRange: 'Top 11 – 100',
-    title: 'Cash & Prize Money Pool',
-    rewardSummary: '$50 – $350 Season Cash Payout',
+    title: 'Master Voice Tier (Demo Badge)',
+    rewardSummary: 'Local Practice Rank Badge — No Cash Payouts',
     items: [
-      'Rank 11–25: $350 Cash Prize Payout',
-      'Rank 26–50: $150 Cash Prize Payout',
-      'Rank 51–100: $50 Cash Prize Payout',
+      'Master Performer Profile Badge (local browser only)',
+      'Practice Streak Recognition',
+      'Bonus Local XP Milestone Recognition',
     ],
-    eligibilityRule: 'Requires payout verification (KYC / UPI / Wise / PayPal) at season lock.',
+    eligibilityRule: 'Offline/local practice preview only. No cash payouts or KYC are collected.',
   },
   {
     tier: 'gift_voucher',
     rankRange: 'Top 101 – 1000',
-    title: 'Gift Vouchers & Creator Coupons',
-    rewardSummary: 'Store Vouchers & Pro Studio Coupons',
+    title: 'Pro Contender Tier (Demo Badge)',
+    rewardSummary: 'Local Practice Rank Badge — No Vouchers',
     items: [
-      'Rank 101–300: $25 Creator Gear & Amazon/Play Store Voucher',
-      'Rank 301–600: $15 Sound Library & Plugin Store Coupon',
-      'Rank 601–1000: $10 VoiceForge Season Pass & Voucher Code',
+      'Contender Profile Badge (local browser only)',
+      'Match Practice Completion History',
+      'Local XP Progress Tracking',
     ],
-    eligibilityRule: 'Delivered digitally to verified account email within 72h of season close.',
+    eligibilityRule: 'Offline/local practice preview only. No vouchers or coupons are issued.',
   },
 ];
 
@@ -291,13 +291,13 @@ export function getRewardTierForRank(rank: number): ArenaRewardTier {
 export function getRewardTierLabel(tier: ArenaRewardTier): string {
   switch (tier) {
     case 'physical_gifts':
-      return 'Physical Creator Gifts (Top 1–10)';
+      return 'Mythic Demo Badge (Top 1–10)';
     case 'cash_prize':
-      return 'Cash / Prize Money (Top 11–100)';
+      return 'Master Demo Badge (Top 11–100)';
     case 'gift_voucher':
-      return 'Gift Vouchers & Coupons (Top 101–1000)';
+      return 'Pro Contender Badge (Top 101–1000)';
     default:
-      return 'Contender Tier (Climb to Top 1000)';
+      return 'Contender Tier (Local Practice)';
   }
 }
 
@@ -644,7 +644,7 @@ export function createArenaRoom(
       'COMMANDER: Hold your breath anchor — every syllable lands on frame!',
     sceneGenre: params.sceneGenre || 'Anime & Character Dubbing',
     targetLanguage: params.targetLanguage || 'English',
-    storyboardImage: '/images/anime_storyboard.png',
+    storyboardImage: '/images/scene_anime_summit_1795026142133.jpg',
     roundTimerSec: Math.max(30, Math.min(300, params.roundTimerSec || 90)),
     currentRoundSecLeft: Math.max(30, Math.min(300, params.roundTimerSec || 90)),
     status: 'lobby',
@@ -908,7 +908,7 @@ export function buildSeededArenaMatches(localUserId: string, localUserHandle: st
       'HERO: Even if the sky tears open tonight, my voice will reach the bottom floor — stand down!',
     sceneGenre: 'Anime & Character Dubbing',
     targetLanguage: 'English',
-    storyboardImage: '/images/anime_storyboard.png',
+    storyboardImage: '/images/scene_anime_summit_1795026142133.jpg',
     roundTimerSec: 90,
     currentRoundSecLeft: 42,
     status: 'voting',
@@ -937,7 +937,7 @@ export function buildSeededArenaMatches(localUserId: string, localUserHandle: st
       'CAPTAIN: Seal Sector 4 before the telemetry drops!\nENGINEER: Holding airflow steady — rerouting relay now!',
     sceneGenre: 'Video Game Combat & Comms',
     targetLanguage: 'English',
-    storyboardImage: '/images/gaming_storyboard.png',
+    storyboardImage: '/images/hero_dubbing_studio_1795026140984.jpg',
     roundTimerSec: 120,
     currentRoundSecLeft: 120,
     status: 'lobby',
@@ -955,7 +955,7 @@ export function buildSeededArenaMatches(localUserId: string, localUserHandle: st
         isLocalUser: true,
         isSparringBot: false,
         rankTier: 'Arena Contender',
-        arenaPoints: 1620,
+        arenaPoints: 0,
         winRate: 62,
         status: 'ready',
         micMuted: false,
@@ -981,7 +981,7 @@ export function buildSeededArenaMatches(localUserId: string, localUserHandle: st
       'SQUAD LEAD: Anchor breath on count three — sustain pitch across the final crest!',
     sceneGenre: 'Movie Trailer Narration',
     targetLanguage: 'English',
-    storyboardImage: '/images/trailer_storyboard.png',
+    storyboardImage: '/images/scene_noir_rain_1795026141593.jpg',
     roundTimerSec: 150,
     currentRoundSecLeft: 0,
     status: 'completed',
@@ -1010,7 +1010,7 @@ export function buildSeededArenaMatches(localUserId: string, localUserHandle: st
       'ENSEMBLE DIRECTOR: Keep full diaphragm projection — zero throat cracking on the crescendo!',
     sceneGenre: 'Documentary & Storytelling',
     targetLanguage: 'English',
-    storyboardImage: '/images/podcast_storyboard.png',
+    storyboardImage: '/images/scene_doc_fjord_1795026142616.jpg',
     roundTimerSec: 180,
     currentRoundSecLeft: 75,
     status: 'voting',
@@ -1097,11 +1097,11 @@ export function buildArenaLeaderboard(
     avgBreakFreeRate: userSummary.avgScore > 0 ? Math.min(99, userSummary.avgScore + 3) : 84,
     seasonBadge:
       userRank <= 10
-        ? 'Physical Gift Tier'
+        ? 'Mythic Demo Badge'
         : userRank <= 100
-          ? 'Cash Prize Tier'
+          ? 'Master Demo Badge'
           : userRank <= 1000
-            ? 'Voucher Tier'
+            ? 'Pro Contender Badge'
             : 'Arena Contender',
     rewardTier: getRewardTierForRank(userRank),
     isLocalUser: true,
@@ -1134,23 +1134,27 @@ export function buildArenaLeaderboard(
     (a, b) => b.arenaPoints - a.arenaPoints,
   );
 
-  // Deduplicate rank tie display cleanly while keeping tier bands meaningful
-  const seenRanks = new Set<number>();
+  // Ensure displayed ranks strictly increase monotonically with descending arenaPoints
+  let prevRank = 0;
+  let updatedCurrentUser = currentUserEntry;
   merged = merged.map((entry) => {
-    let r = entry.rank;
-    while (seenRanks.has(r)) r += 1;
-    seenRanks.add(r);
-    return {
+    const r = Math.max(prevRank + 1, entry.rank);
+    prevRank = r;
+    const nextEntry = {
       ...entry,
       rank: r,
       rewardTier: getRewardTierForRank(r),
     };
+    if (entry.isLocalUser) {
+      updatedCurrentUser = nextEntry;
+    }
+    return nextEntry;
   });
 
   if (filter.scope === 'solo_1v1') {
-    merged = merged.filter((e) => e.bestFormat === '1v1' || e.isLocalUser);
+    merged = merged.filter((e) => e.bestFormat === '1v1');
   } else if (filter.scope === 'squads') {
-    merged = merged.filter((e) => e.bestFormat !== '1v1' || e.isLocalUser);
+    merged = merged.filter((e) => e.bestFormat !== '1v1');
   }
 
   const q = (filter.search || '').trim().toLowerCase();
@@ -1163,7 +1167,7 @@ export function buildArenaLeaderboard(
     );
   }
 
-  return {entries: merged, currentUserEntry};
+  return {entries: merged, currentUserEntry: updatedCurrentUser};
 }
 
 const ARENA_STORAGE_KEY = 'voiceforge_arena_state_v1';
@@ -1242,7 +1246,7 @@ export function createInitialArenaState(): ArenaState {
     localUserId,
     localUserHandle,
     localSquadTag: 'VF-Studio',
-    localArenaPoints: 1620,
+    localArenaPoints: 0,
     localWins: 5,
     localMatches: 8,
     matches,

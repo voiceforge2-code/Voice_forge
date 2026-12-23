@@ -1,6 +1,7 @@
 import React, {useCallback, useEffect, useRef} from 'react';
-import {getUiStrings} from '../utils/i18n';
+import {formatLocaleNumber, getUiStrings, tKey} from '../utils/i18n';
 import {CosmicSceneBackdrop} from './CosmicFeatureScenes';
+import {getCardTypography} from '../utils/cosmicTypography';
 
 export interface LiveTelemetryStore {
   waveform: Float32Array | null;
@@ -58,6 +59,7 @@ export const LiveTelemetryCanvas: React.FC<LiveTelemetryCanvasProps> = React.mem
   targetPitchMaxHz,
 }) => {
   const t = getUiStrings(uiLanguage);
+  const telemetryTypo = getCardTypography('studio', 3);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   const drawCanvas = useCallback(() => {
@@ -190,8 +192,11 @@ export const LiveTelemetryCanvas: React.FC<LiveTelemetryCanvasProps> = React.mem
           ctx.stroke();
         }
 
-        const labelText = `Target ${targetPitchMinHz}–${targetPitchMaxHz} Hz`;
-        ctx.font = '11px "JetBrains Mono", monospace';
+        const labelText = tKey(uiLanguage, 'telemetry.targetBand', {
+          min: formatLocaleNumber(uiLanguage, targetPitchMinHz),
+          max: formatLocaleNumber(uiLanguage, targetPitchMaxHz),
+        });
+        ctx.font = '700 11px "Montserrat", "Noto Sans", sans-serif';
         const textW = ctx.measureText(labelText).width;
         ctx.fillStyle = 'rgba(9, 12, 18, 0.88)';
         ctx.fillRect(width - textW - 20, 6, textW + 12, 18);
@@ -200,7 +205,7 @@ export const LiveTelemetryCanvas: React.FC<LiveTelemetryCanvasProps> = React.mem
 
         ctx.restore();
     }
-  }, [isRecording, telemetryRef, targetPitchMinHz, targetPitchMaxHz]);
+  }, [isRecording, telemetryRef, targetPitchMinHz, targetPitchMaxHz, uiLanguage]);
 
   useEffect(() => {
     drawCanvas();
@@ -244,55 +249,55 @@ export const LiveTelemetryCanvas: React.FC<LiveTelemetryCanvasProps> = React.mem
     <div data-cosmic-theme="emerald-crown" className="vf-cosmic-surface rounded-xl border border-white/[0.09] p-4 space-y-3">
       <CosmicSceneBackdrop variant="telemetry_arena" />
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h3 className="text-sm font-semibold text-slate-100">
+        <div className="vf-text-plate-compact">
+          <h3 className={`${telemetryTypo.titleClass} text-sm sm:text-base font-bold tracking-wide`}>
             {t.telemetryTitle}
           </h3>
-          <p className="text-xs text-slate-400">
+          <p className={`${telemetryTypo.bodyClass} text-xs`}>
             {uiSnapshot.lastBreakAlert ? (
-              <span className="text-amber-300 font-medium">{uiSnapshot.lastBreakAlert}</span>
+              <span className="vf-ink-warm font-semibold">{uiSnapshot.lastBreakAlert}</span>
             ) : (
               t.telemetrySubtitle
             )}
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-4 font-mono text-xs tabular-nums" dir="ltr">
-          <div>
-            <span className="text-slate-400">{t.pitchLbl}: </span>
-            <span className={inTargetRange ? 'text-emerald-400 font-semibold' : 'text-amber-400 font-semibold'}>
-              {currentPitch ? `${currentPitch.toFixed(0)} Hz` : '-- Hz'}
+        <div className={`flex flex-wrap items-center gap-2.5 ${telemetryTypo.valueClass} text-xs`} dir="ltr">
+          <div className="vf-text-plate-compact border border-white/15 rounded-md px-2.5 py-1">
+            <span className={`${telemetryTypo.kickerClass} text-[10px] font-semibold`}>{t.pitchLbl}: </span>
+            <span className={inTargetRange ? 'vf-ink-emerald font-bold' : 'vf-ink-warm font-bold'}>
+              {currentPitch ? `${formatLocaleNumber(uiLanguage, Math.round(currentPitch))} Hz` : `${tKey(uiLanguage, 'telemetry.noValue')} Hz`}
             </span>
           </div>
-          <div>
-            <span className="text-slate-400">{t.energyLbl}: </span>
-            <span className={uiSnapshot.clipping ? 'text-red-400 font-semibold' : 'text-sky-300 font-semibold'}>
-              {currentDb.toFixed(0)} dB{uiSnapshot.clipping ? ' CLIP' : ''}
+          <div className="vf-text-plate-compact border border-white/15 rounded-md px-2.5 py-1">
+            <span className={`${telemetryTypo.kickerClass} text-[10px] font-semibold`}>{t.energyLbl}: </span>
+            <span className={uiSnapshot.clipping ? 'text-red-400 font-bold' : 'vf-ink-ice font-bold'}>
+              {formatLocaleNumber(uiLanguage, Math.round(currentDb))} dB{uiSnapshot.clipping ? ' CLIP' : ''}
             </span>
           </div>
-          <div>
-            <span className="text-slate-400">{t.stabilityLbl}: </span>
-            <span className="text-slate-100 font-semibold">
+          <div className="vf-text-plate-compact border border-white/15 rounded-md px-2.5 py-1">
+            <span className={`${telemetryTypo.kickerClass} text-[10px] font-semibold`}>{t.stabilityLbl}: </span>
+            <span className="vf-ink-white font-bold">
               {!isRecording && !uiSnapshot.hasData
-                ? `-- (${stabilityLabel})`
-                : `${uiSnapshot.stability}% (${stabilityLabel})`}
+                ? `${tKey(uiLanguage, 'telemetry.noValue')} (${stabilityLabel})`
+                : `${formatLocaleNumber(uiLanguage, uiSnapshot.stability)}% (${stabilityLabel})`}
             </span>
           </div>
           {(uiSnapshot.breakCount ?? 0) > 0 && (
-            <div>
-              <span className="text-slate-400">Breaks: </span>
-              <span className="text-red-400 font-semibold">{uiSnapshot.breakCount}</span>
+            <div className="bg-red-950/85 border border-red-500/40 rounded-md px-2.5 py-1">
+              <span className="vf-font-oswald text-red-200 text-[10px] font-semibold uppercase tracking-wider">{tKey(uiLanguage, 'telemetry.breaksPrefix')} </span>
+              <span className="vf-ink-white font-bold">{formatLocaleNumber(uiLanguage, uiSnapshot.breakCount || 0)}</span>
             </div>
           )}
         </div>
       </div>
 
-      <div className="relative h-48 w-full overflow-hidden rounded-lg border border-white/[0.08] vf-cosmic-subcard">
+      <div className="relative h-48 w-full overflow-hidden rounded-lg border border-white/[0.08] vf-cosmic-subcard vf-ltr-media">
         <canvas
           ref={canvasRef}
           data-testid="live-telemetry-canvas"
           className="h-full w-full block"
-          aria-label="Real-time pitch curve, decibel energy, break markers, and waveform telemetry graph"
+          aria-label={tKey(uiLanguage, 'telemetry.canvasAria')}
         />
       </div>
     </div>

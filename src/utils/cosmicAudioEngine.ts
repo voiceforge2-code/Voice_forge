@@ -25,17 +25,24 @@ class CosmicAudioEngine {
   private unlocked = false;
   private micRecordingActive = false;
   private activeBedStopper: ((immediate?: boolean) => void) | null = null;
+  private transitionBusGain: GainNode | null = null;
+  private busDisconnectTimer: number | null = null;
   private lastActionCueTs = 0;
   private listeners = new Set<(muted: boolean) => void>();
 
   constructor() {
-    let initialMuted = false;
+    // Default UI sound effects are OFF (saves AudioContext memory & CPU on 2GB RAM Android devices).
+    // Sound only turns on if the user explicitly unmutes it via the Header toggle.
+    let initialMuted = true;
     try {
       if (typeof window !== 'undefined' && window.localStorage) {
-        initialMuted = window.localStorage.getItem(MUTE_STORAGE_KEY) === '1';
+        const stored = window.localStorage.getItem(MUTE_STORAGE_KEY);
+        if (stored === '0') {
+          initialMuted = false;
+        }
       }
     } catch {
-      initialMuted = false;
+      initialMuted = true;
     }
     this.muted = initialMuted;
   }
@@ -76,7 +83,7 @@ class CosmicAudioEngine {
       // Ignore storage failures
     }
     if (nextMuted) {
-      this.stopProcessBed(true);
+      this.stopTransitionCue(true);
     }
     if (this.masterGain && this.ctx) {
       const now = this.ctx.currentTime;
@@ -105,7 +112,7 @@ class CosmicAudioEngine {
   public setMicRecordingActive(active: boolean): void {
     this.micRecordingActive = active;
     if (active) {
-      this.stopProcessBed(true);
+      this.stopTransitionCue(true);
     }
   }
 
@@ -248,78 +255,119 @@ class CosmicAudioEngine {
     this.createNoiseBurst(ctx, this.masterGain, t, 0.07, 'bandpass', 2800, 1400, 0.06, 2.2);
   }
 
+  private stopTransitionBus(immediate = false): void {
+    if (this.busDisconnectTimer !== null) {
+      window.clearTimeout(this.busDisconnectTimer);
+      this.busDisconnectTimer = null;
+    }
+    if (!this.transitionBusGain || !this.ctx) {
+      this.transitionBusGain = null;
+      return;
+    }
+    const bus = this.transitionBusGain;
+    this.transitionBusGain = null;
+    try {
+      const now = this.ctx.currentTime;
+      const fade = immediate ? 0.04 : 0.25;
+      bus.gain.cancelScheduledValues(now);
+      bus.gain.setValueAtTime(Math.max(0.0001, bus.gain.value), now);
+      bus.gain.exponentialRampToValueAtTime(0.0001, now + fade);
+      this.busDisconnectTimer = window.setTimeout(() => {
+        this.busDisconnectTimer = null;
+        try {
+          bus.disconnect();
+        } catch {
+          // ignore already disconnected
+        }
+      }, Math.ceil((fade + 0.08) * 1000));
+    } catch {
+      // ignore teardown errors
+    }
+  }
+
   /**
-   * Time-bound instrumental musical sting & cosmic SFX synced to route transitions (520ms-740ms).
+   * Time-bound instrumental musical sting & cosmic SFX synced to 4.0s Black Hole transition.
    */
   public playTransitionCue(signature: CosmicAudioSignature): void {
     const ctx = this.ensureContext();
     if (!ctx || !this.masterGain) return;
-    const t = ctx.currentTime;
+    this.stopTransitionBus(true);
 
-    // Sustained cinematic 3.2s cosmic instrumental soundscape
-    this.startProcessBed('star_ignite', 3.2);
+    const bus = ctx.createGain();
+    const t = ctx.currentTime;
+    bus.gain.setValueAtTime(1.0, t);
+    bus.connect(this.masterGain);
+    this.transitionBusGain = bus;
+
+    // Time-bound 4.0s cosmic instrumental soundscape
+    this.startProcessBed('star_ignite', 4.0);
 
     switch (signature) {
       case 'singularity': {
-        this.playTone(ctx, this.masterGain, 'sine', 165, 42, t, 1.8, 0.32, 0.05);
-        this.createNoiseBurst(ctx, this.masterGain, t, 2.4, 'bandpass', 2400, 220, 0.16, 2.4);
-        this.playTone(ctx, this.masterGain, 'triangle', 220, 220, t + 0.3, 2.6, 0.14, 0.12, -0.35);
-        this.playTone(ctx, this.masterGain, 'sine', 329.63, 329.63, t + 0.4, 2.4, 0.12, 0.12, 0.35);
-        this.playTone(ctx, this.masterGain, 'sine', 659.25, 659.25, t + 0.8, 2.0, 0.09, 0.1);
+        this.playTone(ctx, bus, 'sine', 165, 42, t, 3.4, 0.28, 0.08);
+        this.createNoiseBurst(ctx, bus, t, 3.8, 'bandpass', 2400, 200, 0.14, 2.2);
+        this.playTone(ctx, bus, 'triangle', 220, 220, t + 0.45, 3.3, 0.12, 0.15, -0.35);
+        this.playTone(ctx, bus, 'sine', 329.63, 329.63, t + 0.75, 3.05, 0.11, 0.14, 0.35);
+        this.playTone(ctx, bus, 'sine', 659.25, 659.25, t + 1.45, 2.4, 0.09, 0.12);
         break;
       }
       case 'gates': {
-        this.createNoiseBurst(ctx, this.masterGain, t, 2.2, 'lowpass', 320, 1600, 0.18, 1.4);
-        this.playTone(ctx, this.masterGain, 'sawtooth', 73.42, 73.42, t, 2.8, 0.1, 0.15, -0.4);
-        this.playTone(ctx, this.masterGain, 'triangle', 146.83, 146.83, t + 0.2, 2.6, 0.14, 0.12, 0.4);
-        this.playTone(ctx, this.masterGain, 'sine', 440, 587.33, t + 0.6, 2.2, 0.11, 0.1);
+        this.createNoiseBurst(ctx, bus, t, 3.6, 'lowpass', 320, 1600, 0.15, 1.4);
+        this.playTone(ctx, bus, 'sawtooth', 73.42, 73.42, t, 3.7, 0.1, 0.18, -0.4);
+        this.playTone(ctx, bus, 'triangle', 146.83, 146.83, t + 0.35, 3.45, 0.13, 0.15, 0.4);
+        this.playTone(ctx, bus, 'sine', 440, 587.33, t + 1.0, 2.85, 0.11, 0.12);
         break;
       }
       case 'rift': {
-        this.createNoiseBurst(ctx, this.masterGain, t, 0.8, 'highpass', 4200, 800, 0.22, 1.8);
-        this.playTone(ctx, this.masterGain, 'sawtooth', 1200, 160, t, 0.6, 0.15, 0.01);
-        this.playTone(ctx, this.masterGain, 'sine', 130, 36, t + 0.15, 2.2, 0.3, 0.02);
-        this.playTone(ctx, this.masterGain, 'triangle', 293.66, 293.66, t + 0.3, 2.5, 0.13, 0.06, -0.3);
-        this.playTone(ctx, this.masterGain, 'triangle', 440, 440, t + 0.4, 2.4, 0.12, 0.06, 0.3);
-        this.playTone(ctx, this.masterGain, 'sine', 587.33, 587.33, t + 0.6, 2.2, 0.1, 0.08);
+        this.createNoiseBurst(ctx, bus, t, 1.2, 'highpass', 4200, 800, 0.18, 1.8);
+        this.playTone(ctx, bus, 'sawtooth', 1200, 160, t, 0.9, 0.13, 0.015);
+        this.playTone(ctx, bus, 'sine', 130, 36, t + 0.25, 3.5, 0.26, 0.03);
+        this.playTone(ctx, bus, 'triangle', 293.66, 293.66, t + 0.5, 3.3, 0.11, 0.08, -0.3);
+        this.playTone(ctx, bus, 'triangle', 440, 440, t + 0.8, 3.0, 0.1, 0.08, 0.3);
+        this.playTone(ctx, bus, 'sine', 587.33, 587.33, t + 1.2, 2.65, 0.09, 0.1);
         break;
       }
       case 'nova': {
-        this.createNoiseBurst(ctx, this.masterGain, t, 2.0, 'bandpass', 600, 3600, 0.16, 1.6);
-        this.playTone(ctx, this.masterGain, 'sine', 98, 44, t, 2.4, 0.26, 0.03);
+        this.createNoiseBurst(ctx, bus, t, 3.5, 'bandpass', 600, 3600, 0.14, 1.6);
+        this.playTone(ctx, bus, 'sine', 98, 44, t, 3.75, 0.22, 0.04);
         [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
-          this.playTone(ctx, this.masterGain!, 'sine', freq, freq, t + 0.2 + i * 0.25, 2.0, 0.09, 0.04, (i - 1.5) * 0.25);
+          this.playTone(ctx, bus, 'sine', freq, freq, t + 0.35 + i * 0.35, 2.6, 0.08, 0.06, (i - 1.5) * 0.25);
         });
         break;
       }
       case 'nebula': {
-        this.createNoiseBurst(ctx, this.masterGain, t, 2.2, 'bandpass', 380, 2800, 0.14, 3.0);
-        this.playTone(ctx, this.masterGain, 'sine', 261.63, 392.0, t, 2.2, 0.14, 0.05, -0.45);
-        this.playTone(ctx, this.masterGain, 'triangle', 392.0, 523.25, t + 0.3, 2.4, 0.13, 0.08, 0.45);
-        this.playTone(ctx, this.masterGain, 'sine', 783.99, 783.99, t + 0.6, 2.0, 0.09, 0.08);
+        this.createNoiseBurst(ctx, bus, t, 3.6, 'bandpass', 380, 2800, 0.13, 3.0);
+        this.playTone(ctx, bus, 'sine', 261.63, 392.0, t, 3.5, 0.12, 0.08, -0.45);
+        this.playTone(ctx, bus, 'triangle', 392.0, 523.25, t + 0.5, 3.3, 0.11, 0.1, 0.45);
+        this.playTone(ctx, bus, 'sine', 783.99, 783.99, t + 1.1, 2.75, 0.09, 0.1);
         break;
       }
       case 'constellation': {
         [392.0, 493.88, 587.33, 783.99].forEach((freq, i) => {
-          this.playTone(ctx, this.masterGain!, 'sine', freq, freq, t + i * 0.3, 2.4, 0.1, 0.05, (i - 1.5) * 0.2);
+          this.playTone(ctx, bus, 'sine', freq, freq, t + i * 0.4, 2.6, 0.09, 0.06, (i - 1.5) * 0.2);
         });
         break;
       }
       case 'astrolabe': {
-        this.createNoiseBurst(ctx, this.masterGain, t, 0.3, 'bandpass', 2200, 1200, 0.11, 2.5);
-        this.playTone(ctx, this.masterGain, 'triangle', 329.63, 329.63, t + 0.1, 2.2, 0.1, 0.05);
-        this.playTone(ctx, this.masterGain, 'sine', 493.88, 493.88, t + 0.3, 2.0, 0.09, 0.05);
+        this.createNoiseBurst(ctx, bus, t, 0.5, 'bandpass', 2200, 1200, 0.11, 2.5);
+        this.playTone(ctx, bus, 'triangle', 329.63, 329.63, t + 0.2, 3.4, 0.1, 0.06);
+        this.playTone(ctx, bus, 'sine', 493.88, 493.88, t + 0.6, 3.1, 0.09, 0.06);
         break;
       }
       case 'observatory':
       default: {
-        this.createNoiseBurst(ctx, this.masterGain, t, 2.4, 'bandpass', 2600, 420, 0.15, 1.5);
-        this.playTone(ctx, this.masterGain, 'sine', 196, 65.41, t, 2.6, 0.22, 0.05);
-        this.playTone(ctx, this.masterGain, 'triangle', 261.63, 261.63, t + 0.4, 2.4, 0.11, 0.08, -0.3);
-        this.playTone(ctx, this.masterGain, 'sine', 392.0, 392.0, t + 0.6, 2.2, 0.1, 0.08, 0.3);
+        this.createNoiseBurst(ctx, bus, t, 3.7, 'bandpass', 2600, 420, 0.14, 1.5);
+        this.playTone(ctx, bus, 'sine', 196, 65.41, t, 3.7, 0.19, 0.06);
+        this.playTone(ctx, bus, 'triangle', 261.63, 261.63, t + 0.6, 3.15, 0.11, 0.1, -0.3);
+        this.playTone(ctx, bus, 'sine', 392.0, 392.0, t + 1.0, 2.8, 0.09, 0.1, 0.3);
         break;
       }
     }
+  }
+
+  public stopTransitionCue(immediate = false): void {
+    this.stopTransitionBus(immediate);
+    this.stopProcessBed(immediate);
   }
 
   /**

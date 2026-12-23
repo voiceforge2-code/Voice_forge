@@ -6,15 +6,17 @@
   "scripts": {
     "dev": "tsx server.ts",
     "build": "vite build",
-    "start": "node server.ts",
+    "start": "npx tsx server.ts",
     "preview": "vite preview",
-    "clean": "rm -rf dist server.js dev-dist",
+    "clean": "node -e \"const fs=require('fs'); for (const d of ['dist','server.js','dev-dist']) fs.rmSync(d,{recursive:true,force:true});\"",
     "lint": "tsc --noEmit",
+    "check:i18n": "node scripts/check-i18n.mjs",
     "test": "tsx --test src/utils/audioAnalysis.test.ts"
   },
   "dependencies": {
     "@breezystack/lamejs": "^1.2.7",
     "@google/genai": "^3.6.0",
+    "@supabase/supabase-js": "^2.120.0",
     "@tailwindcss/vite": "^4.3.3",
     "@vitejs/plugin-react": "^6.1.1",
     "dotenv": "^17.2.3",

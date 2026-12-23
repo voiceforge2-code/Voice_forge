@@ -5,6 +5,9 @@ import {
   SUPPORTED_LANGUAGES,
   VOICE_GENRES,
   ARCHETYPE_PRESETS,
+  getLocalizedArchetypePresets,
+  getLocalizedVoiceGenres,
+  getLocalizedGenreById,
   type ProgressEntry,
 } from '../data/voiceCatalog';
 import {localizeDefaultSceneIfKnown} from '../data/offlineLocalizedScenes';
@@ -36,6 +39,21 @@ import {
   applyFormantTiltChannel,
   applyRoboticRingModChannel,
   applyWetDryMixChannels,
+  inspectAudioBufferAudibility,
+  formatLocalizedStudioError,
+  classifyMicExceptionToStudioError,
+  summarizeActiveFxDiff,
+  computeStudioTakeTelemetryFromChannel,
+  sanitizeUserFacingStudioError,
+  computeVoiceoverScheduleTiming,
+  resolveVideoPreviewMixState,
+  createNeutralFxChainSettings,
+  computeLiveFxNodeTargets,
+  inspectAndNormalizeMicStream,
+  pickSupportedRecordingMimeType,
+  computeMicInputMeterPercent,
+  hasAudibleMicInputSignal,
+  prepareAudioElementForPlayback,
 } from './audioAnalysis';
 import {
   IDB_NAME,
@@ -55,9 +73,29 @@ import {
   type StoredRecordingEntry,
   type StoredVideoProject,
   getStoredAiStudioConfig,
+  saveAiProviderSlot,
+  setActiveAiProvider,
+  updateAiProviderPreferences,
   validateProviderConfigInput,
+  loadActiveTakeId,
+  saveActiveTakeId,
+  resolveNextActiveTakeId,
+  clearAllUserProgress,
 } from './gateAndStorage';
 import {getUiStrings} from './i18n';
+import {
+  validateEmailStrict,
+  validatePasswordStrength,
+  authenticateWithEmail,
+  authenticateWithOAuth,
+  requestPasswordReset,
+  getAuthEnvConfig,
+  isAuthProviderConfigured,
+  mapProviderAuthError,
+  mapSupabaseSession,
+} from './auth';
+import {isSupabaseConfigured, SUPABASE_ANON_KEY, SUPABASE_URL, supabase} from '../lib/supabase';
+import {getLegalDocuments} from '../data/legalData';
 import {
   TTS_MODEL_CANDIDATES,
   MissingByokKeyError,
@@ -70,6 +108,9 @@ import {
   parseModelJson,
   shouldFallbackToHydrogen,
   shouldTryNextTtsCandidate,
+  buildLanguageVoiceGuidance,
+  clampRecommendedFx,
+  resetSharedProxyCache,
 } from '../services/geminiClient';
 import {
   buildTimedScriptLines,
@@ -102,7 +143,7 @@ import {
   validateProviderApiKey,
   validateProviderBaseUrl,
 } from '../config/aiProviders';
-import {formatProviderError} from '../services/aiProviderEngine';
+import {formatCalmVerificationError, formatProviderError} from '../services/aiProviderEngine';
 import {
   ARENA_FORMAT_META,
   buildArenaLeaderboard,
@@ -118,6 +159,19 @@ import {
   submitPlayerPerformance,
   swapPlayerTeam,
 } from '../services/arenaService';
+import {
+  ALLOWED_FONT_DISPLAY_NAMES,
+  ALLOWED_FONT_IDS,
+  PAGE_FONT_ORDERS,
+  getCardTypography,
+  getPageTypography,
+} from './cosmicTypography';
+import {
+  BLACK_HOLE_SWAP_DELAY_MS,
+  BLACK_HOLE_TRANSITION_MS,
+  getRouteStageClass,
+} from '../components/CosmicSpatialTransition';
+import {getHomeKpiPhotos, getHomePortalPhotos} from './cosmicAssetRegistry';
 
 test('catalog exposes 40+ global and Indian languages, 8 vocal genres, and 10+ archetype presets', () => {
   assert.ok(SUPPORTED_LANGUAGES.length >= 40, `Expected >=40 languages, got ${SUPPORTED_LANGUAGES.length}`);
@@ -745,6 +799,34 @@ test('i18n localization covers all 44 languages (including Russian) and offline 
   assert.equal(restoredEn.scene.language, 'English');
   assert.equal(restoredEn.scene.lines[0].text, DEFAULT_DRILL_SCENES.trailer.lines[0].text);
 
+  // Hinglish & Hindi localized presets and genres
+  const hinglishLang = SUPPORTED_LANGUAGES.find((l) => l.name.toLowerCase() === 'hinglish');
+  assert.ok(hinglishLang, 'Hinglish should exist in SUPPORTED_LANGUAGES');
+  assert.equal(hinglishLang?.code, 'hi-en');
+
+  const hindiPresets = getLocalizedArchetypePresets('Hindi');
+  const hinglishPresets = getLocalizedArchetypePresets('Hinglish');
+  assert.ok(hindiPresets.length >= 10);
+  assert.ok(hinglishPresets.length >= 10);
+  assert.match(hindiPresets[0].title, /[\u0900-\u097F]/);
+  assert.match(hindiPresets[0].mimicTarget, /[\u0900-\u097F]/);
+  assert.match(hindiPresets[0].sampleLine, /[\u0900-\u097F]/);
+  const hinglishCard = hinglishPresets.find((p) => p.id === 'hinglish_action');
+  assert.ok(hinglishCard, 'Hinglish action card should exist in presets');
+  assert.equal(hinglishCard?.title, 'Hinglish Urban Dubbing');
+  assert.ok(hinglishPresets[0].summary.includes('karein'));
+
+  const hindiGenres = getLocalizedVoiceGenres('Hindi');
+  const hinglishGenres = getLocalizedVoiceGenres('Hinglish');
+  assert.equal(hindiGenres.length, 8);
+  assert.equal(hinglishGenres.length, 8);
+  assert.match(hindiGenres[0].name, /[\u0900-\u097F]/);
+
+  const hinglishScene = localizeDefaultSceneIfKnown(DEFAULT_DRILL_SCENES.trailer, 'Hinglish');
+  assert.equal(hinglishScene.translatedOffline, true);
+  assert.equal(hinglishScene.scene.language, 'Hinglish');
+  assert.ok(hinglishScene.scene.lines[0].text.length > 0);
+
   const sanitized = sanitizeProgressEntry({
     id: 'bad-1',
     dateLabel: 'Nov 28',
@@ -1129,6 +1211,620 @@ test('Arena 1v1-8v8 lobbies, hybrid AI+vote scoring, duplicate-vote lock, and ti
   assert.equal(claimRes.state.rewardClaims.length, 1);
 });
 
+test('10-font typography registry enforces strict zero-repeat per page and page-to-page variety', () => {
+  const expectedNames = [
+    'Playfair Display',
+    'Montserrat',
+    'Poppins',
+    'Bebas Neue',
+    'Lobster',
+    'Pacifico',
+    'Raleway',
+    'Abril Fatface',
+    'Dancing Script',
+    'Oswald',
+  ];
+
+  assert.equal(ALLOWED_FONT_IDS.length, 10);
+  assert.deepEqual(
+    ALLOWED_FONT_IDS.map((id) => ALLOWED_FONT_DISPLAY_NAMES[id]),
+    expectedNames,
+  );
+
+  const pages = Object.keys(PAGE_FONT_ORDERS) as Array<keyof typeof PAGE_FONT_ORDERS>;
+  assert.ok(pages.length >= 10);
+
+  const firstThreeSignatures = new Set<string>();
+  for (const page of pages) {
+    const order = PAGE_FONT_ORDERS[page];
+    assert.equal(order.length, 10, `Page ${page} must include all 10 unique fonts`);
+    assert.equal(new Set(order).size, 10, `Page ${page} must not repeat any font across slots 0..9`);
+
+    const slotFonts = Array.from({length: 10}, (_, idx) => getCardTypography(page, idx).fontId);
+    assert.equal(new Set(slotFonts).size, 10, `getCardTypography(${page}, 0..9) must be unique`);
+
+    const profile = getPageTypography(page);
+    assert.ok(ALLOWED_FONT_IDS.includes(profile.pageHeroFont));
+    assert.ok(profile.pageHeroClass.includes('vf-ink-white'));
+
+    firstThreeSignatures.add(order.slice(0, 3).join(','));
+  }
+
+  assert.ok(
+    firstThreeSignatures.size >= 8,
+    `Expected strong page-to-page variety across pages, got ${firstThreeSignatures.size} unique openings`,
+  );
+});
+
+test('4000ms Black Hole transition constants and home non-repeating cosmic image registry remain intact', () => {
+  assert.equal(BLACK_HOLE_TRANSITION_MS, 4000);
+  assert.ok(BLACK_HOLE_SWAP_DELAY_MS >= 240 && BLACK_HOLE_SWAP_DELAY_MS < 400);
+  assert.equal(getRouteStageClass(false), '');
+  assert.equal(getRouteStageClass(true), 'vf-blackhole-stage');
+
+  const portals = getHomePortalPhotos();
+  const kpis = getHomeKpiPhotos();
+  const homeIds = [
+    portals.studio.id,
+    portals.drill.id,
+    portals.voice_editor.id,
+    portals.video_editor.id,
+    ...kpis.map((k) => k.id),
+  ];
+  assert.equal(new Set(homeIds).size, homeIds.length, 'Expected zero repeated image IDs across portals and KPI cards');
+});
+
+test('Strict email/password validation, zero-mock Sign In & Sign Up, and localized Terms/Privacy disclosures behave securely', async () => {
+  // 1. Malformed, whitespace-only, disposable, and gibberish emails must be strictly rejected
+  for (const badEmail of ['', '   ', 'user@', 'name@domain', 'a@b.c', 'bad email@gmail.com', 'user@mailinator.com', 'user@tempmail.com', 'aaaa@gmail.com', 'test@test.com']) {
+    const resEn = validateEmailStrict(badEmail, 'English');
+    assert.equal(resEn.isValid, false, `Expected '${badEmail}' to be rejected`);
+    const resHi = validateEmailStrict(badEmail, 'Hindi');
+    assert.equal(resHi.isValid, false);
+    assert.notEqual(resHi.error, resEn.error, 'Hindi error should be localized');
+    const resHing = validateEmailStrict(badEmail, 'Hinglish');
+    assert.equal(resHing.isValid, false);
+    assert.notEqual(resHing.error, resEn.error, 'Hinglish error should be localized');
+  }
+
+  assert.equal(validateEmailStrict('  Actor.Creator@gmail.com ', 'English').isValid, true);
+  assert.equal(validateEmailStrict('  Actor.Creator@gmail.com ', 'English').cleanEmail, 'actor.creator@gmail.com');
+
+  // 2. Weak passwords rejected cleanly
+  for (const weakPass of ['', '   ', 'Short1!', 'alllowercase1!', 'ALLUPPERCASE1!', 'NoDigitsOrSymbols']) {
+    assert.equal(validatePasswordStrength(weakPass, 'English').isValid, false, `Expected '${weakPass}' to fail password strength`);
+  }
+  assert.equal(validatePasswordStrength('StrongPass1!', 'English').isValid, true);
+
+  // 3. Supabase configuration reads strictly from env (no hardcoded fallback URL/key)
+  const expectedConfigured = Boolean(
+    process.env.VITE_SUPABASE_URL &&
+      process.env.VITE_SUPABASE_URL.startsWith('https://') &&
+      process.env.VITE_SUPABASE_ANON_KEY &&
+      !process.env.VITE_SUPABASE_ANON_KEY.toLowerCase().includes('service_role'),
+  );
+  assert.equal(isSupabaseConfigured(), expectedConfigured);
+  assert.equal(SUPABASE_ANON_KEY.toLowerCase().includes('service_role'), false);
+  assert.ok(supabase.auth);
+  assert.equal(getAuthEnvConfig().hasSupabase, expectedConfigured);
+  assert.equal(isAuthProviderConfigured('google'), expectedConfigured);
+
+  // Strict client-side rejection on malformed emails / weak passwords BEFORE network calls
+  const badEmailAttempt = await authenticateWithEmail('fake@mailinator.com', 'StrongPass1!', true, 'Creator', 'English');
+  assert.equal(badEmailAttempt.session, undefined);
+  assert.ok(badEmailAttempt.error && badEmailAttempt.error.length > 10);
+
+  const weakSignInAttempt = await authenticateWithEmail('creator.real@gmail.com', 'weak', false, undefined, 'Hinglish');
+  assert.equal(weakSignInAttempt.session, undefined);
+  assert.match(weakSignInAttempt.error || '', /8 characters/i);
+
+  const badResetAttempt = await requestPasswordReset('test@test.com', 'Hindi');
+  assert.equal(badResetAttempt.notice, undefined);
+  assert.ok(badResetAttempt.error);
+
+  // Google OAuth never creates a fake session (redirects when enabled, or returns calm localized error if disabled/offline)
+  const oauthAttempt = await authenticateWithOAuth('google', 'Hinglish');
+  assert.equal(oauthAttempt.session, undefined);
+  assert.ok(Boolean(oauthAttempt.notice || oauthAttempt.error));
+
+  const unsupportedAttempt = await authenticateWithOAuth('unsupported' as never, 'Hinglish');
+  assert.equal(unsupportedAttempt.session, undefined);
+  assert.ok(unsupportedAttempt.error);
+
+  // Unconfirmed email sessions from Supabase never grant active verified login
+  assert.equal(
+    mapSupabaseSession({
+      access_token: 'tok_unconfirmed',
+      user: {
+        id: 'u1',
+        email: 'actor@gmail.com',
+        app_metadata: {provider: 'email'},
+        user_metadata: {display_name: 'Actor'},
+        email_confirmed_at: null,
+        created_at: '2026-12-01T00:00:00Z',
+      },
+    } as never),
+    null,
+  );
+
+  // Verified Supabase session maps accurately across email & OAuth providers
+  const confirmedMapped = mapSupabaseSession({
+    access_token: 'tok_verified',
+    user: {
+      id: 'u2',
+      email: 'actor@gmail.com',
+      app_metadata: {provider: 'google'},
+      user_metadata: {full_name: 'Real Actor'},
+      email_confirmed_at: '2026-12-01T00:00:00Z',
+      created_at: '2026-12-01T00:00:00Z',
+    },
+  } as never);
+  assert.equal(confirmedMapped?.user.provider, 'google');
+  assert.equal(confirmedMapped?.user.emailVerified, true);
+  assert.equal(confirmedMapped?.user.displayName, 'Real Actor');
+
+  // Clean, human-friendly auth error mapping across English, Hindi, Hinglish, and Spanish (zero technical leakage)
+  assert.equal(
+    mapProviderAuthError('Invalid login credentials', 'English'),
+    'Incorrect email or password. Please try again.',
+  );
+  assert.equal(
+    mapProviderAuthError('User already registered', 'English'),
+    'An account with this email already exists. Try signing in instead.',
+  );
+  assert.equal(
+    mapProviderAuthError('Email not confirmed', 'English'),
+    'Please check your inbox to verify your email before signing in.',
+  );
+  assert.equal(
+    mapProviderAuthError('429 Too many requests rate limit', 'English'),
+    'Too many attempts. Please wait a moment and try again.',
+  );
+  const rawLeakInput = 'Supabase AuthApiError 500: JWT database OAuth connection refused';
+  const sanitized = mapProviderAuthError(rawLeakInput, 'English');
+  assert.equal(sanitized, "We couldn't sign you in right now. Please try again.");
+  assert.equal(/supabase|oauth|jwt|database|500/i.test(sanitized), false);
+
+  assert.match(mapProviderAuthError('Invalid login credentials', 'Hindi'), /[\u0900-\u097F]/);
+  assert.match(mapProviderAuthError('Email not confirmed', 'Hinglish'), /inbox check karein/i);
+  assert.match(mapProviderAuthError('User already registered', 'Spanish'), /Ya existe una cuenta/i);
+
+  // 4. Localized Privacy Policy & Terms documents across English, Hindi, and Hinglish
+  for (const lang of ['English', 'Hindi', 'Hinglish']) {
+    const docs = getLegalDocuments(lang);
+    const privacyText = docs.privacy.sections.map((s) => `${s.heading} ${s.body}`).join(' ');
+    assert.match(privacyText, /90/);
+    assert.match(privacyText, /grievance@voice-forge\.in/i);
+    assert.match(privacyText, /Consent Manager/i);
+    assert.match(privacyText, /Nominee|नॉमिनी/i);
+    assert.match(docs.terms.sections.map((s) => `${s.heading} ${s.body}`).join(' '), /18/);
+  }
+});
+
+test('Audibility validation rejects silence/short clips, classifies localized errors, summarizes FX diffs, and guides Hinglish/Hindi AI prompts', () => {
+  const sr = 24000;
+
+  // 1. Dead silence must be rejected cleanly
+  const silence = new Float32Array(sr);
+  const silentCheck = inspectAudioBufferAudibility(silence, sr);
+  assert.equal(silentCheck.isSilent, true);
+  assert.equal(silentCheck.isTooShort, false);
+  assert.equal(silentCheck.isUsable, false);
+  assert.equal(silentCheck.peakDb, -60);
+
+  // 2. Sub-0.35s click must be flagged as too short
+  const shortSignal = new Float32Array(Math.floor(sr * 0.2));
+  for (let i = 0; i < shortSignal.length; i++) {
+    shortSignal[i] = 0.4 * Math.sin((2 * Math.PI * 220 * i) / sr);
+  }
+  const shortCheck = inspectAudioBufferAudibility(shortSignal, sr);
+  assert.equal(shortCheck.isTooShort, true);
+  assert.equal(shortCheck.isSilent, false);
+  assert.equal(shortCheck.isUsable, false);
+
+  // 3. Voiced 1s clip passes audibility check with realistic dB values
+  const voiced = new Float32Array(sr);
+  for (let i = 0; i < voiced.length; i++) {
+    voiced[i] = 0.35 * Math.sin((2 * Math.PI * 165 * i) / sr);
+  }
+  const voicedCheck = inspectAudioBufferAudibility(voiced, sr);
+  assert.equal(voicedCheck.isUsable, true);
+  assert.equal(voicedCheck.isSilent, false);
+  assert.equal(voicedCheck.isTooShort, false);
+  assert.ok(voicedCheck.peakDb > -12 && voicedCheck.rmsDb > -20);
+
+  // 4. Localized studio errors & mic DOMException classification across English, Hindi, Hinglish
+  assert.equal(classifyMicExceptionToStudioError(new DOMException('Denied', 'NotAllowedError')), 'mic_denied');
+  assert.equal(classifyMicExceptionToStudioError(new DOMException('No device', 'NotFoundError')), 'mic_not_found');
+  assert.equal(classifyMicExceptionToStudioError(new DOMException('In use', 'NotReadableError')), 'mic_busy');
+
+  const errEn = formatLocalizedStudioError('silent_audio', 'English');
+  const errHi = formatLocalizedStudioError('silent_audio', 'Hindi');
+  const errHing = formatLocalizedStudioError('silent_audio', 'Hinglish');
+  assert.match(errEn, /silence/i);
+  assert.match(errHi, /[\u0900-\u097F]/);
+  assert.match(errHing, /aawaz|silence/i);
+  assert.notEqual(errEn, errHing);
+
+  const keyMissingHi = formatLocalizedStudioError('missing_ai_key', 'Hindi');
+  assert.match(keyMissingHi, /[\u0900-\u097F]/);
+
+  // 5. Active FX diff summary detects neutral baseline vs custom studio FX
+  const dryFx = buildFxChainSettings('natural_clean');
+  // Adjust neutral baseline explicitly so zero params are active
+  const pureFlatFx = {
+    ...dryFx,
+    pitchSemitones: 0,
+    paceRate: 1,
+    formantTilt: 0,
+    eqBassDb: 0,
+    eqClarityDb: 0,
+    reverbMix: 0,
+    compressorAmount: 0,
+    noiseGateThresholdDb: -60,
+    roboticModHz: 0,
+  };
+  assert.equal(summarizeActiveFxDiff(pureFlatFx).isModified, false);
+  assert.equal(summarizeActiveFxDiff(pureFlatFx).tags.length, 0);
+
+  const moddedFx = buildFxChainSettings('trailer_sub_bass');
+  const moddedDiff = summarizeActiveFxDiff(moddedFx);
+  assert.equal(moddedDiff.isModified, true);
+  assert.ok(moddedDiff.tags.some((t) => t.includes('Pitch')));
+  assert.ok(moddedDiff.tags.some((t) => t.includes('Bass')));
+
+  // 6. Clamped AI FX recommendation boundaries & language guidance
+  const clampedFx = clampRecommendedFx({
+    pitchSemitones: -40,
+    paceRate: 4.5,
+    formantTilt: 30,
+    eqBassDb: 99,
+    eqClarityDb: -25,
+    reverbMix: 150,
+    compressorAmount: -10,
+    noiseGateThresholdDb: -90,
+  });
+  assert.equal(clampedFx.pitchSemitones, -12);
+  assert.equal(clampedFx.paceRate, 2.0);
+  assert.equal(clampedFx.formantTilt, 10);
+  assert.equal(clampedFx.eqBassDb, 12);
+  assert.equal(clampedFx.eqClarityDb, -6);
+  assert.equal(clampedFx.reverbMix, 100);
+  assert.equal(clampedFx.compressorAmount, 0);
+  assert.equal(clampedFx.noiseGateThresholdDb, -60);
+
+  assert.match(buildLanguageVoiceGuidance('Hinglish'), /Roman script ONLY/i);
+  assert.match(buildLanguageVoiceGuidance('Hindi'), /Devanagari/i);
+  assert.match(buildLanguageVoiceGuidance('Japanese'), /Japanese/i);
+
+  resetSharedProxyCache();
+});
+
+test('Studio take telemetry binding, calm studio error sanitization, and take control translations work cleanly', () => {
+  const sr = 24000;
+  const voiced = new Float32Array(sr);
+  for (let i = 0; i < voiced.length; i++) {
+    voiced[i] = 0.35 * Math.sin((2 * Math.PI * 180 * i) / sr);
+  }
+  const telemetry = computeStudioTakeTelemetryFromChannel(voiced, sr, 150, 140, 220);
+  assert.ok(telemetry.pitchSamples.length > 0, 'Expected pitch samples for monitor graph');
+  assert.ok(telemetry.dbSamples.length > 0, 'Expected dB samples for monitor graph');
+  assert.equal(telemetry.previewWaveform.length, 512);
+  assert.ok(Math.abs(telemetry.avgPitchHz - 180) < 10);
+  assert.ok(telemetry.pitchStability >= 85);
+
+  const fallbackMsg = 'Could not finish vocal analysis right now. Please try again.';
+  assert.equal(
+    sanitizeUserFacingStudioError(
+      new Error('DOMException: EncodingError 500 {"error":"Supabase JWT database failure"}'),
+      fallbackMsg,
+      'English',
+    ),
+    fallbackMsg,
+  );
+  assert.equal(
+    sanitizeUserFacingStudioError(new Error('Failed to fetch'), fallbackMsg, 'Hinglish'),
+    'Connection mein temporary dikkat hai. Internet check karke dubara try karein.',
+  );
+  assert.equal(
+    sanitizeUserFacingStudioError(new Error('Status 503 at runTask (file.ts:44)'), fallbackMsg, 'English'),
+    fallbackMsg,
+  );
+
+  const en = getUiStrings('English');
+  const hi = getUiStrings('Hindi');
+  const hing = getUiStrings('Hinglish');
+  assert.equal(en.pauseRecording, 'Pause');
+  assert.equal(en.discardRecording, 'Discard');
+  assert.equal(en.useTakeBtn, 'Use Take');
+  assert.equal(en.sendToVoiceEditorBtn, 'Send to Voice Editor');
+  assert.match(hi.sendToVoiceEditorBtn, /[\u0900-\u097F]/);
+  assert.match(hing.sendToVoiceEditorBtn, /Voice Editor/i);
+});
+
+test('Multi-provider BYOK supports all 6 providers independently with separate localStorage keys/models and calm verification errors', () => {
+  // 1. All 6 providers including Groq have distinct metadata, hints, models, and portals
+  assert.deepEqual([...AI_PROVIDER_ORDER], ['gemini', 'claude', 'openai', 'openrouter', 'groq', 'custom']);
+  assert.equal(AI_PROVIDERS.groq.keyPortalUrl, 'https://console.groq.com/keys');
+  assert.equal(AI_PROVIDERS.groq.endpointDisplay, 'https://api.groq.com/openai/v1');
+  assert.ok(AI_PROVIDERS.groq.keyFormatHint.includes('gsk_'));
+  assert.equal(validateProviderApiKey('groq', 'gsk_1234567890abcdefghij').valid, true);
+
+  // Gemini "AIza..." keys are rejected for non-Gemini providers with clear guidance
+  const wrongPrefixForOpenAi = validateProviderApiKey('openai', 'AIzaSyDemo1234567890abcdWXYZ');
+  assert.equal(wrongPrefixForOpenAi.valid, false);
+  assert.match(wrongPrefixForOpenAi.reason || '', /Gemini/i);
+  assert.equal(validateProviderApiKey('groq', 'AIzaSyDemo1234567890abcdWXYZ').valid, false);
+
+  // 2. Independent per-provider persistence in localStorage
+  const storeMap = new Map<string, string>();
+  const prevWindow = (globalThis as {window?: unknown}).window;
+  (globalThis as {window?: unknown}).window = {
+    localStorage: {
+      getItem: (k: string) => storeMap.get(k) ?? null,
+      setItem: (k: string, v: string) => {
+        storeMap.set(k, String(v));
+      },
+      removeItem: (k: string) => {
+        storeMap.delete(k);
+      },
+    },
+  };
+
+  try {
+    saveAiProviderSlot('gemini', {
+      apiKey: 'AIzaSyDemoGeminiKey1234567890abcd',
+      modelId: 'gemini-2.5-flash',
+      verificationStatus: 'verified',
+      verificationMessage: 'Verified with gemini-2.5-flash',
+    });
+    saveAiProviderSlot('groq', {
+      apiKey: 'gsk_demoGroqKey1234567890abcdef',
+      modelId: 'llama-3.1-8b-instant',
+      verificationStatus: 'saved_locally',
+      verificationMessage: 'Saved locally',
+    });
+    saveAiProviderSlot('openai', {
+      apiKey: 'sk-proj-demoOpenAiKey1234567890abcd',
+      modelId: 'gpt-4o',
+      verificationStatus: 'verified',
+    });
+
+    // Switching active context to Claude (even before saving a Claude key) must stay on Claude, not snap back to Gemini
+    const switchedClaude = setActiveAiProvider('claude');
+    assert.equal(switchedClaude.activeProvider, 'claude');
+    updateAiProviderPreferences('claude', {modelId: 'claude-haiku-4-5'});
+
+    const reloaded = getStoredAiStudioConfig();
+    assert.equal(reloaded.activeProvider, 'claude');
+    assert.equal(reloaded.providers.gemini.apiKey, 'AIzaSyDemoGeminiKey1234567890abcd');
+    assert.equal(reloaded.providers.gemini.modelId, 'gemini-2.5-flash');
+    assert.equal(reloaded.providers.gemini.verificationStatus, 'verified');
+
+    assert.equal(reloaded.providers.groq.apiKey, 'gsk_demoGroqKey1234567890abcdef');
+    assert.equal(reloaded.providers.groq.modelId, 'llama-3.1-8b-instant');
+    assert.equal(reloaded.providers.groq.verificationStatus, 'saved_locally');
+
+    assert.equal(reloaded.providers.openai.apiKey, 'sk-proj-demoOpenAiKey1234567890abcd');
+    assert.equal(reloaded.providers.openai.modelId, 'gpt-4o');
+
+    assert.equal(reloaded.providers.claude.apiKey, '');
+    assert.equal(reloaded.providers.claude.modelId, 'claude-haiku-4-5');
+  } finally {
+    if (prevWindow === undefined) {
+      delete (globalThis as {window?: unknown}).window;
+    } else {
+      (globalThis as {window?: unknown}).window = prevWindow;
+    }
+  }
+
+  // 3. Calm non-technical verification error formatting (zero status codes / stack traces / CORS jargon)
+  const err401 = formatCalmVerificationError(
+    'groq',
+    new Error('HTTP 401 {"error":{"message":"invalid_api_key"}} at fetch.ts:92'),
+  );
+  assert.match(err401, /Groq key wasn't accepted/i);
+  assert.doesNotMatch(err401, /401|invalid_api_key|fetch\.ts/i);
+
+  const errNet = formatCalmVerificationError('claude', new Error('TypeError: Failed to fetch (CORS)'));
+  assert.match(errNet, /Couldn't reach Claude/i);
+  assert.doesNotMatch(errNet, /CORS|TypeError|Failed to fetch/i);
+
+  const en = getUiStrings('English');
+  assert.equal(en.testingKeyBtn, 'Verifying key...');
+});
+
+test('Shared active take persistence, Video Editor voice sync timing, mix mode, and cross-studio handoff labels work reliably', () => {
+  // 1. Shared active take persistence & fallback resolution
+  const storeMap = new Map<string, string>();
+  const prevWindow = (globalThis as {window?: unknown}).window;
+  (globalThis as {window?: unknown}).window = {
+    localStorage: {
+      getItem: (k: string) => storeMap.get(k) ?? null,
+      setItem: (k: string, v: string) => {
+        storeMap.set(k, String(v));
+      },
+      removeItem: (k: string) => {
+        storeMap.delete(k);
+      },
+    },
+  };
+
+  try {
+    assert.equal(loadActiveTakeId(), null);
+    saveActiveTakeId('take-2');
+    assert.equal(loadActiveTakeId(), 'take-2');
+
+    const recs = [{id: 'take-3'}, {id: 'take-2'}, {id: 'take-1'}];
+    assert.equal(resolveNextActiveTakeId(recs, 'take-2'), 'take-2');
+    assert.equal(resolveNextActiveTakeId(recs, 'deleted-take'), 'take-3');
+    assert.equal(resolveNextActiveTakeId([], 'take-2'), null);
+
+    clearAllUserProgress();
+    assert.equal(loadActiveTakeId(), null);
+  } finally {
+    if (prevWindow === undefined) {
+      delete (globalThis as {window?: unknown}).window;
+    } else {
+      (globalThis as {window?: unknown}).window = prevWindow;
+    }
+  }
+
+  // 2. Voiceover scheduling relative to video playhead and A/V sync offset
+  assert.deepEqual(computeVoiceoverScheduleTiming(0, 250, 4.0), {
+    shouldPlay: true,
+    startDelaySec: 0.25,
+    offsetIntoAudioSec: 0,
+  });
+  // Resuming at 1.5s playhead with +250ms offset -> seeks 1.25s into the voice buffer immediately
+  assert.deepEqual(computeVoiceoverScheduleTiming(1.5, 250, 4.0), {
+    shouldPlay: true,
+    startDelaySec: 0,
+    offsetIntoAudioSec: 1.25,
+  });
+  // Past end of voice buffer -> shouldPlay false
+  assert.equal(computeVoiceoverScheduleTiming(6.0, 0, 4.0).shouldPlay, false);
+
+  // 3. Video preview mix mode resolution (Layer vs Replace vs Export)
+  assert.deepEqual(
+    resolveVideoPreviewMixState({
+      voiceTrackMode: 'replace',
+      hasVoiceover: true,
+      hasSeparatedStems: false,
+      backgroundMusicMuted: false,
+      backgroundMusicVolume: 80,
+      isExporting: false,
+    }),
+    {muteVideoElement: true, nativeVideoVolume: 0, useWebAudioBacking: false},
+  );
+  assert.deepEqual(
+    resolveVideoPreviewMixState({
+      voiceTrackMode: 'layer',
+      hasVoiceover: true,
+      hasSeparatedStems: false,
+      backgroundMusicMuted: false,
+      backgroundMusicVolume: 60,
+      isExporting: false,
+    }),
+    {muteVideoElement: false, nativeVideoVolume: 0.6, useWebAudioBacking: false},
+  );
+  assert.deepEqual(
+    resolveVideoPreviewMixState({
+      voiceTrackMode: 'layer',
+      hasVoiceover: true,
+      hasSeparatedStems: true,
+      backgroundMusicMuted: false,
+      backgroundMusicVolume: 80,
+      isExporting: false,
+    }),
+    {muteVideoElement: true, nativeVideoVolume: 0, useWebAudioBacking: true},
+  );
+
+  // 4. Cross-studio localization labels (English, Hindi, Hinglish)
+  const en = getUiStrings('English');
+  const hi = getUiStrings('Hindi');
+  const hing = getUiStrings('Hinglish');
+  assert.equal(en.sendToVideoEditorBtn, 'Send to Video Editor');
+  assert.equal(en.replaceVideoAudioMode, 'Replace Video Audio');
+  assert.equal(en.applyFxToTakeBtn, 'Save Processed Take');
+  assert.equal(en.previewEditedMix, 'Preview / Test Voice');
+  assert.equal(en.activeVoiceLbl, 'Active Voice');
+  assert.match(hi.sendToVideoEditorBtn, /[\u0900-\u097F]/);
+  assert.match(hi.loadedTakeLbl, /[\u0900-\u097F]/);
+  assert.match(hi.activeVoiceLbl, /[\u0900-\u097F]/);
+  assert.match(hing.sendToVideoEditorBtn, /Video Editor/i);
+});
+
+test('Voice Effects & Mix single source of truth: neutral FX chain reset and live WebAudio node targets', () => {
+  const neutral = createNeutralFxChainSettings(42);
+  assert.equal(neutral.presetId, 'natural_clean');
+  assert.equal(neutral.pitchSemitones, 0);
+  assert.equal(neutral.paceRate, 1);
+  assert.equal(neutral.eqClarityDb, 0);
+  assert.equal(neutral.eqBassDb, 0);
+  assert.equal(neutral.noiseGateThresholdDb, -60);
+  assert.equal(neutral.compressorAmount, 0);
+  assert.equal(neutral.reverbMix, 0);
+  assert.equal(neutral.voiceVolume, 100);
+  assert.equal(neutral.backgroundVolume, 42);
+
+  const villainFx = buildFxChainSettings('trailer_sub_bass');
+  const liveTargets = computeLiveFxNodeTargets(villainFx, false, 60, true);
+  assert.equal(liveTargets.bassEqDb, villainFx.eqBassDb);
+  assert.equal(liveTargets.clarityEqDb, villainFx.eqClarityDb);
+  assert.ok(liveTargets.wetGain > 0);
+  assert.ok(liveTargets.compressorRatio > 1);
+  assert.equal(liveTargets.voiceGain, villainFx.voiceVolume / 100);
+  assert.equal(liveTargets.backingGain, 0.6);
+
+  // When A/B Dry bypass is enabled, FX nodes reset to unity dry while preserving backing mix level
+  const dryTargets = computeLiveFxNodeTargets(villainFx, true, 60, true);
+  assert.deepEqual(dryTargets, {
+    bassEqDb: 0,
+    clarityEqDb: 0,
+    compressorThresholdDb: 0,
+    compressorRatio: 1,
+    dryGain: 1,
+    wetGain: 0,
+    voiceGain: 1,
+    backingGain: 0.6,
+  });
+});
+
+test('Mic stream verification, open-gate bypass, live input meter, and unmuted raw playback safety', () => {
+  // 1. Empty / missing audio track returns mic_not_found
+  const emptyDiag = inspectAndNormalizeMicStream({getAudioTracks: () => []});
+  assert.equal(emptyDiag.hasActiveAudioTrack, false);
+  assert.equal(emptyDiag.issueCode, 'mic_not_found');
+
+  // 2. Disabled track is normalized back to enabled === true when readyState === 'live'
+  const disabledTrack = {enabled: false, muted: false, readyState: 'live', label: 'Studio USB Mic'};
+  const liveDiag = inspectAndNormalizeMicStream({getAudioTracks: () => [disabledTrack]});
+  assert.equal(liveDiag.hasActiveAudioTrack, true);
+  assert.equal(liveDiag.enabled, true);
+  assert.equal(disabledTrack.enabled, true);
+  assert.equal(liveDiag.deviceLabel, 'Studio USB Mic');
+
+  // 3. Ended track fails gracefully as unavailable
+  const endedDiag = inspectAndNormalizeMicStream({
+    getAudioTracks: () => [{enabled: true, muted: false, readyState: 'ended', label: 'Headset'}],
+  });
+  assert.equal(endedDiag.hasActiveAudioTrack, false);
+  assert.equal(endedDiag.issueCode, 'mic_unavailable');
+
+  // 4. Supported MIME selection & fallback
+  assert.equal(pickSupportedRecordingMimeType((m) => m === 'audio/mp4'), 'audio/mp4');
+  assert.equal(pickSupportedRecordingMimeType(() => false), undefined);
+
+  // 5. Open noise gate (-60 dB) must never attenuate soft vocal speech
+  const softSpeech = new Float32Array([0.002, -0.002, 0.001, -0.001]);
+  const openGated = applySmoothNoiseGate(softSpeech, -60, 44100);
+  assert.ok(Math.abs(openGated[0] - 0.002) < 1e-6);
+
+  // 6. Live input meter scaling & signal detection
+  assert.equal(computeMicInputMeterPercent(-60), 0);
+  assert.ok(computeMicInputMeterPercent(-18) > 70);
+  assert.equal(hasAudibleMicInputSignal(-58, 0.0005), false);
+  assert.equal(hasAudibleMicInputSignal(-30, 0.03), true);
+
+  // 7. Audio element preparation forces unmuted full volume playback
+  const mockAudio = {muted: true, volume: 0, preload: 'none'};
+  prepareAudioElementForPlayback(mockAudio);
+  assert.equal(mockAudio.muted, false);
+  assert.equal(mockAudio.volume, 1);
+  assert.equal(mockAudio.preload, 'auto');
+
+  // 8. Localized Mic Check & Raw Playback strings
+  const en = getUiStrings('English');
+  const hi = getUiStrings('Hindi');
+  const hing = getUiStrings('Hinglish');
+  assert.equal(en.micCheckHeading, 'Mic Level & Raw Playback');
+  assert.equal(en.testMicBtn, 'Test Mic');
+  assert.equal(en.rawPlaybackBtn, 'Raw Playback');
+  assert.match(hi.micCheckHeading, /[\u0900-\u097F]/);
+  assert.match(hi.micNoSpeechWarning, /[\u0900-\u097F]/);
+  assert.match(hing.micNoSpeechWarning, /mic/i);
+});
 
 
 

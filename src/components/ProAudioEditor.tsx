@@ -1,13 +1,19 @@
 import React, {useEffect, useMemo, useRef, useState} from 'react';
 import {
+  Check,
   Clock,
   Download,
+  Film,
   Layers,
   Loader2,
+  Mic,
   Redo2,
+  Repeat,
   RotateCcw,
   Sliders,
+  Sparkles,
   Square,
+  Upload,
   Undo2,
   Volume2,
   VolumeX,
@@ -20,6 +26,7 @@ import {
   FX_PRESETS,
   STEM_PRESETS,
   applyBrickwallLimiter,
+  applyFadeInOutChannel,
   applyFormantTiltChannel,
   applyRoboticRingModChannel,
   applySmoothNoiseGate,
@@ -28,13 +35,22 @@ import {
   audioBufferToChannels,
   buildFxChainSettings,
   buildStemSeparatorSettings,
+  computeDeEsserGainDb,
+  computeLiveFxNodeTargets,
+  computeRmsDb,
   computeTrimSamples,
+  createNeutralFxChainSettings,
   cutSegmentWithCrossfade,
+  detectSilenceTrimRatios,
   encodeMp3FromChannels,
   encodeWavFromChannels,
   extractWaveformPeaks,
+  formatLocalizedStudioError,
+  inspectAudioBufferAudibility,
+  normalizeChannelsToTargetDb,
   processPitchAndPaceChannels,
   separateVocalAndMusicStems,
+  summarizeActiveFxDiff,
   triggerBlobDownload,
   type FxChainSettings,
   type SeparatedStemsResult,
@@ -42,7 +58,18 @@ import {
   type StemSeparatorSettings,
   type VocalAcousticDiagnostics,
 } from '../utils/audioAnalysis';
-import {getUiStrings} from '../utils/i18n';
+import {
+  formatLocaleMs,
+  formatLocaleNumber,
+  formatLocalePercent,
+  formatLocaleSeconds,
+  getUiStrings,
+  msg,
+  resolveUiMessage,
+  tKey,
+  type UiMessage,
+} from '../utils/i18n';
+import {getCardTypography} from '../utils/cosmicTypography';
 
 export interface StudioTake {
   id: string;
@@ -61,6 +88,12 @@ export interface StudioTake {
 interface ProAudioEditorProps {
   uiLanguage?: string;
   take: StudioTake | null;
+  availableTakes?: StudioTake[];
+  onSelectTakeId?: (takeId: string) => void;
+  onSendToVideoEditor?: (takeId: string) => void;
+  onOpenDubbing?: () => void;
+  onRequestImportAudio?: () => void;
+  isHydratingTakes?: boolean;
   defaultPresetId: FxPresetId;
   videoElement: HTMLVideoElement | null;
   hasCustomVideo: boolean;
@@ -69,6 +102,14 @@ interface ProAudioEditorProps {
   onChangeOriginalVideoMix: (pct: number) => void;
   onUpdateTakeBuffer: (takeId: string, updatedBuffer: AudioBuffer) => void;
   onAwardXp?: (amount: number) => void;
+  recommendedFxUpdate?: {
+    seq: number;
+    fx: Partial<FxChainSettings>;
+    rationale?: string;
+  } | null;
+  onAiTailorFx?: () => void;
+  isAiTailoringFx?: boolean;
+  canRunAiTailor?: boolean;
 }
 
 const reverbImpulseCache = new Map<string, [Float32Array<ArrayBuffer>, Float32Array<ArrayBuffer>]>();
@@ -123,9 +164,30 @@ function channelsToAudioBuffer(
   return buf;
 }
 
+const RACK_THEMES: CosmicThemeName[] = [
+  'cyan-wave',
+  'solar-flare',
+  'violet-void',
+  'emerald-crown',
+  'plasma-fusion',
+  'sapphire-prism',
+  'indigo-warp',
+  'gold-core',
+  'aurora-calm',
+  'crimson-duel',
+  'cyan-wave',
+  'magma-shatter',
+];
+
 export const ProAudioEditor: React.FC<ProAudioEditorProps> = React.memo(({
   uiLanguage = 'English',
   take,
+  availableTakes,
+  onSelectTakeId,
+  onSendToVideoEditor,
+  onOpenDubbing,
+  onRequestImportAudio,
+  isHydratingTakes = false,
   defaultPresetId,
   videoElement,
   hasCustomVideo,
@@ -134,15 +196,37 @@ export const ProAudioEditor: React.FC<ProAudioEditorProps> = React.memo(({
   onChangeOriginalVideoMix,
   onUpdateTakeBuffer,
   onAwardXp,
+  recommendedFxUpdate,
+  onAiTailorFx,
+  isAiTailoringFx = false,
+  canRunAiTailor = false,
 }) => {
-  const t = getUiStrings(uiLanguage);
+  const t = useMemo(() => getUiStrings(uiLanguage), [uiLanguage]);
+  const {activeBarTypo, emptyTypo, editorTypo, trimTypo, stemBannerTypo, rackTypos} = useMemo(
+    () => ({
+      activeBarTypo: getCardTypography('voice_editor', 1),
+      emptyTypo: getCardTypography('voice_editor', 2),
+      editorTypo: getCardTypography('voice_editor', 3),
+      trimTypo: getCardTypography('voice_editor', 4),
+      stemBannerTypo: getCardTypography('voice_editor', 6),
+      rackTypos: Array.from({length: 16}, (_, i) => getCardTypography('voice_editor', i)),
+    }),
+    [],
+  );
   const [fx, setFx] = useState<FxChainSettings>(() => buildFxChainSettings(defaultPresetId));
+  const [aiFxRationale, setAiFxRationale] = useState('');
   const [trimStartRatio, setTrimStartRatio] = useState(0);
   const [trimEndRatio, setTrimEndRatio] = useState(1);
   const [splitStartRatio, setSplitStartRatio] = useState(0.4);
   const [splitEndRatio, setSplitEndRatio] = useState(0.55);
   const [syncOffsetMs, setSyncOffsetMs] = useState(0);
   const [isABComparing, setIsABComparing] = useState(false);
+
+  // Live Post-FX Web Audio Analyser Metering (real FFT bins + output RMS dB)
+  const [liveMeter, setLiveMeter] = useState<{db: number; bins: number[]}>({
+    db: -60,
+    bins: Array(20).fill(0),
+  });
 
   // Undo / Redo waveform edit history
   const [undoStack, setUndoStack] = useState<AudioBuffer[]>([]);
@@ -160,30 +244,118 @@ export const ProAudioEditor: React.FC<ProAudioEditorProps> = React.memo(({
   const [isSeparatingStems, setIsSeparatingStems] = useState(false);
 
   const [isPlayingPreview, setIsPlayingPreview] = useState(false);
+  const [isLoopingPreview, setIsLoopingPreview] = useState(false);
+  const [isApplyingFx, setIsApplyingFx] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
-  const [exportStatus, setExportStatus] = useState('');
+  const [exportStatus, setExportStatus] = useState<UiMessage>(null);
   const [exportFormat, setExportFormat] = useState<'wav' | 'mp3' | 'webm'>('wav');
 
   const previewCtxRef = useRef<AudioContext | null>(null);
   const previewSrcRef = useRef<AudioBufferSourceNode | null>(null);
   const backingPreviewSrcRef = useRef<AudioBufferSourceNode | null>(null);
+  const previewAnalyserRef = useRef<AnalyserNode | null>(null);
+  const liveAudioNodesRef = useRef<{
+    bassEq: BiquadFilterNode | null;
+    clarityEq: BiquadFilterNode | null;
+    deEsserEq: BiquadFilterNode | null;
+    compressor: DynamicsCompressorNode | null;
+    dryGain: GainNode | null;
+    wetGain: GainNode | null;
+    voiceGain: GainNode | null;
+    backingGain: GainNode | null;
+  }>({
+    bassEq: null,
+    clarityEq: null,
+    deEsserEq: null,
+    compressor: null,
+    dryGain: null,
+    wetGain: null,
+    voiceGain: null,
+    backingGain: null,
+  });
+  const playbackTimingRef = useRef<{
+    startedAtCtx: number;
+    baseOffsetSec: number;
+    durationSec: number;
+  }>({startedAtCtx: 0, baseOffsetSec: 0, durationSec: 0});
+  const isReplacingPreviewRef = useRef<boolean>(false);
+  const lastStartedDspSigRef = useRef<string>('');
+  const meterTimerRef = useRef<number | null>(null);
   const previewSyncTimerRef = useRef<number | null>(null);
+  const previewLaunchIdRef = useRef<number>(0);
+  const replaceTimerRef = useRef<number | null>(null);
+  const lastAiFxSeqRef = useRef<number>(0);
+  const [bufferRevision, setBufferRevision] = useState(0);
   const exportSim = useCosmicSimulation(isExporting, Boolean(exportStatus), false);
   const stemSim = useCosmicSimulation(isSeparatingStems, Boolean(separatedStems), false);
+
+  const fxDiffSummary = useMemo(() => summarizeActiveFxDiff(fx), [fx]);
+
+  const dspRenderSignature = useMemo(
+    () =>
+      JSON.stringify({
+        takeId: take?.id || '',
+        bufRev: bufferRevision,
+        presetId: fx.presetId,
+        pitch: fx.pitchSemitones,
+        pace: fx.paceRate,
+        formant: fx.formantTilt,
+        robot: fx.roboticModHz || 0,
+        gate: fx.noiseGateThresholdDb,
+        wetDry: fx.wetDryMix,
+        fadeIn: fx.fadeInSec || 0,
+        fadeOut: fx.fadeOutSec || 0,
+        trimS: trimStartRatio,
+        trimE: trimEndRatio,
+        ab: isABComparing,
+        stemOn: stemEnabled,
+        stemSrc: stemSourceChoice,
+        stemSet: stemSettings,
+        syncMs: syncOffsetMs,
+      }),
+    [
+      take?.id,
+      bufferRevision,
+      fx.presetId,
+      fx.pitchSemitones,
+      fx.paceRate,
+      fx.formantTilt,
+      fx.roboticModHz,
+      fx.noiseGateThresholdDb,
+      fx.wetDryMix,
+      fx.fadeInSec,
+      fx.fadeOutSec,
+      trimStartRatio,
+      trimEndRatio,
+      isABComparing,
+      stemEnabled,
+      stemSourceChoice,
+      stemSettings,
+      syncOffsetMs,
+    ],
+  );
 
   useEffect(() => {
     setFx((prev) => ({
       ...buildFxChainSettings(defaultPresetId),
       backgroundVolume: prev.backgroundVolume,
     }));
+    setAiFxRationale('');
   }, [defaultPresetId]);
+
+  useEffect(() => {
+    if (!recommendedFxUpdate || recommendedFxUpdate.seq === lastAiFxSeqRef.current) return;
+    lastAiFxSeqRef.current = recommendedFxUpdate.seq;
+    setFx((prev) => ({...prev, ...recommendedFxUpdate.fx}));
+    setAiFxRationale(recommendedFxUpdate.rationale || '');
+  }, [recommendedFxUpdate]);
 
   useEffect(() => {
     setTrimStartRatio(0);
     setTrimEndRatio(1);
     setUndoStack([]);
     setRedoStack([]);
-    setExportStatus('');
+    setExportStatus(null);
   }, [take?.id]);
 
   useEffect(() => {
@@ -193,7 +365,12 @@ export const ProAudioEditor: React.FC<ProAudioEditorProps> = React.memo(({
       setStemSourceChoice('take');
     }
     setSeparatedStems(null);
+    setStemEnabled(false);
   }, [backingAudioBuffer, take?.id]);
+
+  useEffect(() => {
+    setBufferRevision((r) => r + 1);
+  }, [take?.audioBuffer]);
 
   useEffect(() => {
     if (hasCustomVideo) {
@@ -204,6 +381,10 @@ export const ProAudioEditor: React.FC<ProAudioEditorProps> = React.memo(({
   }, [hasCustomVideo]);
 
   const clearPreviewNodes = () => {
+    if (meterTimerRef.current) {
+      window.clearInterval(meterTimerRef.current);
+      meterTimerRef.current = null;
+    }
     if (previewSyncTimerRef.current) {
       window.clearTimeout(previewSyncTimerRef.current);
       previewSyncTimerRef.current = null;
@@ -211,6 +392,7 @@ export const ProAudioEditor: React.FC<ProAudioEditorProps> = React.memo(({
     [previewSrcRef, backingPreviewSrcRef].forEach((ref) => {
       if (ref.current) {
         try {
+          ref.current.onended = null;
           ref.current.stop();
         } catch {
           // ignore
@@ -218,6 +400,25 @@ export const ProAudioEditor: React.FC<ProAudioEditorProps> = React.memo(({
         ref.current = null;
       }
     });
+    if (previewAnalyserRef.current) {
+      try {
+        previewAnalyserRef.current.disconnect();
+      } catch {
+        // ignore
+      }
+      previewAnalyserRef.current = null;
+    }
+    liveAudioNodesRef.current = {
+      bassEq: null,
+      clarityEq: null,
+      deEsserEq: null,
+      compressor: null,
+      dryGain: null,
+      wetGain: null,
+      voiceGain: null,
+      backingGain: null,
+    };
+    setLiveMeter({db: -60, bins: Array(20).fill(0)});
   };
 
   useEffect(() => {
@@ -234,6 +435,12 @@ export const ProAudioEditor: React.FC<ProAudioEditorProps> = React.memo(({
   }, [take]);
 
   const stopPreview = () => {
+    previewLaunchIdRef.current += 1;
+    if (replaceTimerRef.current !== null) {
+      window.clearTimeout(replaceTimerRef.current);
+      replaceTimerRef.current = null;
+    }
+    isReplacingPreviewRef.current = false;
     clearPreviewNodes();
     if (videoElement && !videoElement.paused) {
       videoElement.pause();
@@ -280,7 +487,14 @@ export const ProAudioEditor: React.FC<ProAudioEditorProps> = React.memo(({
     const blob = new Blob([wavBytes.buffer as ArrayBuffer], {type: 'audio/wav'});
     triggerBlobDownload(blob, `voiceforge-${kind}-stem-${Date.now()}.wav`);
     setExportStatus(
-      `${kind === 'instrumental' ? 'Music / Instrumental' : 'Isolated Vocals'} stem (.WAV) downloaded.`,
+      msg('voiceEditor.stemDownloaded', {
+        kind: tKey(
+          uiLanguage,
+          kind === 'instrumental'
+            ? 'voiceEditor.stemKindInstrumental'
+            : 'voiceEditor.stemKindVocals',
+        ),
+      }),
     );
     onAwardXp?.(15);
   };
@@ -332,21 +546,32 @@ export const ProAudioEditor: React.FC<ProAudioEditorProps> = React.memo(({
         : formantChannels;
 
     const wetPct = Math.max(0, Math.min(100, fx.wetDryMix ?? 100));
-    if (wetPct < 100) {
-      const paceMatchedDry =
-        Math.abs(fx.paceRate - 1) > 0.01
-          ? processPitchAndPaceChannels(rawTrimChannels, 0, fx.paceRate, sourceBuffer.sampleRate)
-          : rawTrimChannels;
-      const blended = applyWetDryMixChannels(paceMatchedDry, synthChannels, wetPct);
-      return channelsToAudioBuffer(ctx, blended, sourceBuffer.sampleRate);
-    }
+    const processedChannels =
+      wetPct < 100
+        ? (() => {
+            const paceMatchedDry =
+              Math.abs(fx.paceRate - 1) > 0.01
+                ? processPitchAndPaceChannels(rawTrimChannels, 0, fx.paceRate, sourceBuffer.sampleRate)
+                : rawTrimChannels;
+            return applyWetDryMixChannels(paceMatchedDry, synthChannels, wetPct);
+          })()
+        : synthChannels;
 
-    return channelsToAudioBuffer(ctx, synthChannels, sourceBuffer.sampleRate);
+    const fadeIn = Math.max(0, Number(fx.fadeInSec) || 0);
+    const fadeOut = Math.max(0, Number(fx.fadeOutSec) || 0);
+    const fadedChannels =
+      fadeIn > 0.01 || fadeOut > 0.01
+        ? processedChannels.map((ch) =>
+            applyFadeInOutChannel(ch, fadeIn, fadeOut, sourceBuffer.sampleRate),
+          )
+        : processedChannels;
+
+    return channelsToAudioBuffer(ctx, fadedChannels, sourceBuffer.sampleRate);
   };
 
   /**
-   * Connects Dialogue Voice FX chain ONLY (EQ -> Compressor -> Reverb -> Voice Gain).
-   * Note: PlaybackRate / Pitch already processed cleanly via OLA without coupling pitch & speed!
+   * Connects Dialogue Voice FX chain ONLY (EQ -> Compressor -> Reverb -> Voice Gain)
+   * and returns node handles for real-time live parameter updates while previewing.
    */
   const connectVoiceFxGraph = (
     ctx: BaseAudioContext,
@@ -359,42 +584,54 @@ export const ProAudioEditor: React.FC<ProAudioEditorProps> = React.memo(({
       rawGain.gain.value = 1;
       source.connect(rawGain);
       rawGain.connect(destination);
-      return;
+      return null;
     }
+
+    const targets = computeLiveFxNodeTargets(
+      fx,
+      false,
+      originalVideoMixPct,
+      hasCustomVideo,
+    );
 
     const bassEq = ctx.createBiquadFilter();
     bassEq.type = 'lowshelf';
     bassEq.frequency.value = 160;
-    bassEq.gain.value = fx.eqBassDb;
+    bassEq.gain.value = targets.bassEqDb;
 
     const clarityEq = ctx.createBiquadFilter();
     clarityEq.type = 'peaking';
     clarityEq.frequency.value = 3400;
     clarityEq.Q.value = 1.1;
-    clarityEq.gain.value = fx.eqClarityDb;
+    clarityEq.gain.value = targets.clarityEqDb;
+
+    const deEsserEq = ctx.createBiquadFilter();
+    deEsserEq.type = 'peaking';
+    deEsserEq.frequency.value = 6500;
+    deEsserEq.Q.value = 2.0;
+    deEsserEq.gain.value = computeDeEsserGainDb(fx, bypassFx);
 
     const compressor = ctx.createDynamicsCompressor();
-    const compFactor = fx.compressorAmount / 100;
-    compressor.threshold.value = -10 - compFactor * 28;
-    compressor.ratio.value = 1 + compFactor * 10;
+    compressor.threshold.value = targets.compressorThresholdDb;
+    compressor.ratio.value = targets.compressorRatio;
     compressor.attack.value = 0.004;
     compressor.release.value = 0.18;
 
     const dryGain = ctx.createGain();
     const wetGain = ctx.createGain();
-    const wetRatio = (fx.reverbMix / 100) * ((fx.wetDryMix ?? 100) / 100);
-    dryGain.gain.value = 1 - wetRatio * 0.45;
-    wetGain.gain.value = wetRatio * 0.65;
+    dryGain.gain.value = targets.dryGain;
+    wetGain.gain.value = targets.wetGain;
 
     const convolver = ctx.createConvolver();
     convolver.buffer = createReverbImpulse(ctx, 1.4, 2.5);
 
     const voiceGain = ctx.createGain();
-    voiceGain.gain.value = fx.voiceVolume / 100;
+    voiceGain.gain.value = targets.voiceGain;
 
     source.connect(bassEq);
     bassEq.connect(clarityEq);
-    clarityEq.connect(compressor);
+    clarityEq.connect(deEsserEq);
+    deEsserEq.connect(compressor);
 
     compressor.connect(dryGain);
     dryGain.connect(voiceGain);
@@ -404,12 +641,16 @@ export const ProAudioEditor: React.FC<ProAudioEditorProps> = React.memo(({
     wetGain.connect(voiceGain);
 
     voiceGain.connect(destination);
+    return {bassEq, clarityEq, deEsserEq, compressor, dryGain, wetGain, voiceGain};
   };
 
   const renderProcessedVoiceOffline = async (sourceBuffer: AudioBuffer): Promise<AudioBuffer> => {
-    const tempCtx = new AudioContext({sampleRate: sourceBuffer.sampleRate});
-    const prepared = buildTrimmedPitchPacedVoice(tempCtx, sourceBuffer);
-    await tempCtx.close();
+    const offlineFactory = new OfflineAudioContext(
+      sourceBuffer.numberOfChannels,
+      1,
+      sourceBuffer.sampleRate,
+    );
+    const prepared = buildTrimmedPitchPacedVoice(offlineFactory, sourceBuffer);
 
     // +1.6s reverb tail padding so cinematic reverb decays cleanly
     const reverbPadSamples = Math.floor(prepared.sampleRate * 1.6);
@@ -431,10 +672,12 @@ export const ProAudioEditor: React.FC<ProAudioEditorProps> = React.memo(({
       -1.5,
       rendered.sampleRate,
     );
-    const finalizeCtx = new AudioContext({sampleRate: rendered.sampleRate});
-    const finalBuf = channelsToAudioBuffer(finalizeCtx, limitedChannels, rendered.sampleRate);
-    await finalizeCtx.close();
-    return finalBuf;
+    const outFactory = new OfflineAudioContext(
+      rendered.numberOfChannels,
+      1,
+      rendered.sampleRate,
+    );
+    return channelsToAudioBuffer(outFactory, limitedChannels, rendered.sampleRate);
   };
 
   const buildMixedStemBuffer = (ctx: BaseAudioContext): AudioBuffer | null => {
@@ -444,12 +687,16 @@ export const ProAudioEditor: React.FC<ProAudioEditorProps> = React.memo(({
     return channelsToAudioBuffer(ctx, limited, separatedStems.sampleRate);
   };
 
-  const handleTogglePreview = async () => {
+  const startPreviewAt = async (offsetSec = 0) => {
     if (!take && !backingAudioBuffer) return;
-    if (isPlayingPreview) {
-      stopPreview();
-      return;
+
+    const launchId = ++previewLaunchIdRef.current;
+    if (replaceTimerRef.current !== null) {
+      window.clearTimeout(replaceTimerRef.current);
+      replaceTimerRef.current = null;
     }
+    isReplacingPreviewRef.current = true;
+    clearPreviewNodes();
 
     const ctx =
       previewCtxRef.current && previewCtxRef.current.state !== 'closed'
@@ -459,44 +706,88 @@ export const ProAudioEditor: React.FC<ProAudioEditorProps> = React.memo(({
     if (ctx.state === 'suspended') {
       await ctx.resume();
     }
+    if (previewLaunchIdRef.current !== launchId || (ctx.state as string) === 'closed') {
+      isReplacingPreviewRef.current = false;
+      return;
+    }
 
-    // Master limiter / compressor node in live preview so levels stay clean
     const masterGain = ctx.createGain();
     masterGain.gain.value = 0.92;
-    masterGain.connect(ctx.destination);
+    const analyser = ctx.createAnalyser();
+    analyser.fftSize = 256;
+    analyser.smoothingTimeConstant = 0.72;
+    masterGain.connect(analyser);
+    analyser.connect(ctx.destination);
+    previewAnalyserRef.current = analyser;
 
-    // Track A: Stem-separated backing track (if stem separator enabled)
+    const freqData = new Uint8Array(analyser.frequencyBinCount);
+    const timeData = new Float32Array(analyser.fftSize);
+    if (meterTimerRef.current) window.clearInterval(meterTimerRef.current);
+    meterTimerRef.current = window.setInterval(() => {
+      if (document.documentElement.dataset.vfTransitioning === 'true') return;
+      analyser.getByteFrequencyData(freqData);
+      analyser.getFloatTimeDomainData(timeData);
+      const db = computeRmsDb(timeData);
+      const barCount = 20;
+      const step = Math.max(1, Math.floor(freqData.length / barCount));
+      const nextBins: number[] = [];
+      for (let i = 0; i < barCount; i++) {
+        nextBins.push(Math.round((freqData[Math.min(freqData.length - 1, i * step)] / 255) * 100));
+      }
+      setLiveMeter({db, bins: nextBins});
+    }, 66);
+
     const stemBuffer = buildMixedStemBuffer(ctx);
     const playBackingViaStems = Boolean(stemBuffer && stemSourceChoice === 'backing');
+    const targets = computeLiveFxNodeTargets(fx, isABComparing, originalVideoMixPct, hasCustomVideo);
 
+    let nextBackingGain: GainNode | null = null;
     if (stemBuffer && (stemSourceChoice === 'backing' || !take)) {
       const bSrc = ctx.createBufferSource();
       bSrc.buffer = stemBuffer;
       const bGain = ctx.createGain();
-      bGain.gain.value = hasCustomVideo ? Math.max(0.15, originalVideoMixPct / 100) : 1.0;
+      bGain.gain.value = targets.backingGain;
       bSrc.connect(bGain);
       bGain.connect(masterGain);
       backingPreviewSrcRef.current = bSrc;
-      const bgStartDelay = syncOffsetMs < 0 ? Math.abs(syncOffsetMs) / 1000 : 0;
-      bSrc.start(ctx.currentTime + bgStartDelay);
+      nextBackingGain = bGain;
+      const bgStartDelay = syncOffsetMs < 0 && offsetSec === 0 ? Math.abs(syncOffsetMs) / 1000 : 0;
+      const bgOffset = Math.max(0, Math.min(Math.max(0, stemBuffer.duration - 0.05), offsetSec));
+      bSrc.start(ctx.currentTime + bgStartDelay, bgOffset);
     }
 
-    // Track B: Dubbed Vocal FX chain (or raw Dry bypass when A/B compare is toggled on)
+    let nextVoiceNodes: {
+      bassEq: BiquadFilterNode;
+      clarityEq: BiquadFilterNode;
+      deEsserEq: BiquadFilterNode;
+      compressor: DynamicsCompressorNode;
+      dryGain: GainNode;
+      wetGain: GainNode;
+      voiceGain: GainNode;
+    } | null = null;
+
     if (take) {
-      const voiceInput =
-        stemEnabled && stemSourceChoice === 'take' && stemBuffer
-          ? stemBuffer
-          : buildTrimmedPitchPacedVoice(ctx, take.audioBuffer, isABComparing);
+      const baseVoiceBuffer =
+        stemEnabled && stemSourceChoice === 'take' && stemBuffer ? stemBuffer : take.audioBuffer;
+      const voiceInput = buildTrimmedPitchPacedVoice(ctx, baseVoiceBuffer, isABComparing);
+
+      const safeOffset =
+        voiceInput.duration > 0.08
+          ? Math.max(0, Math.min(voiceInput.duration - 0.04, offsetSec % voiceInput.duration))
+          : 0;
 
       const vSrc = ctx.createBufferSource();
       vSrc.buffer = voiceInput;
-      if (stemEnabled && stemSourceChoice === 'take') {
-        vSrc.connect(masterGain);
-      } else {
-        connectVoiceFxGraph(ctx, vSrc, masterGain, isABComparing);
-      }
+      vSrc.loop = isLoopingPreview && !hasCustomVideo;
+      nextVoiceNodes = connectVoiceFxGraph(ctx, vSrc, masterGain, isABComparing);
 
       vSrc.onended = () => {
+        if (isReplacingPreviewRef.current || previewSrcRef.current !== vSrc) return;
+        if (meterTimerRef.current) {
+          window.clearInterval(meterTimerRef.current);
+          meterTimerRef.current = null;
+        }
+        setLiveMeter({db: -60, bins: Array(20).fill(0)});
         setIsPlayingPreview(false);
         if (backingPreviewSrcRef.current) {
           try {
@@ -511,18 +802,33 @@ export const ProAudioEditor: React.FC<ProAudioEditorProps> = React.memo(({
       };
       previewSrcRef.current = vSrc;
 
-      const voiceDelaySec = syncOffsetMs > 0 ? syncOffsetMs / 1000 : 0;
-      const voiceTrimStartSec = syncOffsetMs < 0 && !hasCustomVideo ? 0 : 0;
-      vSrc.start(ctx.currentTime + voiceDelaySec, voiceTrimStartSec);
+      const voiceDelaySec = syncOffsetMs > 0 && safeOffset === 0 ? syncOffsetMs / 1000 : 0;
+      playbackTimingRef.current = {
+        startedAtCtx: ctx.currentTime + voiceDelaySec,
+        baseOffsetSec: safeOffset,
+        durationSec: voiceInput.duration,
+      };
+      vSrc.start(ctx.currentTime + voiceDelaySec, safeOffset);
     }
 
+    liveAudioNodesRef.current = {
+      bassEq: nextVoiceNodes?.bassEq || null,
+      clarityEq: nextVoiceNodes?.clarityEq || null,
+      deEsserEq: nextVoiceNodes?.deEsserEq || null,
+      compressor: nextVoiceNodes?.compressor || null,
+      dryGain: nextVoiceNodes?.dryGain || null,
+      wetGain: nextVoiceNodes?.wetGain || null,
+      voiceGain: nextVoiceNodes?.voiceGain || null,
+      backingGain: nextBackingGain,
+    };
+    lastStartedDspSigRef.current = dspRenderSignature;
+
     if (videoElement && hasCustomVideo) {
-      videoElement.currentTime = 0;
-      // Mute native video element audio during preview if stem separator is replacing backing audio cleanly
+      videoElement.currentTime = offsetSec;
       videoElement.volume = playBackingViaStems
         ? 0
         : Math.max(0, Math.min(1, originalVideoMixPct / 100));
-      const vidDelayMs = syncOffsetMs < 0 ? Math.abs(syncOffsetMs) : 0;
+      const vidDelayMs = syncOffsetMs < 0 && offsetSec === 0 ? Math.abs(syncOffsetMs) : 0;
       if (vidDelayMs > 0) {
         previewSyncTimerRef.current = window.setTimeout(() => {
           void videoElement.play().catch(() => {});
@@ -532,7 +838,121 @@ export const ProAudioEditor: React.FC<ProAudioEditorProps> = React.memo(({
       }
     }
 
+    replaceTimerRef.current = window.setTimeout(() => {
+      replaceTimerRef.current = null;
+      isReplacingPreviewRef.current = false;
+    }, 20);
     setIsPlayingPreview(true);
+  };
+
+  // Real-time WebAudio node parameter sync (EQ, Compressor, Reverb, Voice Gain, Original Video Mix)
+  useEffect(() => {
+    const ctx = previewCtxRef.current;
+    const nodes = liveAudioNodesRef.current;
+    if (!isPlayingPreview || !ctx) return;
+
+    const targets = computeLiveFxNodeTargets(fx, isABComparing, originalVideoMixPct, hasCustomVideo);
+    const tNow = ctx.currentTime;
+    const smooth = (param: AudioParam | undefined | null, val: number) => {
+      if (!param) return;
+      try {
+        param.setTargetAtTime(val, tNow, 0.02);
+      } catch {
+        // ignore
+      }
+    };
+    smooth(nodes.bassEq?.gain, targets.bassEqDb);
+    smooth(nodes.clarityEq?.gain, targets.clarityEqDb);
+    smooth(nodes.deEsserEq?.gain, computeDeEsserGainDb(fx, isABComparing));
+    smooth(nodes.compressor?.threshold, targets.compressorThresholdDb);
+    smooth(nodes.compressor?.ratio, targets.compressorRatio);
+    smooth(nodes.dryGain?.gain, targets.dryGain);
+    smooth(nodes.wetGain?.gain, targets.wetGain);
+    smooth(nodes.voiceGain?.gain, targets.voiceGain);
+    smooth(nodes.backingGain?.gain, targets.backingGain);
+
+    if (videoElement && hasCustomVideo) {
+      const playBackingViaStems = Boolean(stemEnabled && separatedStems && stemSourceChoice === 'backing');
+      videoElement.volume = playBackingViaStems
+        ? 0
+        : Math.max(0, Math.min(1, originalVideoMixPct / 100));
+    }
+  }, [
+    isPlayingPreview,
+    fx,
+    isABComparing,
+    originalVideoMixPct,
+    hasCustomVideo,
+    videoElement,
+    stemEnabled,
+    separatedStems,
+    stemSourceChoice,
+  ]);
+
+  // Seamless debounced buffer refresh when presets or OLA DSP params (pitch, pace, formant, gate, trim) change mid-preview
+  useEffect(() => {
+    if (!isPlayingPreview) return;
+    if (dspRenderSignature === lastStartedDspSigRef.current) return;
+    if (!take && !backingAudioBuffer) return;
+
+    const timer = window.setTimeout(() => {
+      const ctx = previewCtxRef.current;
+      const timing = playbackTimingRef.current;
+      const elapsed =
+        ctx && timing.startedAtCtx > 0
+          ? Math.max(0, ctx.currentTime - timing.startedAtCtx)
+          : 0;
+      const rawResume = timing.baseOffsetSec + elapsed;
+      const resumeOffset =
+        timing.durationSec > 0.15 ? rawResume % timing.durationSec : 0;
+      void startPreviewAt(resumeOffset);
+    }, 110);
+
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dspRenderSignature, isPlayingPreview]);
+
+  const handleTogglePreview = async () => {
+    if (!take && !backingAudioBuffer) return;
+    if (isPlayingPreview) {
+      stopPreview();
+      return;
+    }
+    await startPreviewAt(0);
+  };
+
+  const handleNormalizeTake = () => {
+    if (!take) return;
+    const src = take.audioBuffer;
+    const normChannels = normalizeChannelsToTargetDb(bufferToChannels(src), -1.0);
+    const factory = new OfflineAudioContext(src.numberOfChannels, 1, src.sampleRate);
+    const nextBuf = channelsToAudioBuffer(factory, normChannels, src.sampleRate);
+    setUndoStack((prev) => [...prev.slice(-9), src]);
+    setRedoStack([]);
+    if (stemSourceChoice === 'take') {
+      setSeparatedStems(null);
+      setStemEnabled(false);
+    }
+    onUpdateTakeBuffer(take.id, nextBuf);
+    setExportStatus(msg('voiceEditor.normalizedPeak'));
+    exportSim.triggerPulse();
+  };
+
+  const handleAutoTrimSilence = () => {
+    if (!take) return;
+    const {startRatio, endRatio} = detectSilenceTrimRatios(
+      take.audioBuffer.getChannelData(0),
+      take.audioBuffer.sampleRate,
+      -42,
+    );
+    setTrimStartRatio(startRatio);
+    setTrimEndRatio(endRatio);
+    setExportStatus(
+      msg('voiceEditor.detectedSpeechBounds', {
+        start: formatLocaleSeconds(uiLanguage, startRatio * take.audioBuffer.duration, 2),
+        end: formatLocaleSeconds(uiLanguage, endRatio * take.audioBuffer.duration, 2),
+      }),
+    );
   };
 
   const handleApplyTrimAndCut = (mode: 'trim' | 'cut-middle') => {
@@ -540,11 +960,15 @@ export const ProAudioEditor: React.FC<ProAudioEditorProps> = React.memo(({
     const src = take.audioBuffer;
     const sr = src.sampleRate;
     const chCount = src.numberOfChannels;
-    const ctx = new AudioContext({sampleRate: sr});
+    const ctx = new OfflineAudioContext(chCount, 1, sr);
 
     // Push current buffer onto Undo stack before destructive edit
     setUndoStack((prev) => [...prev.slice(-9), src]);
     setRedoStack([]);
+    if (stemSourceChoice === 'take') {
+      setSeparatedStems(null);
+      setStemEnabled(false);
+    }
 
     if (mode === 'trim') {
       const {startSample, endSample} = computeTrimSamples(
@@ -561,7 +985,7 @@ export const ProAudioEditor: React.FC<ProAudioEditorProps> = React.memo(({
       onUpdateTakeBuffer(take.id, nextBuf);
       setTrimStartRatio(0);
       setTrimEndRatio(1);
-      setExportStatus('Trim applied cleanly to take (Undo available).');
+      setExportStatus(msg('voiceEditor.trimApplied'));
     } else {
       const {startSample: cutStart, endSample: cutEnd} = computeTrimSamples(
         src.length,
@@ -577,10 +1001,9 @@ export const ProAudioEditor: React.FC<ProAudioEditorProps> = React.memo(({
       }
       const nextBuf = channelsToAudioBuffer(ctx, processedChannels, sr);
       onUpdateTakeBuffer(take.id, nextBuf);
-      setExportStatus('Red section removed with 15ms equal-power crossfade (Undo available).');
+      setExportStatus(msg('voiceEditor.cutApplied'));
     }
     exportSim.triggerPulse();
-    void ctx.close();
   };
 
   const handleUndo = () => {
@@ -589,7 +1012,7 @@ export const ProAudioEditor: React.FC<ProAudioEditorProps> = React.memo(({
     setUndoStack((prev) => prev.slice(0, -1));
     setRedoStack((prev) => [...prev.slice(-9), take.audioBuffer]);
     onUpdateTakeBuffer(take.id, prevBuf);
-    setExportStatus('Undid last waveform edit.');
+    setExportStatus(msg('voiceEditor.undidEdit'));
   };
 
   const handleRedo = () => {
@@ -598,20 +1021,35 @@ export const ProAudioEditor: React.FC<ProAudioEditorProps> = React.memo(({
     setRedoStack((prev) => prev.slice(0, -1));
     setUndoStack((prev) => [...prev.slice(-9), take.audioBuffer]);
     onUpdateTakeBuffer(take.id, nextBuf);
-    setExportStatus('Redid waveform edit.');
+    setExportStatus(msg('voiceEditor.redidEdit'));
   };
 
-  const executeRenderAndExport = async () => {
+  const handleApplyFxToTake = async () => {
     if (!take) return;
-    setIsExporting(true);
-    setExportStatus('Rendering studio master (OLA pitch/pace + -1.5dB limiter)...');
+    const audibility = inspectAudioBufferAudibility(
+      take.audioBuffer.getChannelData(0),
+      take.audioBuffer.sampleRate,
+    );
+    if (!audibility.isUsable) {
+      setExportStatus(
+        formatLocalizedStudioError(audibility.isTooShort ? 'short_audio' : 'silent_audio', uiLanguage),
+      );
+      return;
+    }
+
+    if (isPlayingPreview) {
+      stopPreview();
+    }
+
+    setIsApplyingFx(true);
+    setExportStatus(msg('voiceEditor.savingFx'));
     try {
-      const renderedVoice =
+      const sourceForFx =
         stemEnabled && stemSourceChoice === 'take' && separatedStems
           ? (() => {
               const tmp = new OfflineAudioContext(
                 separatedStems.vocalsChannels.length,
-                separatedStems.vocalsChannels[0]?.length || 1,
+                1,
                 separatedStems.sampleRate,
               );
               const chs = applyBrickwallLimiter(
@@ -621,7 +1059,63 @@ export const ProAudioEditor: React.FC<ProAudioEditorProps> = React.memo(({
               );
               return channelsToAudioBuffer(tmp, chs, separatedStems.sampleRate);
             })()
-          : await renderProcessedVoiceOffline(take.audioBuffer);
+          : take.audioBuffer;
+      const renderedVoice = await renderProcessedVoiceOffline(sourceForFx);
+
+      setUndoStack((prev) => [...prev.slice(-9), take.audioBuffer]);
+      setRedoStack([]);
+      if (stemSourceChoice === 'take') {
+        setSeparatedStems(null);
+        setStemEnabled(false);
+      }
+      onUpdateTakeBuffer(take.id, renderedVoice);
+      // Reset live rack to unity dry after baking FX into the saved take so preview/export won't double-apply FX
+      setTrimStartRatio(0);
+      setTrimEndRatio(1);
+      setFx(createNeutralFxChainSettings(fx.backgroundVolume));
+      setExportStatus(msg('voiceEditor.fxSaved'));
+      exportSim.triggerPulse();
+      onAwardXp?.(15);
+    } catch {
+      setExportStatus(msg('voiceEditor.fxSaveFailed'));
+    } finally {
+      setIsApplyingFx(false);
+    }
+  };
+
+  const executeRenderAndExport = async () => {
+    if (!take) return;
+    const audibility = inspectAudioBufferAudibility(
+      take.audioBuffer.getChannelData(0),
+      take.audioBuffer.sampleRate,
+    );
+    if (!audibility.isUsable) {
+      setExportStatus(
+        formatLocalizedStudioError(audibility.isTooShort ? 'short_audio' : 'silent_audio', uiLanguage),
+      );
+      return;
+    }
+
+    setIsExporting(true);
+    setExportStatus(msg('voiceEditor.renderingMaster'));
+    try {
+      const exportSource =
+        stemEnabled && stemSourceChoice === 'take' && separatedStems
+          ? (() => {
+              const tmp = new OfflineAudioContext(
+                separatedStems.vocalsChannels.length,
+                1,
+                separatedStems.sampleRate,
+              );
+              const chs = applyBrickwallLimiter(
+                applyStemMixChannels(separatedStems, stemSettings),
+                -1.5,
+                separatedStems.sampleRate,
+              );
+              return channelsToAudioBuffer(tmp, chs, separatedStems.sampleRate);
+            })()
+          : take.audioBuffer;
+      const renderedVoice = await renderProcessedVoiceOffline(exportSource);
 
       if (exportFormat === 'webm' && hasCustomVideo && videoElement) {
         const canvas = document.createElement('canvas');
@@ -729,7 +1223,9 @@ export const ProAudioEditor: React.FC<ProAudioEditorProps> = React.memo(({
         });
 
         setExportStatus(
-          `Full-length dubbed video (.webm · ${(fullRenderMs / 1000).toFixed(1)}s) rendered and downloaded.`,
+          msg('voiceEditor.renderedWebm', {
+            duration: formatLocaleSeconds(uiLanguage, fullRenderMs / 1000, 1),
+          }),
         );
         onAwardXp?.(20);
       } else {
@@ -739,35 +1235,64 @@ export const ProAudioEditor: React.FC<ProAudioEditorProps> = React.memo(({
           const mp3Bytes = encodeMp3FromChannels(channels, renderedVoice.sampleRate, 128);
           const mp3Blob = new Blob([mp3Bytes.buffer as ArrayBuffer], {type: 'audio/mpeg'});
           triggerBlobDownload(mp3Blob, `voiceforge-master-${Date.now()}.mp3`);
-          setExportStatus('Studio master (.mp3) rendered and downloaded.');
+          setExportStatus(msg('voiceEditor.renderedMp3'));
         } else {
           const wavBytes = encodeWavFromChannels(channels, renderedVoice.sampleRate);
           const wavBlob = new Blob([wavBytes.buffer as ArrayBuffer], {type: 'audio/wav'});
           triggerBlobDownload(wavBlob, `voiceforge-master-${Date.now()}.wav`);
-          setExportStatus('Studio master (.wav) rendered and downloaded.');
+          setExportStatus(msg('voiceEditor.renderedWav'));
         }
         onAwardXp?.(20);
       }
     } catch (err) {
       setExportStatus(
-        err instanceof Error ? `Export failed: ${err.message}` : 'Export failed',
+        err instanceof Error
+          ? msg('voiceEditor.exportFailedDetail', {detail: err.message})
+          : msg('voiceEditor.exportFailed'),
       );
     } finally {
       setIsExporting(false);
     }
   };
 
-  if (!take && !backingAudioBuffer) {
-    return (
-      <section
-        data-cosmic-theme="cyan-wave"
-        className="vf-cosmic-surface rounded-xl border border-white/[0.09] p-6 text-center text-sm text-slate-400"
-      >
-        <CosmicSceneBackdrop variant="voice_trimmer_laser" />
-        <p>{t.proEditorEmptyHint}</p>
-      </section>
-    );
-  }
+  const handleResetAllFx = () => {
+    setTrimStartRatio(0);
+    setTrimEndRatio(1);
+    setSyncOffsetMs(0);
+    setStemEnabled(false);
+    setIsABComparing(false);
+    setAiFxRationale('');
+    setFx(createNeutralFxChainSettings(fx.backgroundVolume));
+    setExportStatus(msg('voiceEditor.fxReset'));
+  };
+
+  const FX_PRESET_I18N_KEY: Record<string, string> = {
+    natural_clean: 'voiceEditor.fxPresets.natural',
+    anime_crisp: 'voiceEditor.fxPresets.anime_hero',
+    trailer_sub_bass: 'voiceEditor.fxPresets.deep_villain',
+    radio_broadcast: 'voiceEditor.fxPresets.radio_comms',
+    robot_synth: 'voiceEditor.fxPresets.robotic_synth',
+    soft_whisper: 'voiceEditor.fxPresets.whisper_asmr',
+    deep_villain: 'voiceEditor.fxPresets.deep_villain',
+    cinematic_hall: 'voiceEditor.fxPresets.cinematic_hall',
+    warm_narrator: 'voiceEditor.fxPresets.warm_narrator',
+  };
+  const STEM_PRESET_I18N_KEY: Record<string, string> = {
+    balanced: 'voiceEditor.stemPresets.balanced_mix.label',
+    balanced_mix: 'voiceEditor.stemPresets.balanced_mix.label',
+    remove_vocals: 'voiceEditor.stemPresets.remove_vocals.label',
+    isolate_vocals: 'voiceEditor.stemPresets.isolate_vocals.label',
+  };
+  const activePresetLabel = tKey(
+    uiLanguage,
+    FX_PRESET_I18N_KEY[fx.presetId] || `voiceEditor.fxPresets.${fx.presetId}`,
+    undefined,
+    FX_PRESETS[fx.presetId]?.label || tKey(uiLanguage, 'voiceEditor.naturalPreset'),
+  );
+  const selectableTakes = useMemo(() => {
+    if (availableTakes && availableTakes.length > 0) return availableTakes;
+    return take ? [take] : [];
+  }, [availableTakes, take]);
 
   return (
     <section
@@ -775,101 +1300,260 @@ export const ProAudioEditor: React.FC<ProAudioEditorProps> = React.memo(({
       aria-labelledby="pro-editor-heading"
       className="vf-cosmic-surface rounded-xl border border-white/[0.09] p-5 sm:p-6 space-y-6"
     >
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-white/[0.07] pb-4">
-        <div>
-          <h2 id="pro-editor-heading" className="font-display text-xl font-semibold text-slate-100">
-            {t.proEditorHeading}
-          </h2>
-          <p className="text-sm text-slate-400">
-            {take ? (
-              <>
-                Active Take: <strong className="text-slate-200">{take.title}</strong> ·{' '}
-                <span className="font-mono tabular-nums">{take.audioBuffer.duration.toFixed(2)}s</span>
-              </>
-            ) : (
-              'Backing audio track loaded — use Vocal Remover below or record a take'
-            )}{' '}
-            · Formats: <span className="font-mono text-slate-300">.WAV / .MP3{hasCustomVideo ? ' / .WebM' : ''}</span>
-          </p>
-        </div>
+      <CosmicSceneBackdrop variant="voice_studio_rack" />
+      {/* Unified Active Voice / Take Bar at the Top of the Panel */}
+      <div className="space-y-4 border-b border-white/[0.07] pb-4">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="vf-text-plate-compact space-y-1">
+            <h2 id="pro-editor-heading" className={`${editorTypo.titleClass} text-xl sm:text-2xl font-bold`}>
+              {t.proEditorHeading}
+            </h2>
+            <div className="flex flex-wrap items-center gap-2 text-xs sm:text-sm">
+              <span className={`${activeBarTypo.kickerClass} text-[11px] font-bold uppercase tracking-wider text-amber-300`}>
+                {t.activeVoiceLbl}:
+              </span>
+              {take ? (
+                <>
+                  <strong className="vf-ink-white font-semibold">{take.title}</strong>
+                  <span className="text-slate-500">·</span>
+                  <span className={`${editorTypo.valueClass} font-mono tabular-nums`}>
+                    {formatLocaleSeconds(uiLanguage, take.audioBuffer.duration, 2)}
+                  </span>
+                  <span className="text-slate-500">·</span>
+                  <span className="rounded border border-cyan-400/35 bg-cyan-500/15 px-2 py-0.5 text-[11px] font-semibold text-cyan-200">
+                    {activePresetLabel}
+                  </span>
+                </>
+              ) : (
+                <span className={editorTypo.bodyClass}>
+                  {backingAudioBuffer
+                    ? tKey(uiLanguage, 'voiceEditor.backingAudioLoaded')
+                    : tKey(uiLanguage, 'voiceEditor.noVoiceSelected')}
+                </span>
+              )}
+            </div>
+          </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          {take && (
-            <Tactile3DButton
-              type="button"
-              icon="fx"
-              iconSize="xs"
-              variant={isABComparing ? 'active' : 'dark'}
-              onClick={() => {
-                if (isPlayingPreview) stopPreview();
-                setIsABComparing((prev) => !prev);
-              }}
-              aria-pressed={isABComparing}
-              className="min-h-[42px] inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-semibold whitespace-nowrap shrink-0"
-            >
-              <span>{isABComparing ? 'A/B: Original Dry' : 'A/B: Changed FX'}</span>
-            </Tactile3DButton>
-          )}
-
-          <Tactile3DButton
-            type="button"
-            icon={isPlayingPreview ? undefined : 'audio'}
-            iconSize="xs"
-            variant={isPlayingPreview ? 'active' : 'dark'}
-            vfxTone="cyan"
-            onClick={() => void handleTogglePreview()}
-            className="min-h-[42px] inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium whitespace-nowrap shrink-0"
-          >
-            {isPlayingPreview ? (
-              <>
-                <Square className="w-4 h-4 fill-current text-amber-400" />
-                <span>{t.stopPreview}</span>
-              </>
-            ) : (
-              <span>{t.previewEditedMix}</span>
+          <div className="flex flex-wrap items-center gap-2">
+            {selectableTakes.length > 0 && onSelectTakeId && (
+              <div className="flex items-center gap-1.5">
+                {isHydratingTakes && <Loader2 className="w-3.5 h-3.5 animate-spin text-amber-400 shrink-0" />}
+                <label htmlFor="pro-active-take-select" className="sr-only">
+                  {t.activeVoiceLbl}
+                </label>
+                <select
+                  id="pro-active-take-select"
+                  name="proActiveTakeSelect"
+                  aria-label={t.activeVoiceLbl}
+                  value={take?.id || ''}
+                  onChange={(e) => {
+                    if (isPlayingPreview) stopPreview();
+                    onSelectTakeId(e.target.value);
+                  }}
+                  className="w-full sm:w-auto max-w-full min-h-[40px] rounded-lg border border-slate-700 bg-[#090C12] px-3 text-xs font-medium text-slate-100"
+                >
+                  {selectableTakes.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.title} ({formatLocaleSeconds(uiLanguage, item.durationSec, 1)} · {formatLocaleNumber(uiLanguage, item.avgPitchHz)} Hz)
+                    </option>
+                  ))}
+                </select>
+              </div>
             )}
-          </Tactile3DButton>
 
-          {take && (
-            <>
-              <label htmlFor="pro-export-format" className="sr-only">
-                Export format
-              </label>
-              <select
-                id="pro-export-format"
-                name="exportFormat"
-                aria-label="Export format"
-                value={exportFormat}
-                onChange={(e) => setExportFormat(e.target.value as 'wav' | 'mp3' | 'webm')}
-                className="min-h-[42px] rounded-lg border border-slate-700 bg-[#090C12] px-3 text-xs font-medium text-slate-200"
-              >
-                {hasCustomVideo && <option value="webm">Full Dubbed Video (.WebM)</option>}
-                <option value="wav">Lossless Audio (.WAV)</option>
-                <option value="mp3">Compressed Audio (.MP3)</option>
-              </select>
+            {(take || backingAudioBuffer) && (
+              <>
+                <Tactile3DButton
+                  type="button"
+                  icon={isPlayingPreview ? undefined : 'audio'}
+                  iconSize="xs"
+                  variant={isPlayingPreview ? 'active' : 'dark'}
+                  vfxTone="cyan"
+                  aria-label={isPlayingPreview ? t.stopPreview : t.previewEditedMix}
+                  onClick={() => void handleTogglePreview()}
+                  className="min-h-[40px] inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0"
+                >
+                  {isPlayingPreview ? (
+                    <>
+                      <Square className="w-4 h-4 fill-current text-amber-400" />
+                      <span>{t.stopPreview}</span>
+                    </>
+                  ) : (
+                    <span>{t.previewEditedMix}</span>
+                  )}
+                </Tactile3DButton>
 
-              <Tactile3DButton
-                type="button"
-                icon={isExporting ? undefined : 'voice'}
-                iconSize="xs"
-                variant="amber"
-                disabled={isExporting}
-                onClick={() => void executeRenderAndExport()}
-                className="min-h-[42px] inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm disabled:opacity-50 whitespace-nowrap shrink-0"
-              >
-                {isExporting ? (
-                  <>
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>{t.renderingBtn}</span>
-                  </>
-                ) : (
-                  <span>{t.renderExportBtn}</span>
+                {take && (
+                  <Tactile3DButton
+                    type="button"
+                    icon="fx"
+                    iconSize="xs"
+                    variant={isABComparing ? 'active' : 'dark'}
+                    onClick={() => setIsABComparing((prev) => !prev)}
+                    aria-pressed={isABComparing}
+                    className="min-h-[40px] inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold whitespace-nowrap shrink-0"
+                  >
+                    <span>
+                      {isABComparing
+                        ? tKey(uiLanguage, 'voiceEditor.abDry')
+                        : tKey(uiLanguage, 'voiceEditor.abFx')}
+                    </span>
+                  </Tactile3DButton>
                 )}
-              </Tactile3DButton>
-            </>
-          )}
+
+                {take && !hasCustomVideo && (
+                  <button
+                    type="button"
+                    onClick={() => setIsLoopingPreview((p) => !p)}
+                    aria-pressed={isLoopingPreview}
+                    className={`min-h-[40px] inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
+                      isLoopingPreview
+                        ? 'border-cyan-400 bg-cyan-500/20 text-cyan-200'
+                        : 'border-slate-700 bg-[#090C12] hover:bg-slate-800 text-slate-300'
+                    }`}
+                    title={tKey(uiLanguage, 'voiceEditor.loopTooltip')}
+                  >
+                    <Repeat className="w-3.5 h-3.5" />
+                    <span>
+                      {isLoopingPreview
+                        ? tKey(uiLanguage, 'voiceEditor.loopOn')
+                        : tKey(uiLanguage, 'voiceEditor.loopOff')}
+                    </span>
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={handleResetAllFx}
+                  className="min-h-[40px] inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-[#090C12] hover:bg-slate-800 px-3 py-2 text-xs font-medium text-slate-200 whitespace-nowrap shrink-0"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  <span>{t.resetFxBtn}</span>
+                </button>
+              </>
+            )}
+
+            {take && (
+              <>
+                <Tactile3DButton
+                  type="button"
+                  icon={isApplyingFx ? undefined : 'fx'}
+                  iconSize="xs"
+                  variant="dark"
+                  vfxTone="emerald"
+                  disabled={isApplyingFx || isExporting}
+                  onClick={() => void handleApplyFxToTake()}
+                  className="min-h-[40px] inline-flex items-center gap-1.5 rounded-lg !border-emerald-400/50 !text-emerald-100 hover:!border-emerald-300 px-3.5 py-2 text-xs font-semibold disabled:opacity-50 whitespace-nowrap shrink-0"
+                >
+                  {isApplyingFx ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <Check className="w-3.5 h-3.5 text-emerald-300" />
+                  )}
+                  <span>{t.applyFxToTakeBtn}</span>
+                </Tactile3DButton>
+
+                <label htmlFor="pro-export-format" className="sr-only">
+                  {tKey(uiLanguage, 'voiceEditor.exportFormatAria')}
+                </label>
+                <select
+                  id="pro-export-format"
+                  name="exportFormat"
+                  aria-label={tKey(uiLanguage, 'voiceEditor.exportFormatAria')}
+                  value={exportFormat}
+                  onChange={(e) => setExportFormat(e.target.value as 'wav' | 'mp3' | 'webm')}
+                  className="w-full sm:w-auto max-w-full min-h-[40px] rounded-lg border border-slate-700 bg-[#090C12] px-3 text-xs font-medium text-slate-200"
+                >
+                  {hasCustomVideo && (
+                    <option value="webm">{tKey(uiLanguage, 'voiceEditor.formatWebm')}</option>
+                  )}
+                  <option value="wav">{tKey(uiLanguage, 'voiceEditor.formatWav')}</option>
+                  <option value="mp3">{tKey(uiLanguage, 'voiceEditor.formatMp3')}</option>
+                </select>
+
+                <Tactile3DButton
+                  type="button"
+                  icon={isExporting ? undefined : 'voice'}
+                  iconSize="xs"
+                  variant="amber"
+                  disabled={isExporting || isApplyingFx}
+                  onClick={() => void executeRenderAndExport()}
+                  className="min-h-[40px] inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs sm:text-sm disabled:opacity-50 whitespace-nowrap shrink-0"
+                >
+                  {isExporting ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      <span>{t.renderingBtn}</span>
+                    </>
+                  ) : (
+                    <span>{t.renderExportBtn}</span>
+                  )}
+                </Tactile3DButton>
+
+                {onSendToVideoEditor && (
+                  <Tactile3DButton
+                    type="button"
+                    icon="film"
+                    iconSize="xs"
+                    variant="dark"
+                    vfxTone="cyan"
+                    onClick={() => {
+                      if (isPlayingPreview) stopPreview();
+                      onSelectTakeId?.(take.id);
+                      onSendToVideoEditor(take.id);
+                    }}
+                    className="min-h-[40px] inline-flex items-center gap-1.5 rounded-lg !border-amber-400/50 !text-amber-200 hover:!border-amber-300 px-3 py-2 text-xs font-semibold whitespace-nowrap shrink-0"
+                  >
+                    <Film className="w-3.5 h-3.5 shrink-0" />
+                    <span>{t.sendToVideoEditorBtn}</span>
+                  </Tactile3DButton>
+                )}
+              </>
+            )}
+          </div>
         </div>
       </div>
+
+      {!take && (
+        <div
+          data-cosmic-theme="plasma-fusion"
+          className="rounded-xl border border-amber-400/35 bg-[#0D1320]/90 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+        >
+          <div className="space-y-1">
+            <p className={`${emptyTypo.titleClass} text-sm sm:text-base font-bold vf-ink-white`}>
+              {isHydratingTakes ? t.loadingTakesLbl : t.noTakeSelectedHint}
+            </p>
+            {!backingAudioBuffer && (
+              <p className="text-xs text-slate-300">{t.proEditorEmptyHint}</p>
+            )}
+          </div>
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            {onOpenDubbing && (
+              <button
+                type="button"
+                onClick={onOpenDubbing}
+                className="min-h-[38px] inline-flex items-center gap-1.5 rounded-lg border border-amber-400/50 bg-amber-500/20 hover:bg-amber-500/30 px-3.5 py-2 text-xs font-semibold text-amber-100 whitespace-nowrap"
+              >
+                <Mic className="w-3.5 h-3.5" />
+                <span>{t.goToDubbingBtn}</span>
+              </button>
+            )}
+            {onRequestImportAudio && (
+              <button
+                type="button"
+                onClick={onRequestImportAudio}
+                className="min-h-[38px] inline-flex items-center gap-1.5 rounded-lg border border-cyan-400/50 bg-cyan-500/15 hover:bg-cyan-500/25 px-3.5 py-2 text-xs font-semibold text-cyan-100 whitespace-nowrap"
+              >
+                <Upload className="w-3.5 h-3.5" />
+                <span>{t.importAudioBtn}</span>
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
+      {(take || backingAudioBuffer) && (
+        <>
 
       <CosmicProcessSimulation
         active={isExporting || isSeparatingStems}
@@ -878,10 +1562,10 @@ export const ProAudioEditor: React.FC<ProAudioEditorProps> = React.memo(({
         compact
         label={
           isExporting
-            ? 'Rendering OLA Master & -1.5 dB Limiter...'
-            : 'Splitting Harmonic Vocal & Music Stems...'
+            ? tKey(uiLanguage, 'voiceEditor.renderingOverlay')
+            : tKey(uiLanguage, 'voiceEditor.splittingOverlay')
         }
-        sublabel="Applying DSP FX rack, phase isolation & brickwall ceiling protection"
+        sublabel={tKey(uiLanguage, 'voiceEditor.renderingSublabel')}
       />
 
       {/* Waveform Trimmer, Splitter & Undo/Redo */}
@@ -892,19 +1576,41 @@ export const ProAudioEditor: React.FC<ProAudioEditorProps> = React.memo(({
         >
           <CosmicSceneBackdrop variant="voice_trimmer_laser" />
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-sm font-semibold text-slate-200">
-              {t.trimSectionTitle}
+            <span className="vf-text-plate-compact inline-block">
+              <span className={`${trimTypo.titleClass} text-sm sm:text-base font-bold`}>
+                {t.trimSectionTitle}
+              </span>
             </span>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="font-mono text-xs text-slate-400 tabular-nums" dir="ltr">
-                Trim: {(trimStartRatio * take.audioBuffer.duration).toFixed(2)}s –{' '}
-                {(trimEndRatio * take.audioBuffer.duration).toFixed(2)}s
+              <span className="vf-text-plate-compact inline-block" dir="ltr">
+                <span className={`${trimTypo.valueClass} text-xs font-bold`}>
+                  {tKey(uiLanguage, 'voiceEditor.trimPrefix')} {formatLocaleSeconds(uiLanguage, trimStartRatio * take.audioBuffer.duration, 2)} –{' '}
+                  {formatLocaleSeconds(uiLanguage, trimEndRatio * take.audioBuffer.duration, 2)}
+                </span>
               </span>
+              <button
+                type="button"
+                onClick={handleAutoTrimSilence}
+                className="min-h-[32px] inline-flex items-center gap-1 rounded border border-cyan-500/40 bg-cyan-500/10 hover:bg-cyan-500/20 px-2.5 py-1 text-xs font-medium text-cyan-200"
+                title={tKey(uiLanguage, 'voiceEditor.autoTrimTooltip')}
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>{tKey(uiLanguage, 'voiceEditor.autoTrimBtn')}</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleNormalizeTake}
+                className="min-h-[32px] inline-flex items-center gap-1 rounded border border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/20 px-2.5 py-1 text-xs font-medium text-emerald-200"
+                title={tKey(uiLanguage, 'voiceEditor.normalizeTooltip')}
+              >
+                <Volume2 className="w-3.5 h-3.5" />
+                <span>{tKey(uiLanguage, 'voiceEditor.normalizeBtn')}</span>
+              </button>
               <button
                 type="button"
                 disabled={undoStack.length === 0}
                 onClick={handleUndo}
-                aria-label="Undo last waveform cut or trim"
+                aria-label={tKey(uiLanguage, 'voiceEditor.undoAria')}
                 className="min-h-[32px] inline-flex items-center gap-1 rounded border border-slate-700 bg-[#11151E] hover:bg-slate-800 px-2.5 py-1 text-xs font-medium text-slate-200 disabled:opacity-40"
               >
                 <Undo2 className="w-3.5 h-3.5" />
@@ -914,7 +1620,7 @@ export const ProAudioEditor: React.FC<ProAudioEditorProps> = React.memo(({
                 type="button"
                 disabled={redoStack.length === 0}
                 onClick={handleRedo}
-                aria-label="Redo waveform cut or trim"
+                aria-label={tKey(uiLanguage, 'voiceEditor.redoAria')}
                 className="min-h-[32px] inline-flex items-center gap-1 rounded border border-slate-700 bg-[#11151E] hover:bg-slate-800 px-2.5 py-1 text-xs font-medium text-slate-200 disabled:opacity-40"
               >
                 <Redo2 className="w-3.5 h-3.5" />
@@ -924,9 +1630,31 @@ export const ProAudioEditor: React.FC<ProAudioEditorProps> = React.memo(({
           </div>
 
           <div
-            className={`relative h-24 w-full rounded-lg border border-white/[0.08] vf-cosmic-subcard px-2 flex items-center gap-[2px] overflow-hidden ${exportSim.revealClass}`}
-            aria-label="Audio waveform trimmer visualization"
+            role="button"
+            tabIndex={0}
+            onClick={(e) => {
+              const rect = e.currentTarget.getBoundingClientRect();
+              if (rect.width <= 0 || !take) return;
+              const ratio = e.clientX > 0 ? Math.max(0, Math.min(0.92, (e.clientX - rect.left) / rect.width)) : 0;
+              const seekSec = Math.min(Math.max(0, take.audioBuffer.duration - 0.3), ratio * take.audioBuffer.duration);
+              setExportStatus(
+                msg('voiceEditor.playingFrom', {
+                  sec: formatLocaleSeconds(uiLanguage, seekSec, 2),
+                }),
+              );
+              void startPreviewAt(seekSec);
+            }}
+            onKeyDown={(e) => {
+              if ((e.key === 'Enter' || e.key === ' ') && take) {
+                e.preventDefault();
+                void handleTogglePreview();
+              }
+            }}
+            className={`vf-ltr-media relative h-24 w-full rounded-lg border border-white/[0.08] vf-cosmic-subcard px-2 flex items-center gap-[2px] overflow-hidden cursor-pointer ${exportSim.revealClass}`}
+            aria-label={tKey(uiLanguage, 'voiceEditor.waveformAria')}
+            title={tKey(uiLanguage, 'voiceEditor.waveformTooltip')}
           >
+            <CosmicSceneBackdrop variant="voice_waveform_stage" />
             {peaks.map((amp, i) => {
               const ratio = i / peaks.length;
               const inTrim = ratio >= trimStartRatio && ratio <= trimEndRatio;
@@ -934,7 +1662,7 @@ export const ProAudioEditor: React.FC<ProAudioEditorProps> = React.memo(({
               return (
                 <div
                   key={i}
-                  className={`flex-1 rounded-[1px] transition-colors ${
+                  className={`pointer-events-none flex-1 rounded-[1px] transition-colors ${
                     inCutZone
                       ? 'bg-red-500/80'
                       : inTrim
@@ -952,7 +1680,7 @@ export const ProAudioEditor: React.FC<ProAudioEditorProps> = React.memo(({
               {
                 id: 'trim-start',
                 name: 'trimStartRatio',
-                label: 'Lead Silence Trim',
+                label: tKey(uiLanguage, 'voiceEditor.leadTrim'),
                 value: trimStartRatio,
                 min: 0,
                 max: Math.max(0.05, trimEndRatio - 0.1),
@@ -961,7 +1689,7 @@ export const ProAudioEditor: React.FC<ProAudioEditorProps> = React.memo(({
               {
                 id: 'trim-end',
                 name: 'trimEndRatio',
-                label: 'Tail Noise Trim',
+                label: tKey(uiLanguage, 'voiceEditor.tailTrim'),
                 value: trimEndRatio,
                 min: Math.min(0.95, trimStartRatio + 0.1),
                 max: 1,
@@ -970,7 +1698,7 @@ export const ProAudioEditor: React.FC<ProAudioEditorProps> = React.memo(({
               {
                 id: 'split-start',
                 name: 'splitStartRatio',
-                label: 'Cut Start',
+                label: tKey(uiLanguage, 'voiceEditor.cutStart'),
                 value: splitStartRatio,
                 min: 0,
                 max: Math.max(0.05, splitEndRatio - 0.05),
@@ -979,7 +1707,7 @@ export const ProAudioEditor: React.FC<ProAudioEditorProps> = React.memo(({
               {
                 id: 'split-end',
                 name: 'splitEndRatio',
-                label: 'Cut End',
+                label: tKey(uiLanguage, 'voiceEditor.cutEnd'),
                 value: splitEndRatio,
                 min: Math.min(0.95, splitStartRatio + 0.05),
                 max: 1,
@@ -989,7 +1717,7 @@ export const ProAudioEditor: React.FC<ProAudioEditorProps> = React.memo(({
               <div key={s.id} className="space-y-2">
                 <div className="flex justify-between text-xs text-slate-400">
                   <label htmlFor={s.id}>{s.label}</label>
-                  <span className="font-mono tabular-nums">{Math.round(s.value * 100)}%</span>
+                  <span className="font-mono tabular-nums">{formatLocalePercent(uiLanguage, Math.round(s.value * 100))}</span>
                 </div>
                 <input
                   id={s.id}
@@ -1030,12 +1758,7 @@ export const ProAudioEditor: React.FC<ProAudioEditorProps> = React.memo(({
             </Tactile3DButton>
             <button
               type="button"
-              onClick={() => {
-                setTrimStartRatio(0);
-                setTrimEndRatio(1);
-                setSyncOffsetMs(0);
-                setFx(buildFxChainSettings(defaultPresetId));
-              }}
+              onClick={handleResetAllFx}
               className="min-h-[40px] inline-flex items-center gap-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-slate-100 px-2.5"
             >
               <RotateCcw className="w-3.5 h-3.5" />
@@ -1052,12 +1775,12 @@ export const ProAudioEditor: React.FC<ProAudioEditorProps> = React.memo(({
       >
         <CosmicSceneBackdrop variant="voice_stem_fission" />
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="space-y-0.5">
-            <div className="inline-flex items-center gap-2 text-sm font-semibold text-slate-100">
+          <div className="space-y-0.5 vf-text-plate-compact">
+            <div className={`inline-flex items-center gap-2 text-sm sm:text-base font-bold ${stemBannerTypo.titleClass}`}>
               <Layers className="w-4 h-4 text-amber-400" />
               <span>{t.stemSeparatorHeading}</span>
             </div>
-            <p className="text-xs text-slate-400">
+            <p className={`${stemBannerTypo.bodyClass} text-xs`}>
               {t.stemSeparatorDesc}
             </p>
           </div>
@@ -1066,12 +1789,12 @@ export const ProAudioEditor: React.FC<ProAudioEditorProps> = React.memo(({
             {backingAudioBuffer && take && (
               <>
                 <label htmlFor="pro-stem-source" className="sr-only">
-                  Stem separation source track
+                  {tKey(uiLanguage, 'voiceEditor.stemSourceAria')}
                 </label>
                 <select
                   id="pro-stem-source"
                   name="stemSourceChoice"
-                  aria-label="Stem separation source track"
+                  aria-label={tKey(uiLanguage, 'voiceEditor.stemSourceAria')}
                   value={stemSourceChoice}
                 onChange={(e) => {
                   const next = e.target.value as 'backing' | 'take';
@@ -1081,8 +1804,8 @@ export const ProAudioEditor: React.FC<ProAudioEditorProps> = React.memo(({
                 }}
                 className="min-h-[36px] rounded-md border border-slate-700 bg-[#11151E] px-2.5 text-xs text-slate-200"
               >
-                <option value="backing">Uploaded Video / Backing Audio</option>
-                <option value="take">Active Vocal / Imported Track</option>
+                <option value="backing">{tKey(uiLanguage, 'voiceEditor.stemSourceVideo')}</option>
+                <option value="take">{tKey(uiLanguage, 'voiceEditor.stemSourceVocal')}</option>
               </select>
               </>
             )}
@@ -1126,7 +1849,14 @@ export const ProAudioEditor: React.FC<ProAudioEditorProps> = React.memo(({
                 onClick={() => handleSelectStemPreset(presetKey)}
                 className="min-h-[36px] inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs"
               >
-                <span>{STEM_PRESETS[presetKey].label}</span>
+                <span>
+                  {tKey(
+                    uiLanguage,
+                    STEM_PRESET_I18N_KEY[presetKey] || `voiceEditor.stemPresets.${presetKey}.label`,
+                    undefined,
+                    STEM_PRESETS[presetKey].label,
+                  )}
+                </span>
               </Tactile3DButton>
             );
           })}
@@ -1165,15 +1895,17 @@ export const ProAudioEditor: React.FC<ProAudioEditorProps> = React.memo(({
               onChangeGain: (v: number) =>
                 setStemSettings((s) => ({...s, musicGainPct: v, musicMuted: v === 0})),
             },
-          ].map((stem, stemIdx) => (
+          ].map((stem, stemIdx) => {
+            const stemCardTypo = getCardTypography('voice_editor', 7 + stemIdx);
+            return (
             <div
               key={stem.id}
               data-cosmic-theme={stem.id === 'pro-stem-vocals-gain' ? 'solar-flare' : 'cyan-wave'}
               className="rounded-lg border border-white/[0.08] vf-cosmic-subcard p-3.5 space-y-2.5"
             >
-              <CosmicSceneBackdrop variant="voice_fx_rack" accentIndex={stemIdx + 1} />
-              <div className="flex items-center justify-between gap-2">
-                <label htmlFor={stem.id} className="text-xs font-semibold text-slate-100">
+              <CosmicSceneBackdrop variant={stemIdx === 0 ? 'voice_stem_vocals' : 'voice_stem_music'} />
+              <div className="vf-text-plate-compact flex items-center justify-between gap-2">
+                <label htmlFor={stem.id} className={`text-xs sm:text-sm font-bold ${stemCardTypo.titleClass}`}>
                   {stem.label}
                 </label>
                 <div className="flex items-center gap-1.5">
@@ -1181,10 +1913,10 @@ export const ProAudioEditor: React.FC<ProAudioEditorProps> = React.memo(({
                     type="button"
                     onClick={stem.onToggleMute}
                     aria-pressed={stem.muted}
-                    className={`inline-flex items-center gap-1 rounded px-2 py-1 text-[11px] font-medium border ${
+                    className={`vf-font-montserrat inline-flex items-center gap-1 rounded px-2 py-1 text-[11px] font-semibold border ${
                       stem.muted
-                        ? 'border-red-500/50 bg-red-500/20 text-red-300'
-                        : 'border-slate-700 bg-[#090C12] text-slate-300'
+                        ? 'border-red-500/50 bg-red-500/20 text-red-200'
+                        : 'border-slate-700 bg-[#090C12] vf-ink-white'
                     }`}
                   >
                     {stem.muted ? <VolumeX className="w-3 h-3" /> : <Volume2 className="w-3 h-3" />}
@@ -1194,16 +1926,16 @@ export const ProAudioEditor: React.FC<ProAudioEditorProps> = React.memo(({
                     type="button"
                     onClick={stem.onToggleSolo}
                     aria-pressed={stem.solo}
-                    className={`rounded px-2 py-1 text-[11px] font-medium border ${
+                    className={`vf-font-montserrat rounded px-2 py-1 text-[11px] font-semibold border ${
                       stem.solo
-                        ? 'border-amber-400 bg-amber-500/20 text-amber-300'
-                        : 'border-slate-700 bg-[#090C12] text-slate-300'
+                        ? 'border-amber-400 bg-amber-500/20 vf-ink-warm'
+                        : 'border-slate-700 bg-[#090C12] vf-ink-white'
                     }`}
                   >
                     {t.soloBtn}
                   </button>
-                  <span className={`font-mono text-xs ${stem.accentClass} tabular-nums ml-1`}>
-                    {stem.gainPct}%
+                  <span className={`${stemCardTypo.valueClass} text-xs ${stem.accentClass} ms-1`}>
+                    {formatLocalePercent(uiLanguage, stem.gainPct)}
                   </span>
                 </div>
               </div>
@@ -1224,13 +1956,14 @@ export const ProAudioEditor: React.FC<ProAudioEditorProps> = React.memo(({
                 className="w-full studio-slider"
               />
             </div>
-          ))}
+            );
+          })}
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
           <p className="text-[11px] text-slate-400">
-            Browser separation uses stereo mid-side phase and EQ splitting (best on stereo files).
-            {separatedStems && !separatedStems.isStereoSource && ' Mono input detected—using vocal-band filtering.'}
+            {tKey(uiLanguage, 'voiceEditor.stereoHint')}
+            {separatedStems && !separatedStems.isStereoSource && ` ${tKey(uiLanguage, 'voiceEditor.monoFallbackHint')}`}
           </p>
           <div className="flex flex-wrap items-center gap-2">
             <button
@@ -1253,6 +1986,52 @@ export const ProAudioEditor: React.FC<ProAudioEditorProps> = React.memo(({
         </div>
       </div>
 
+      {/* Real-Time Post-FX Output Spectrum & dB Meter */}
+      <div
+        data-cosmic-theme="sapphire-prism"
+        className="rounded-lg border border-white/[0.08] vf-cosmic-subcard px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+      >
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="text-[11px] vf-font-montserrat font-bold vf-ink-warm whitespace-nowrap">
+            {isPlayingPreview
+              ? isABComparing
+                ? tKey(uiLanguage, 'voiceEditor.liveDryBypass')
+                : tKey(uiLanguage, 'voiceEditor.livePostFxDsp')
+              : tKey(uiLanguage, 'voiceEditor.postFxMeter')}
+          </div>
+          <div
+            className="vf-ltr-media flex items-end gap-[3px] h-7 flex-1 min-w-[140px] max-w-[260px]"
+            aria-label={tKey(uiLanguage, 'voiceEditor.spectrumAria')}
+          >
+            {liveMeter.bins.map((val, idx) => (
+              <div
+                key={idx}
+                className={`flex-1 rounded-t-sm transition-[height] duration-75 ${
+                  isABComparing
+                    ? 'bg-slate-400/80'
+                    : val > 78
+                      ? 'bg-amber-400'
+                      : 'bg-cyan-400/85'
+                }`}
+                style={{height: `${Math.max(8, Math.min(100, isPlayingPreview ? val : 8))}%`}}
+              />
+            ))}
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono tabular-nums">
+          <span className="text-slate-300">
+            {tKey(uiLanguage, 'voiceEditor.outputPrefix')} <strong className={liveMeter.db > -6 ? 'text-amber-300' : 'text-emerald-300'}>{formatLocaleNumber(uiLanguage, liveMeter.db, {minimumFractionDigits: 1, maximumFractionDigits: 1})} dB</strong>
+          </span>
+          <span className="text-slate-500">·</span>
+          <span className="text-slate-300">
+            {tKey(uiLanguage, 'voiceEditor.activeFxPrefix')}{' '}
+            <strong className="text-cyan-300">
+              {fxDiffSummary.isModified ? fxDiffSummary.tags.slice(0, 4).join(' · ') : tKey(uiLanguage, 'voiceEditor.flatDry')}
+            </strong>
+          </span>
+        </div>
+      </div>
+
       {/* Real-Time Voice FX Rack & Multi-Track Volume / Sync Balancer */}
       {take && (
         <div className="space-y-4">
@@ -1263,6 +2042,29 @@ export const ProAudioEditor: React.FC<ProAudioEditorProps> = React.memo(({
             </div>
 
             <div className="flex flex-wrap gap-2">
+              {onAiTailorFx && (
+                <Tactile3DButton
+                  type="button"
+                  icon={isAiTailoringFx ? undefined : 'custom'}
+                  iconSize="xs"
+                  variant="active"
+                  vfxTone="cyan"
+                  disabled={isAiTailoringFx || !canRunAiTailor}
+                  onClick={onAiTailorFx}
+                  className="min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 disabled:opacity-40"
+                >
+                  {isAiTailoringFx ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <Sparkles className="w-3.5 h-3.5 text-cyan-300" />
+                  )}
+                  <span>
+                    {isAiTailoringFx
+                      ? tKey(uiLanguage, 'voiceEditor.tuningFx')
+                      : tKey(uiLanguage, 'voiceEditor.aiTailorFx')}
+                  </span>
+                </Tactile3DButton>
+              )}
               {(Object.keys(FX_PRESETS) as FxPresetId[]).map((presetKey) => (
                 <Tactile3DButton
                   key={presetKey}
@@ -1270,214 +2072,266 @@ export const ProAudioEditor: React.FC<ProAudioEditorProps> = React.memo(({
                   icon="fx"
                   iconSize="xs"
                   variant={fx.presetId === presetKey ? 'amber' : 'dark'}
-                  onClick={() => setFx(buildFxChainSettings(presetKey))}
-                  className="min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap"
+                  onClick={() => {
+                    setFx((prev) => ({
+                      ...buildFxChainSettings(presetKey),
+                      backgroundVolume: prev.backgroundVolume,
+                    }));
+                    setAiFxRationale('');
+                  }}
+                  className="min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap shrink-0"
                 >
-                  <span>{FX_PRESETS[presetKey].label}</span>
+                  <span>
+                    {tKey(
+                      uiLanguage,
+                      FX_PRESET_I18N_KEY[presetKey] || `voiceEditor.fxPresets.${presetKey}`,
+                      undefined,
+                      FX_PRESETS[presetKey].label,
+                    )}
+                  </span>
                 </Tactile3DButton>
               ))}
             </div>
           </div>
+
+          {aiFxRationale && (
+            <div className="rounded-lg border border-cyan-500/35 bg-cyan-500/10 px-3.5 py-2 text-xs text-cyan-100">
+              <strong className="text-cyan-300">{tKey(uiLanguage, 'voiceEditor.aiMasteringNote')}</strong> {aiFxRationale}
+            </div>
+          )}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {[
               {
                 id: 'fx-pitch',
                 name: 'fxPitchSemitones',
-                label: 'Pitch Shift (OLA)',
-                display: `${fx.pitchSemitones > 0 ? `+${fx.pitchSemitones}` : fx.pitchSemitones} st`,
+                label: tKey(uiLanguage, 'voiceEditor.fxPitch'),
+                display: `${formatLocaleNumber(uiLanguage, fx.pitchSemitones, {signDisplay: 'exceptZero'})} st`,
                 valClass: 'text-amber-400',
                 min: -12,
                 max: 12,
                 step: 0.5,
                 value: fx.pitchSemitones,
                 onChange: (v: number) => setFx((p) => ({...p, pitchSemitones: v})),
-                minLbl: '-12 st Villain',
-                maxLbl: '+12 st Anime',
+                minLbl: tKey(uiLanguage, 'voiceEditor.fxPitchMin'),
+                maxLbl: tKey(uiLanguage, 'voiceEditor.fxPitchMax'),
               },
               {
                 id: 'fx-pace',
                 name: 'fxPaceRate',
-                label: 'Playback Pace',
-                display: `${fx.paceRate.toFixed(2)}x`,
+                label: tKey(uiLanguage, 'voiceEditor.fxPace'),
+                display: `${formatLocaleNumber(uiLanguage, fx.paceRate, {minimumFractionDigits: 2, maximumFractionDigits: 2})}x`,
                 valClass: 'text-amber-400',
                 min: 0.5,
                 max: 2.0,
                 step: 0.05,
                 value: fx.paceRate,
                 onChange: (v: number) => setFx((p) => ({...p, paceRate: v})),
-                minLbl: '0.50x Slow',
-                maxLbl: '2.00x Fast',
+                minLbl: tKey(uiLanguage, 'voiceEditor.fxPaceMin'),
+                maxLbl: tKey(uiLanguage, 'voiceEditor.fxPaceMax'),
               },
               {
                 id: 'fx-formant',
                 name: 'fxFormantTilt',
-                label: 'Formant / Tone Tilt',
-                display: `${fx.formantTilt > 0 ? `+${fx.formantTilt}` : fx.formantTilt}`,
+                label: tKey(uiLanguage, 'voiceEditor.fxFormant'),
+                display: `${formatLocaleNumber(uiLanguage, fx.formantTilt, {signDisplay: 'exceptZero'})}`,
                 valClass: 'text-amber-400',
                 min: -10,
                 max: 10,
                 step: 1,
                 value: fx.formantTilt,
                 onChange: (v: number) => setFx((p) => ({...p, formantTilt: v})),
-                minLbl: 'Deep Chest',
-                maxLbl: 'Bright Air',
+                minLbl: tKey(uiLanguage, 'voiceEditor.fxFormantMin'),
+                maxLbl: tKey(uiLanguage, 'voiceEditor.fxFormantMax'),
               },
               {
                 id: 'fx-wetdry',
                 name: 'fxWetDryMix',
-                label: 'Wet / Dry Blend',
-                display: `${fx.wetDryMix}%`,
+                label: tKey(uiLanguage, 'voiceEditor.fxWetDry'),
+                display: formatLocalePercent(uiLanguage, fx.wetDryMix),
                 valClass: 'text-amber-400',
                 min: 0,
                 max: 100,
                 step: 5,
                 value: fx.wetDryMix,
                 onChange: (v: number) => setFx((p) => ({...p, wetDryMix: v})),
-                minLbl: '0% Original',
-                maxLbl: '100% FX',
+                minLbl: tKey(uiLanguage, 'voiceEditor.fxWetDryMin'),
+                maxLbl: tKey(uiLanguage, 'voiceEditor.fxWetDryMax'),
               },
               {
                 id: 'fx-clarity',
                 name: 'fxEqClarityDb',
-                label: 'Studio EQ Clarity',
-                display: `${fx.eqClarityDb > 0 ? `+${fx.eqClarityDb}` : fx.eqClarityDb} dB`,
+                label: tKey(uiLanguage, 'voiceEditor.fxClarity'),
+                display: `${formatLocaleNumber(uiLanguage, fx.eqClarityDb, {signDisplay: 'exceptZero'})} dB`,
                 valClass: 'text-slate-200',
                 min: -6,
                 max: 12,
                 step: 1,
                 value: fx.eqClarityDb,
                 onChange: (v: number) => setFx((p) => ({...p, eqClarityDb: v})),
-                minLbl: 'Soft',
-                maxLbl: 'Broadcast Crisp',
+                minLbl: tKey(uiLanguage, 'voiceEditor.fxClarityMin'),
+                maxLbl: tKey(uiLanguage, 'voiceEditor.fxClarityMax'),
               },
               {
                 id: 'fx-bass',
                 name: 'fxEqBassDb',
-                label: 'Warm Bass EQ',
-                display: `${fx.eqBassDb > 0 ? `+${fx.eqBassDb}` : fx.eqBassDb} dB`,
+                label: tKey(uiLanguage, 'voiceEditor.fxBass'),
+                display: `${formatLocaleNumber(uiLanguage, fx.eqBassDb, {signDisplay: 'exceptZero'})} dB`,
                 valClass: 'text-slate-200',
                 min: -6,
                 max: 12,
                 step: 1,
                 value: fx.eqBassDb,
                 onChange: (v: number) => setFx((p) => ({...p, eqBassDb: v})),
-                minLbl: 'Thin',
-                maxLbl: 'Sub Chest',
+                minLbl: tKey(uiLanguage, 'voiceEditor.fxBassMin'),
+                maxLbl: tKey(uiLanguage, 'voiceEditor.fxBassMax'),
               },
               {
                 id: 'fx-gate',
                 name: 'fxNoiseGateThresholdDb',
-                label: 'Noise Gate Cleaner',
-                display: `${fx.noiseGateThresholdDb} dB`,
+                label: tKey(uiLanguage, 'voiceEditor.fxGate'),
+                display: `${formatLocaleNumber(uiLanguage, fx.noiseGateThresholdDb)} dB`,
                 valClass: 'text-slate-200',
                 min: -60,
                 max: -20,
                 step: 1,
                 value: fx.noiseGateThresholdDb,
                 onChange: (v: number) => setFx((p) => ({...p, noiseGateThresholdDb: v})),
-                minLbl: 'Open',
-                maxLbl: 'Tight Gate',
+                minLbl: tKey(uiLanguage, 'voiceEditor.fxGateMin'),
+                maxLbl: tKey(uiLanguage, 'voiceEditor.fxGateMax'),
               },
               {
                 id: 'fx-comp',
                 name: 'fxCompressorAmount',
-                label: 'Compressor',
-                display: `${fx.compressorAmount}%`,
+                label: tKey(uiLanguage, 'voiceEditor.fxComp'),
+                display: formatLocalePercent(uiLanguage, fx.compressorAmount),
                 valClass: 'text-slate-200',
                 min: 0,
                 max: 100,
                 step: 5,
                 value: fx.compressorAmount,
                 onChange: (v: number) => setFx((p) => ({...p, compressorAmount: v})),
-                minLbl: 'Dynamic',
-                maxLbl: 'Consistent',
+                minLbl: tKey(uiLanguage, 'voiceEditor.fxCompMin'),
+                maxLbl: tKey(uiLanguage, 'voiceEditor.fxCompMax'),
               },
               {
                 id: 'fx-reverb',
                 name: 'fxReverbMix',
-                label: 'Cinematic Reverb',
-                display: `${fx.reverbMix}%`,
+                label: tKey(uiLanguage, 'voiceEditor.fxReverb'),
+                display: formatLocalePercent(uiLanguage, fx.reverbMix),
                 valClass: 'text-slate-200',
                 min: 0,
                 max: 100,
                 step: 2,
                 value: fx.reverbMix,
                 onChange: (v: number) => setFx((p) => ({...p, reverbMix: v})),
-                minLbl: 'Dry Booth',
-                maxLbl: 'Grand Hall',
+                minLbl: tKey(uiLanguage, 'voiceEditor.fxReverbMin'),
+                maxLbl: tKey(uiLanguage, 'voiceEditor.fxReverbMax'),
+              },
+              {
+                id: 'fx-deesser',
+                name: 'fxDeEsserAmount',
+                label: tKey(uiLanguage, 'voiceEditor.fxDeEsser'),
+                display: formatLocalePercent(uiLanguage, fx.deEsserAmount || 0),
+                valClass: 'text-cyan-300',
+                min: 0,
+                max: 100,
+                step: 5,
+                value: fx.deEsserAmount || 0,
+                onChange: (v: number) => setFx((p) => ({...p, deEsserAmount: v})),
+                minLbl: tKey(uiLanguage, 'voiceEditor.fxDeEsserMin'),
+                maxLbl: tKey(uiLanguage, 'voiceEditor.fxDeEsserMax'),
+              },
+              {
+                id: 'fx-fade-in',
+                name: 'fxFadeInSec',
+                label: tKey(uiLanguage, 'voiceEditor.fxFadeIn'),
+                display: formatLocaleSeconds(uiLanguage, fx.fadeInSec || 0, 2),
+                valClass: 'text-emerald-300',
+                min: 0,
+                max: 2.0,
+                step: 0.05,
+                value: fx.fadeInSec || 0,
+                onChange: (v: number) => setFx((p) => ({...p, fadeInSec: v})),
+                minLbl: formatLocaleSeconds(uiLanguage, 0, 1),
+                maxLbl: formatLocaleSeconds(uiLanguage, 2, 1),
+              },
+              {
+                id: 'fx-fade-out',
+                name: 'fxFadeOutSec',
+                label: tKey(uiLanguage, 'voiceEditor.fxFadeOut'),
+                display: formatLocaleSeconds(uiLanguage, fx.fadeOutSec || 0, 2),
+                valClass: 'text-emerald-300',
+                min: 0,
+                max: 2.0,
+                step: 0.05,
+                value: fx.fadeOutSec || 0,
+                onChange: (v: number) => setFx((p) => ({...p, fadeOutSec: v})),
+                minLbl: formatLocaleSeconds(uiLanguage, 0, 1),
+                maxLbl: formatLocaleSeconds(uiLanguage, 2, 1),
               },
               {
                 id: 'mix-voice',
                 name: 'fxVoiceVolume',
-                label: 'Dubbed Voice Gain',
-                display: `${fx.voiceVolume}%`,
+                label: tKey(uiLanguage, 'voiceEditor.fxVoiceGain'),
+                display: formatLocalePercent(uiLanguage, fx.voiceVolume),
                 valClass: 'text-amber-400',
                 min: 0,
                 max: 150,
                 step: 5,
                 value: fx.voiceVolume,
                 onChange: (v: number) => setFx((p) => ({...p, voiceVolume: v})),
-                minLbl: 'Mute',
-                maxLbl: '+Boost',
+                minLbl: tKey(uiLanguage, 'voiceEditor.fxMute'),
+                maxLbl: tKey(uiLanguage, 'voiceEditor.fxBoost'),
               },
-              {
-                id: 'mix-bg',
-                name: 'originalVideoMixPct',
-                label: 'Original Video Mix',
-                display: `${originalVideoMixPct}%`,
-                valClass: 'text-slate-200',
-                min: 0,
-                max: 100,
-                step: 5,
-                value: originalVideoMixPct,
-                onChange: onChangeOriginalVideoMix,
-                minLbl: '0% Mute Orig',
-                maxLbl: '100% Keep BG',
-              },
-              {
-                id: 'av-sync-offset',
-                name: 'syncOffsetMs',
-                label: 'A/V Sync Offset',
-                hasClock: true,
-                display: `${syncOffsetMs > 0 ? `+${syncOffsetMs}` : syncOffsetMs} ms`,
-                valClass: 'text-amber-400',
-                min: -500,
-                max: 500,
-                step: 10,
-                value: syncOffsetMs,
-                onChange: setSyncOffsetMs,
-                minLbl: '-500ms Earlier',
-                maxLbl: '+500ms Delay',
-              },
+              ...(hasCustomVideo
+                ? [
+                    {
+                      id: 'mix-bg',
+                      name: 'originalVideoMixPct',
+                      label: tKey(uiLanguage, 'voiceEditor.fxOrigMix'),
+                      display: formatLocalePercent(uiLanguage, originalVideoMixPct),
+                      valClass: 'text-slate-200',
+                      min: 0,
+                      max: 100,
+                      step: 5,
+                      value: originalVideoMixPct,
+                      onChange: onChangeOriginalVideoMix,
+                      minLbl: tKey(uiLanguage, 'voiceEditor.fxOrigMute'),
+                      maxLbl: tKey(uiLanguage, 'voiceEditor.fxOrigFull'),
+                    },
+                    {
+                      id: 'av-sync-offset',
+                      name: 'syncOffsetMs',
+                      label: tKey(uiLanguage, 'voiceEditor.fxSyncOffset'),
+                      hasClock: true,
+                      display: formatLocaleMs(uiLanguage, syncOffsetMs, true),
+                      valClass: 'text-amber-400',
+                      min: -500,
+                      max: 500,
+                      step: 10,
+                      value: syncOffsetMs,
+                      onChange: setSyncOffsetMs,
+                      minLbl: tKey(uiLanguage, 'voiceEditor.fxSyncEarlier'),
+                      maxLbl: tKey(uiLanguage, 'voiceEditor.fxSyncLater'),
+                    },
+                  ]
+                : []),
             ].map((ctl, ctlIdx) => {
-              const rackThemes: CosmicThemeName[] = [
-                'cyan-wave',
-                'solar-flare',
-                'violet-void',
-                'emerald-crown',
-                'plasma-fusion',
-                'sapphire-prism',
-                'indigo-warp',
-                'gold-core',
-                'aurora-calm',
-                'crimson-duel',
-                'cyan-wave',
-                'magma-shatter',
-              ];
+              const rackTypo = rackTypos[ctlIdx % rackTypos.length];
               return (
               <div
                 key={ctl.id}
-                data-cosmic-theme={rackThemes[ctlIdx % rackThemes.length]}
+                data-cosmic-theme={RACK_THEMES[ctlIdx % RACK_THEMES.length]}
                 className="rounded-lg border border-white/[0.08] vf-cosmic-subcard p-3.5 space-y-2"
               >
                 <CosmicSceneBackdrop variant="voice_fx_rack" accentIndex={ctlIdx} />
-                <div className="flex justify-between text-xs">
-                  <label htmlFor={ctl.id} className="inline-flex items-center gap-1 text-slate-300">
+                <div className="vf-text-plate-compact flex justify-between items-baseline gap-1.5 text-xs">
+                  <label htmlFor={ctl.id} className={`inline-flex items-center gap-1 font-bold ${rackTypo.titleClass}`}>
                     {ctl.hasClock && <Clock className="w-3.5 h-3.5 text-amber-400" />}
                     <span>{ctl.label}</span>
                   </label>
-                  <span className={`font-mono ${ctl.valClass} tabular-nums`}>{ctl.display}</span>
+                  <span className={`${rackTypo.valueClass} ${ctl.valClass} text-xs shrink-0`}>{ctl.display}</span>
                 </div>
                 <input
                   id={ctl.id}
@@ -1490,7 +2344,7 @@ export const ProAudioEditor: React.FC<ProAudioEditorProps> = React.memo(({
                   onChange={(e) => ctl.onChange(Number(e.target.value))}
                   className="w-full studio-slider"
                 />
-                <div className="flex justify-between text-[11px] text-slate-500">
+                <div className={`flex justify-between text-[11px] ${rackTypo.bodyClass}`}>
                   <span>{ctl.minLbl}</span>
                   <span>{ctl.maxLbl}</span>
                 </div>
@@ -1498,12 +2352,80 @@ export const ProAudioEditor: React.FC<ProAudioEditorProps> = React.memo(({
               );
             })}
           </div>
+          {/* Compact Bottom Preview, Save & Export Action Strip */}
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-white/[0.08] bg-[#090C12]/80 px-4 py-3">
+            <div className="text-xs text-slate-300">
+              <span className="text-slate-400">{t.activeVoiceLbl}:</span>{' '}
+              <strong className="text-white">{take.title}</strong> ·{' '}
+              <span className="text-amber-300 font-semibold">{activePresetLabel}</span>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <Tactile3DButton
+                type="button"
+                icon={isPlayingPreview ? undefined : 'audio'}
+                iconSize="xs"
+                variant={isPlayingPreview ? 'active' : 'dark'}
+                vfxTone="cyan"
+                aria-label={isPlayingPreview ? t.stopPreview : t.previewEditedMix}
+                onClick={() => void handleTogglePreview()}
+                className="min-h-[38px] inline-flex items-center gap-2 rounded-lg px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0"
+              >
+                {isPlayingPreview ? (
+                  <>
+                    <Square className="w-3.5 h-3.5 fill-current text-amber-400" />
+                    <span>{t.stopPreview}</span>
+                  </>
+                ) : (
+                  <span>{t.previewEditedMix}</span>
+                )}
+              </Tactile3DButton>
+
+              <Tactile3DButton
+                type="button"
+                icon={isApplyingFx ? undefined : 'fx'}
+                iconSize="xs"
+                variant="dark"
+                vfxTone="emerald"
+                disabled={isApplyingFx || isExporting}
+                onClick={() => void handleApplyFxToTake()}
+                className="min-h-[38px] inline-flex items-center gap-1.5 rounded-lg !border-emerald-400/50 !text-emerald-100 hover:!border-emerald-300 px-3.5 py-1.5 text-xs font-semibold disabled:opacity-50 whitespace-nowrap shrink-0"
+              >
+                {isApplyingFx ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <Check className="w-3.5 h-3.5 text-emerald-300" />
+                )}
+                <span>{t.applyFxToTakeBtn}</span>
+              </Tactile3DButton>
+
+              <Tactile3DButton
+                type="button"
+                icon={isExporting ? undefined : 'voice'}
+                iconSize="xs"
+                variant="amber"
+                disabled={isExporting || isApplyingFx}
+                onClick={() => void executeRenderAndExport()}
+                className="min-h-[38px] inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold disabled:opacity-50 whitespace-nowrap shrink-0"
+              >
+                {isExporting ? (
+                  <>
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    <span>{t.renderingBtn}</span>
+                  </>
+                ) : (
+                  <span>{t.renderExportBtn}</span>
+                )}
+              </Tactile3DButton>
+            </div>
+          </div>
         </div>
+      )}
+        </>
       )}
 
       {exportStatus && (
         <p className="text-xs font-medium text-emerald-400" role="status">
-          {exportStatus}
+          {resolveUiMessage(uiLanguage, exportStatus)}
         </p>
       )}
     </section>

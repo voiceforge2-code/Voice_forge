@@ -1,5 +1,6 @@
 import React, {useEffect, useRef} from 'react';
 import {cosmicAudio, type CosmicActionTone} from '../utils/cosmicAudioEngine';
+import {getDeviceProfile} from '../utils/deviceProfile';
 
 interface TrailNode {
   x: number;
@@ -60,11 +61,22 @@ const PALETTES = {
   white: '248, 250, 252',
 };
 
-export const CosmicPointerVfxLayer: React.FC = React.memo(() => {
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+export const CosmicPointerVfxLayer: React.FC<{paused?: boolean}> = React.memo(
+  ({paused = false}) => {
+    const canvasRef = useRef<HTMLCanvasElement | null>(null);
+    const pausedRef = useRef(paused);
+    const clearEffectsRef = useRef<(() => void) | null>(null);
+    pausedRef.current = paused;
+
+    useEffect(() => {
+      if (paused) {
+        clearEffectsRef.current?.();
+      }
+    }, [paused]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
+    const isLowEnd = getDeviceProfile().isLowEnd;
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (reduced) return;
 
@@ -75,14 +87,12 @@ export const CosmicPointerVfxLayer: React.FC = React.memo(() => {
 
     let width = window.innerWidth;
     let height = window.innerHeight;
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
 
     const resize = () => {
       width = window.innerWidth;
       height = window.innerHeight;
-      canvas.width = Math.max(1, Math.floor(width * dpr));
-      canvas.height = Math.max(1, Math.floor(height * dpr));
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      canvas.width = Math.max(1, width);
+      canvas.height = Math.max(1, height);
     };
     resize();
     window.addEventListener('resize', resize);
@@ -99,10 +109,24 @@ export const CosmicPointerVfxLayer: React.FC = React.memo(() => {
     let lastSliderSpawnTs = 0;
 
     const ensureLoop = () => {
-      if (isRunning) return;
+      if (isRunning || pausedRef.current || document.documentElement.dataset.vfTransitioning === 'true') return;
       isRunning = true;
       lastTs = performance.now();
       rafId = requestAnimationFrame(tick);
+    };
+
+    clearEffectsRef.current = () => {
+      trails.length = 0;
+      sparks.length = 0;
+      ripples.length = 0;
+      slashes.length = 0;
+      flares.length = 0;
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+      isRunning = false;
+      ctx.clearRect(0, 0, width, height);
     };
 
     const spawnAnimeImpact = (
@@ -111,6 +135,7 @@ export const CosmicPointerVfxLayer: React.FC = React.memo(() => {
       colorRgb: string,
       intensity: 'normal' | 'heavy' = 'normal',
     ) => {
+      if (pausedRef.current || document.documentElement.dataset.vfTransitioning === 'true') return;
       const ringScale = intensity === 'heavy' ? 1.45 : 1;
 
       // Primary bright inner wave + sweeping outer shockwave
@@ -150,7 +175,7 @@ export const CosmicPointerVfxLayer: React.FC = React.memo(() => {
       if (flares.length > 10) flares.shift();
 
       // Kinetic speed-slash streaks shooting radially outward
-      const streakCount = intensity === 'heavy' ? 8 : 5;
+      const streakCount = isLowEnd ? (intensity === 'heavy' ? 4 : 3) : (intensity === 'heavy' ? 8 : 5);
       for (let i = 0; i < streakCount; i++) {
         const ang = (Math.PI * 2 * i) / streakCount + (Math.random() - 0.5) * 0.45;
         slashes.push({
@@ -167,7 +192,7 @@ export const CosmicPointerVfxLayer: React.FC = React.memo(() => {
       if (slashes.length > 36) slashes.splice(0, slashes.length - 36);
 
       // High-contrast glowing embers
-      const sparkCount = intensity === 'heavy' ? 14 : 9;
+      const sparkCount = isLowEnd ? (intensity === 'heavy' ? 6 : 4) : (intensity === 'heavy' ? 14 : 9);
       for (let i = 0; i < sparkCount; i++) {
         const ang = (Math.PI * 2 * i) / sparkCount + (Math.random() - 0.5) * 0.55;
         const speed = 75 + Math.random() * 155;
@@ -222,41 +247,43 @@ export const CosmicPointerVfxLayer: React.FC = React.memo(() => {
     };
 
     const onPointerMove = (e: PointerEvent) => {
+      if (isLowEnd || pausedRef.current || document.documentElement.dataset.vfTransitioning === 'true') return;
       const now = performance.now();
-      if (now - lastMoveSpawnTs < 18) return;
+      if (now - lastMoveSpawnTs < 34) return;
       lastMoveSpawnTs = now;
       const isDragging = e.buttons > 0;
       const prev = trails[trails.length - 1];
+      const speedDist = prev ? Math.hypot(e.clientX - prev.x, e.clientY - prev.y) : 99;
+      if (!isDragging && speedDist < 10) return;
+
       trails.push({
         x: e.clientX,
         y: e.clientY,
-        life: isDragging ? 0.42 : 0.28,
+        life: isDragging ? 0.36 : 0.22,
         color: isDragging ? PALETTES.amber : PALETTES.cyan,
       });
-      if (trails.length > 32) trails.shift();
+      if (trails.length > 20) trails.shift();
 
       // Emit crisp kinetic sparks when moving fast or dragging
-      if (prev) {
-        const speedDist = Math.hypot(e.clientX - prev.x, e.clientY - prev.y);
-        if (isDragging || speedDist > 26) {
-          sparks.push({
-            x: e.clientX,
-            y: e.clientY,
-            vx: (Math.random() - 0.5) * 44,
-            vy: -14 + (Math.random() - 0.5) * 44,
-            life: 0,
-            maxLife: 0.34,
-            size: isDragging ? 1.8 : 1.3,
-            color: isDragging ? PALETTES.amber : PALETTES.ice,
-          });
-          if (sparks.length > 96) sparks.shift();
-        }
+      if (prev && (isDragging || speedDist > 30)) {
+        sparks.push({
+          x: e.clientX,
+          y: e.clientY,
+          vx: (Math.random() - 0.5) * 44,
+          vy: -14 + (Math.random() - 0.5) * 44,
+          life: 0,
+          maxLife: 0.28,
+          size: isDragging ? 1.8 : 1.3,
+          color: isDragging ? PALETTES.amber : PALETTES.ice,
+        });
+        if (sparks.length > 48) sparks.shift();
       }
 
       ensureLoop();
     };
 
     const onInput = (e: Event) => {
+      if (pausedRef.current || document.documentElement.dataset.vfTransitioning === 'true') return;
       const target = e.target as HTMLInputElement | null;
       if (!target || target.type !== 'range') return;
       const now = performance.now();
@@ -273,6 +300,12 @@ export const CosmicPointerVfxLayer: React.FC = React.memo(() => {
     };
 
     const tick = (nowTs: number) => {
+      if (pausedRef.current || document.documentElement.dataset.vfTransitioning === 'true') {
+        isRunning = false;
+        rafId = 0;
+        ctx.clearRect(0, 0, width, height);
+        return;
+      }
       const dt = Math.min(0.05, Math.max(0.004, (nowTs - lastTs) / 1000));
       lastTs = nowTs;
       ctx.clearRect(0, 0, width, height);
@@ -420,6 +453,7 @@ export const CosmicPointerVfxLayer: React.FC = React.memo(() => {
     window.addEventListener('input', onInput, {passive: true});
 
     return () => {
+      clearEffectsRef.current = null;
       cancelAnimationFrame(rafId);
       window.removeEventListener('resize', resize);
       window.removeEventListener('pointerdown', onPointerDown);
@@ -432,7 +466,7 @@ export const CosmicPointerVfxLayer: React.FC = React.memo(() => {
     <canvas
       ref={canvasRef}
       aria-hidden="true"
-      className="pointer-events-none fixed inset-0 z-50 h-full w-full"
+      className={`pointer-events-none fixed inset-0 z-50 h-full w-full ${paused ? 'hidden' : ''}`}
     />
   );
 });

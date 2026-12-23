@@ -3,11 +3,13 @@ import {
   AlertCircle,
   ArrowLeftRight,
   Bookmark,
+  Camera,
   Check,
   ChevronLeft,
   ChevronRight,
   Clock,
   Copy,
+  Download,
   Film,
   Loader2,
   Mic,
@@ -34,7 +36,6 @@ import {
   Zap,
 } from 'lucide-react';
 import {Tactile3DButton} from './Studio3DControls';
-import {ModeSpatialPanel, type CosmicSignature} from './CosmicSpatialTransition';
 import {CosmicProcessSimulation, useCosmicSimulation} from './CosmicProcessSimulation';
 import {CosmicSceneBackdrop, type CosmicThemeName, type CosmicSceneVariant} from './CosmicFeatureScenes';
 import {
@@ -45,10 +46,14 @@ import {
   buildStemSeparatorSettings,
   computeLipAlignmentReport,
   computeOptimalLipAlignment,
+  computeVoiceoverScheduleTiming,
   detectLipActivityWindows,
   encodeWavFromChannels,
   extractWaveformPeaks,
+  formatLocalizedStudioError,
+  inspectAudioBufferAudibility,
   processPitchAndPaceChannels,
+  resolveVideoPreviewMixState,
   separateVocalAndMusicStems,
   triggerBlobDownload,
   type LipActivityWindow,
@@ -57,7 +62,12 @@ import {
   type StemPresetId,
   type StemSeparatorSettings,
 } from '../utils/audioAnalysis';
-import {detectVideoCues, extractMonoWavBase64FromVideo} from '../services/geminiClient';
+import {
+  detectVideoCues,
+  extractMonoWavBase64FromVideo,
+  translateScriptLines,
+} from '../services/geminiClient';
+import {SUPPORTED_LANGUAGES} from '../data/voiceCatalog';
 import {
   deleteVideoProjectFromIdb,
   hasAnyAiProviderConfigured,
@@ -66,9 +76,131 @@ import {
   type StoredRecordingEntry,
   type StoredVideoProject,
 } from '../utils/gateAndStorage';
-import {getUiStrings} from '../utils/i18n';
+import {
+  formatLocaleMs,
+  formatLocaleNumber,
+  formatLocalePercent,
+  formatLocaleSeconds,
+  getUiStrings,
+  msg,
+  resolveUiMessage,
+  tKey,
+  type UiMessage,
+} from '../utils/i18n';
+import {getCardTypography, getPageTypography} from '../utils/cosmicTypography';
 
-export type TransitionType = 'crossfade' | 'slide' | 'zoom' | 'flash' | 'none';
+export type TransitionType =
+  | 'crossfade'
+  | 'slide'
+  | 'slide_right'
+  | 'slide_up'
+  | 'zoom'
+  | 'zoom_out'
+  | 'flash'
+  | 'black_dip'
+  | 'blur_in'
+  | 'spin'
+  | 'wipe_left'
+  | 'glitch'
+  | 'none';
+
+export const TRANSITION_OPTIONS: Array<{value: TransitionType; label: string}> = [
+  {value: 'crossfade', label: 'Crossfade / Dissolve'},
+  {value: 'slide', label: 'Slide Left'},
+  {value: 'slide_right', label: 'Slide Right'},
+  {value: 'slide_up', label: 'Slide Up'},
+  {value: 'zoom', label: 'Zoom In Punch'},
+  {value: 'zoom_out', label: 'Zoom Out Reveal'},
+  {value: 'flash', label: 'White Flash'},
+  {value: 'black_dip', label: 'Dip to Black'},
+  {value: 'blur_in', label: 'Blur Dissolve'},
+  {value: 'spin', label: 'Spin Reveal'},
+  {value: 'wipe_left', label: 'Wipe Reveal'},
+  {value: 'glitch', label: 'Glitch Cut'},
+  {value: 'none', label: 'Hard Cut (None)'},
+];
+
+const TRANSITION_LOCALE_KEY: Record<TransitionType, string> = {
+  crossfade: 'videoEditor.transitions.crossfade',
+  slide: 'videoEditor.transitions.slide_left',
+  slide_right: 'videoEditor.transitions.slide_right',
+  slide_up: 'videoEditor.transitions.slide_up',
+  zoom: 'videoEditor.transitions.zoom_in',
+  zoom_out: 'videoEditor.transitions.zoom_out',
+  flash: 'videoEditor.transitions.flash_white',
+  black_dip: 'videoEditor.transitions.fade_black',
+  blur_in: 'videoEditor.transitions.blur_dissolve',
+  spin: 'videoEditor.transitions.spin_in',
+  wipe_left: 'videoEditor.transitions.wipe_horizontal',
+  glitch: 'videoEditor.transitions.glitch_cut',
+  none: 'videoEditor.transitions.none',
+};
+
+export type AspectRatioPreset = 'original' | '16:9' | '9:16' | '1:1' | '4:5';
+export type CaptionPosition = 'bottom' | 'center' | 'top';
+export type CaptionStylePreset = 'amber' | 'white' | 'cyan';
+
+function resolveTimelineStep(
+  segs: VideoSegment[],
+  timelineSec: number,
+  fallbackDurationSec: number,
+): {
+  segment: VideoSegment | undefined;
+  segIndex: number;
+  segLocalElapsedSec: number;
+  sourceTimeSec: number;
+  totalTimelineSec: number;
+} {
+  if (!segs || segs.length === 0) {
+    return {
+      segment: undefined,
+      segIndex: -1,
+      segLocalElapsedSec: 0,
+      sourceTimeSec: Math.max(0, timelineSec),
+      totalTimelineSec: Math.max(0.5, fallbackDurationSec),
+    };
+  }
+  let cursor = 0;
+  let matchedIdx = segs.length - 1;
+  let matchedElapsed = 0;
+  let matchedSource = segs[segs.length - 1].endSec;
+  let found = false;
+
+  for (let i = 0; i < segs.length; i++) {
+    const seg = segs[i];
+    const spd = Math.max(0.25, Math.min(4, seg.speed || 1));
+    const rawSpan = Math.max(0.1, seg.endSec - seg.startSec);
+    const tlDur = rawSpan / spd;
+    if (!found && timelineSec <= cursor + tlDur + 1e-4) {
+      matchedIdx = i;
+      matchedElapsed = Math.max(0, timelineSec - cursor);
+      matchedSource = Math.min(seg.endSec, seg.startSec + matchedElapsed * spd);
+      found = true;
+    }
+    cursor += tlDur;
+  }
+
+  return {
+    segment: segs[matchedIdx],
+    segIndex: matchedIdx,
+    segLocalElapsedSec: matchedElapsed,
+    sourceTimeSec: matchedSource,
+    totalTimelineSec: Math.max(0.5, cursor),
+  };
+}
+
+function formatSrtTimestamp(sec: number): string {
+  const safe = Math.max(0, sec);
+  const h = Math.floor(safe / 3600);
+  const m = Math.floor((safe % 3600) / 60);
+  const s = Math.floor(safe % 60);
+  const ms = Math.round((safe - Math.floor(safe)) * 1000);
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')},${String(ms % 1000).padStart(3, '0')}`;
+}
+
+function formatVttTimestamp(sec: number): string {
+  return formatSrtTimestamp(sec).replace(',', '.');
+}
 
 export interface VideoSegment {
   id: string;
@@ -76,6 +208,7 @@ export interface VideoSegment {
   startSec: number;
   endSec: number;
   transitionType: TransitionType;
+  secondaryTransitionType?: TransitionType;
   transitionDurationSec: number;
   speed: number;
 }
@@ -117,20 +250,196 @@ export interface VideoCaption {
 interface VideoEditorViewProps {
   uiLanguage: string;
   storedRecordings?: StoredRecordingEntry[];
+  selectedTakeId?: string | null;
+  onSelectTakeId?: (takeId: string | null) => void;
+  onOpenDubbing?: () => void;
+  onSendToVoiceEditor?: (takeId: string) => void;
   byokKey?: string;
+  hasAiConfigured?: boolean;
   onAwardXp?: (amount: number) => void;
 }
 
 const MAX_VIDEO_FILE_BYTES = 180 * 1024 * 1024;
 const MAX_AUDIO_DECODE_BYTES = 60 * 1024 * 1024;
 
+const COLOR_GRADING_PRESETS: Array<{
+  id: string;
+  label: string;
+  patch: Partial<VideoEffects>;
+}> = [
+  {
+    id: 'neutral',
+    label: 'Neutral',
+    patch: {colorEnabled: false, contrast: 100, saturation: 100, brightness: 100, warmth: 0, tealOrange: false},
+  },
+  {
+    id: 'teal_orange',
+    label: 'Teal & Orange',
+    patch: {colorEnabled: true, contrast: 110, saturation: 120, brightness: 102, warmth: 6, tealOrange: true},
+  },
+  {
+    id: 'moody_noir',
+    label: 'Moody Noir',
+    patch: {colorEnabled: true, contrast: 130, saturation: 35, brightness: 92, warmth: -12, tealOrange: false},
+  },
+  {
+    id: 'golden_hour',
+    label: 'Golden Hour',
+    patch: {colorEnabled: true, contrast: 110, saturation: 130, brightness: 106, warmth: 26, tealOrange: false},
+  },
+  {
+    id: 'cyberpunk',
+    label: 'Cyberpunk',
+    patch: {colorEnabled: true, contrast: 125, saturation: 145, brightness: 98, warmth: -18, tealOrange: true},
+  },
+  {
+    id: 'vintage',
+    label: 'Vintage Film',
+    patch: {colorEnabled: true, contrast: 95, saturation: 80, brightness: 104, warmth: 16, tealOrange: false},
+  },
+];
+
+const VIDEO_FX_GROUPS = [
+  {
+    title: '1. Color & Cinema Look',
+    theme: 'sapphire-prism' as CosmicThemeName,
+    variant: 'video_fx_cinema' as CosmicSceneVariant,
+    toggle: {id: 'video-fx-color-enabled', name: 'colorEnabled' as const},
+    sliders: [
+      {id: 'video-fx-brightness', name: 'brightness' as const, label: 'Brightness', min: 60, max: 140, step: 2, unit: '%'},
+      {id: 'video-fx-contrast', name: 'contrast' as const, label: 'Contrast', min: 50, max: 180, step: 5, unit: '%'},
+      {id: 'video-fx-saturation', name: 'saturation' as const, label: 'Saturation', min: 0, max: 200, step: 5, unit: '%'},
+      {id: 'video-fx-warmth', name: 'warmth' as const, label: 'Warmth / Temp', min: -40, max: 40, step: 2, unit: ''},
+    ],
+    extraToggle: {
+      label: 'Teal-Orange Cinema LUT Grade',
+      key: 'tealOrange' as const,
+      onText: 'Teal-Orange ON',
+      offText: 'Default Neutral',
+    },
+  },
+  {
+    title: '2. Glow / Bloom Highlight',
+    theme: 'solar-flare' as CosmicThemeName,
+    variant: 'video_fx_bloom' as CosmicSceneVariant,
+    toggle: {id: 'video-fx-glow-enabled', name: 'glowEnabled' as const},
+    sliders: [
+      {id: 'video-fx-glow-intensity', name: 'glowIntensity' as const, label: 'Glow Intensity', min: 0, max: 100, step: 5, unit: '%'},
+      {id: 'video-fx-glow-radius', name: 'glowRadius' as const, label: 'Glow Diffusion Radius', min: 5, max: 40, step: 1, unit: 'px'},
+    ],
+  },
+  {
+    title: '3. Motion Shake & Punch',
+    theme: 'magma-shatter' as CosmicThemeName,
+    variant: 'video_fx_quake' as CosmicSceneVariant,
+    toggle: {id: 'video-fx-shake-enabled', name: 'shakeEnabled' as const},
+    sliders: [
+      {id: 'video-fx-shake-intensity', name: 'shakeIntensity' as const, label: 'Shake Amplitude', min: 0, max: 40, step: 2, unit: 'px'},
+      {id: 'video-fx-shake-frequency', name: 'shakeFrequency' as const, label: 'Shake Frequency', min: 2, max: 20, step: 1, unit: ' Hz'},
+    ],
+  },
+  {
+    title: '4. Vignette, Blur & Chromatic Flash',
+    theme: 'plasma-fusion' as CosmicThemeName,
+    variant: 'video_fx_chromatic' as CosmicSceneVariant,
+    sliders: [
+      {id: 'video-fx-vignette', name: 'vignette' as const, label: 'Vignette Darkness', min: 0, max: 100, step: 5, unit: '%'},
+      {id: 'video-fx-blur', name: 'blur' as const, label: 'Cinematic Blur', min: 0, max: 15, step: 1, unit: 'px'},
+    ],
+    extraToggle: {
+      label: 'Chromatic Edge Flash',
+      key: 'chromaticFlash' as const,
+      onText: 'Glitch Flash ON',
+      offText: 'Off',
+    },
+  },
+] as const;
+
+const FX_GROUP_KEYS = [
+  {
+    titleKey: 'videoEditor.fxGroups.cinemaTitle',
+    sliderKeys: {
+      brightness: 'videoEditor.fxGroups.brightness',
+      contrast: 'videoEditor.fxGroups.contrast',
+      saturation: 'videoEditor.fxGroups.saturation',
+      warmth: 'videoEditor.fxGroups.warmth',
+    } as Record<string, string>,
+    extraToggle: {
+      labelKey: 'videoEditor.fxGroups.tealOrangeLabel',
+      onKey: 'videoEditor.fxGroups.tealOrangeOn',
+      offKey: 'videoEditor.fxGroups.tealOrangeOff',
+    },
+  },
+  {
+    titleKey: 'videoEditor.fxGroups.bloomTitle',
+    sliderKeys: {
+      glowIntensity: 'videoEditor.fxGroups.glowIntensity',
+      glowRadius: 'videoEditor.fxGroups.glowRadius',
+    } as Record<string, string>,
+  },
+  {
+    titleKey: 'videoEditor.fxGroups.shakeTitle',
+    sliderKeys: {
+      shakeIntensity: 'videoEditor.fxGroups.shakeIntensity',
+      shakeFrequency: 'videoEditor.fxGroups.shakeFrequency',
+    } as Record<string, string>,
+  },
+  {
+    titleKey: 'videoEditor.fxGroups.vignetteTitle',
+    sliderKeys: {
+      vignette: 'videoEditor.fxGroups.vignette',
+      blur: 'videoEditor.fxGroups.blur',
+    } as Record<string, string>,
+    extraToggle: {
+      labelKey: 'videoEditor.fxGroups.chromaticFlashLabel',
+      onKey: 'videoEditor.fxGroups.chromaticOn',
+      offKey: 'videoEditor.fxGroups.chromaticOff',
+    },
+  },
+];
+
 export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
   uiLanguage,
   storedRecordings = [],
+  selectedTakeId = null,
+  onSelectTakeId,
+  onOpenDubbing,
+  onSendToVoiceEditor,
   byokKey,
+  hasAiConfigured = false,
   onAwardXp,
 }) => {
-  const t = getUiStrings(uiLanguage);
+  const t = useMemo(() => getUiStrings(uiLanguage), [uiLanguage]);
+  const {
+    pageTypo,
+    stageTypo,
+    emptyTypo,
+    timelineHdrTypo,
+    lipAlignTypo,
+    lipFinetuneTypo,
+    stemSplitTypo,
+    busDeckTypo,
+    lipStatVidTypo,
+    lipStatVocTypo,
+    captionsHdrTypo,
+    fxTypos,
+  } = useMemo(
+    () => ({
+      pageTypo: getPageTypography('video_editor'),
+      stageTypo: getCardTypography('video_editor', 0),
+      emptyTypo: getCardTypography('video_editor', 1),
+      timelineHdrTypo: getCardTypography('video_editor', 2),
+      lipAlignTypo: getCardTypography('video_editor', 3),
+      lipFinetuneTypo: getCardTypography('video_editor', 4),
+      stemSplitTypo: getCardTypography('video_editor', 5),
+      busDeckTypo: getCardTypography('video_editor', 6),
+      lipStatVidTypo: getCardTypography('video_editor', 7),
+      lipStatVocTypo: getCardTypography('video_editor', 8),
+      captionsHdrTypo: getCardTypography('video_editor', 9),
+      fxTypos: [3, 4, 5, 6].map((idx) => getCardTypography('video_editor', idx)),
+    }),
+    [],
+  );
 
   // Video Media State
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
@@ -183,7 +492,8 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
   });
 
   // Voiceover & AI Dialogue-to-Lip Timing Sync
-  const [selectedVoiceTakeId, setSelectedVoiceTakeId] = useState<string>('');
+  const [selectedVoiceTakeId, setSelectedVoiceTakeId] = useState<string>(() => selectedTakeId || '');
+  const [voiceTrackMode, setVoiceTrackMode] = useState<'layer' | 'replace'>('layer');
   const [voiceoverAudioBuffer, setVoiceoverAudioBuffer] = useState<AudioBuffer | null>(null);
   const [voiceoverFileName, setVoiceoverFileName] = useState<string>('');
   const [videoLipWindows, setVideoLipWindows] = useState<LipActivityWindow[]>([]);
@@ -198,8 +508,8 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
   const [lipSyncConfidence, setLipSyncConfidence] = useState<number | null>(null);
 
   const canRunVideoAi = useMemo(
-    () => Boolean(byokKey) || hasAnyAiProviderConfigured(),
-    [byokKey],
+    () => Boolean(hasAiConfigured) || Boolean(byokKey) || hasAnyAiProviderConfigured(),
+    [hasAiConfigured, byokKey],
   );
   const lipAlignmentReport: LipAlignmentReport = useMemo(
     () =>
@@ -225,16 +535,38 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
   const [dubbedVoiceVolume, setDubbedVoiceVolume] = useState(105);
   const [originalVocalsVolume, setOriginalVocalsVolume] = useState(20);
   const [backgroundMusicVolume, setBackgroundMusicVolume] = useState(80);
+  const [autoDuckBgm, setAutoDuckBgm] = useState(false);
   const [dubbedVoiceMuted, setDubbedVoiceMuted] = useState(false);
   const [originalVocalsMuted, setOriginalVocalsMuted] = useState(false);
   const [backgroundMusicMuted, setBackgroundMusicMuted] = useState(false);
 
   // Subtitles / Captions
-  const [captions, setCaptions] = useState<VideoCaption[]>([
-    {id: 'cap-1', startSec: 1.0, endSec: 4.5, text: 'VoiceForge Studio Dubbing Take'},
-  ]);
+  const [captions, setCaptions] = useState<VideoCaption[]>([]);
   const [burnSubtitles, setBurnSubtitles] = useState(true);
   const [captionFontSize, setCaptionFontSize] = useState(26);
+  const [captionPosition, setCaptionPosition] = useState<CaptionPosition>('bottom');
+  const [captionStyle, setCaptionStyle] = useState<CaptionStylePreset>('amber');
+  const [captionTargetLang, setCaptionTargetLang] = useState<string>(uiLanguage);
+  const [isTranslatingCaptions, setIsTranslatingCaptions] = useState(false);
+
+  // Canvas Aspect Ratio & Crop Framing
+  const [aspectRatio, setAspectRatio] = useState<AspectRatioPreset>('original');
+  const [fitMode, setFitMode] = useState<'contain' | 'cover'>('contain');
+
+  const canvasDimensions = useMemo(() => {
+    const baseW = videoWidth || 1280;
+    const baseH = videoHeight || 720;
+    if (aspectRatio === '16:9') return {width: 1280, height: 720};
+    if (aspectRatio === '9:16') return {width: 720, height: 1280};
+    if (aspectRatio === '1:1') return {width: 720, height: 720};
+    if (aspectRatio === '4:5') return {width: 720, height: 900};
+    return {width: baseW, height: baseH};
+  }, [aspectRatio, videoWidth, videoHeight]);
+
+  const totalTimelineDuration = useMemo(
+    () => resolveTimelineStep(segments, 0, videoDurationSec).totalTimelineSec,
+    [segments, videoDurationSec],
+  );
 
   // Playback & Canvas Render State
   const [isPlaying, setIsPlaying] = useState(false);
@@ -268,6 +600,19 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
   const lastPlayheadUiTsRef = useRef<number>(0);
   const audioContextRef = useRef<AudioContext | null>(null);
   const dubbedSourceRef = useRef<AudioBufferSourceNode | null>(null);
+  const backingSourceRef = useRef<AudioBufferSourceNode | null>(null);
+  const vignetteCacheRef = useRef<{key: string; canvas: HTMLCanvasElement} | null>(null);
+  const prevPropTakeIdRef = useRef<string | null>(selectedTakeId ?? null);
+
+  // Sync shared active take whenever App selectedTakeId updates
+  useEffect(() => {
+    if (selectedTakeId && selectedTakeId !== prevPropTakeIdRef.current) {
+      prevPropTakeIdRef.current = selectedTakeId;
+      setSelectedVoiceTakeId(selectedTakeId);
+    } else if (!selectedVoiceTakeId && selectedTakeId && !voiceoverAudioBuffer) {
+      setSelectedVoiceTakeId(selectedTakeId);
+    }
+  }, [selectedTakeId, selectedVoiceTakeId, voiceoverAudioBuffer]);
 
   // Load saved projects from IndexedDB on mount
   useEffect(() => {
@@ -276,27 +621,97 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
     });
   }, []);
 
+  const stopPreviewAudio = useCallback(() => {
+    if (dubbedSourceRef.current) {
+      try {
+        dubbedSourceRef.current.stop();
+      } catch {
+        // already stopped
+      }
+      dubbedSourceRef.current = null;
+    }
+    if (backingSourceRef.current) {
+      try {
+        backingSourceRef.current.stop();
+      } catch {
+        // already stopped
+      }
+      backingSourceRef.current = null;
+    }
+    if (audioContextRef.current && audioContextRef.current.state !== 'closed') {
+      void audioContextRef.current.close();
+      audioContextRef.current = null;
+    }
+  }, []);
+
+  const handleSelectVoiceTake = useCallback(
+    (nextId: string) => {
+      stopPreviewAudio();
+      setSelectedVoiceTakeId(nextId);
+      if (!nextId) {
+        setVoiceoverAudioBuffer(null);
+        setVoiceoverFileName('');
+        setVoiceLipWindows([]);
+        prevPropTakeIdRef.current = null;
+      } else {
+        prevPropTakeIdRef.current = nextId;
+      }
+      onSelectTakeId?.(nextId || null);
+    },
+    [stopPreviewAudio, onSelectTakeId],
+  );
+
   // Cleanup on unmount
   useEffect(() => {
     return () => {
       if (playbackRafRef.current) cancelAnimationFrame(playbackRafRef.current);
       if (videoUrl) URL.revokeObjectURL(videoUrl);
-      if (audioContextRef.current && audioContextRef.current.state !== 'closed') {
-        void audioContextRef.current.close();
-      }
+      stopPreviewAudio();
     };
-  }, [videoUrl]);
+  }, [videoUrl, stopPreviewAudio]);
+
+  // Sync <video> element audio level dynamically for Mix vs Replace Audio preview
+  useEffect(() => {
+    const vid = videoRef.current;
+    if (!vid) return;
+    const mixState = resolveVideoPreviewMixState({
+      voiceTrackMode,
+      hasVoiceover: Boolean(voiceoverAudioBuffer),
+      hasSeparatedStems: Boolean(stemEnabled && separatedStems),
+      backgroundMusicMuted,
+      backgroundMusicVolume,
+      originalVocalsMuted,
+      originalVocalsVolume,
+      isExporting,
+    });
+    vid.muted = mixState.muteVideoElement;
+    vid.volume = mixState.nativeVideoVolume;
+  }, [
+    voiceTrackMode,
+    voiceoverAudioBuffer,
+    stemEnabled,
+    separatedStems,
+    backgroundMusicMuted,
+    backgroundMusicVolume,
+    originalVocalsMuted,
+    originalVocalsVolume,
+    isExporting,
+    videoUrl,
+  ]);
 
   // Decode Selected User Voiceover Take from Stored Recordings
   useEffect(() => {
     if (!selectedVoiceTakeId) {
-      setVoiceoverAudioBuffer(null);
-      setVoiceLipWindows([]);
       return;
     }
 
     const rec = storedRecordings.find((r) => r.id === selectedVoiceTakeId);
-    if (!rec) return;
+    if (!rec) {
+      setVoiceoverAudioBuffer(null);
+      setVoiceoverFileName('');
+      setVoiceLipWindows([]);
+      return;
+    }
 
     let cancelled = false;
     const decodeVoiceTake = async () => {
@@ -310,19 +725,20 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
           return;
         }
         const ctx = new AudioContext();
-        const decoded = await ctx.decodeAudioData(ab.slice(0));
-        void ctx.close();
-        if (!cancelled) {
-          setVoiceoverAudioBuffer(decoded);
-          setVoiceoverFileName(rec.title);
-          // Auto analyze voice speech envelope
-          const mono = decoded.getChannelData(0);
-          const windows = detectLipActivityWindows(mono, decoded.sampleRate, 0.05, 0.018);
-          setVoiceLipWindows(windows);
-          setInfoMsg(`Voiceover "${rec.title}" loaded (${decoded.duration.toFixed(1)}s).`);
+        try {
+          const decoded = await ctx.decodeAudioData(ab.slice(0));
+          if (!cancelled) {
+            setVoiceoverAudioBuffer(decoded);
+            setVoiceoverFileName(rec.title);
+            const mono = decoded.getChannelData(0);
+            const windows = detectLipActivityWindows(mono, decoded.sampleRate, 0.05, 0.018);
+            setVoiceLipWindows(windows);
+          }
+        } finally {
+          void ctx.close();
         }
-      } catch (err) {
-        if (!cancelled) setErrorMsg('Failed to decode selected voice take.');
+      } catch {
+        if (!cancelled) setErrorMsg('Could not load this voice take for video playback.');
       }
     };
 
@@ -370,6 +786,10 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
       setErrorMsg('Unsupported video format. Select an MP4, WebM, or MOV video file.');
       return;
     }
+    if (file.size === 0) {
+      setErrorMsg('Selected video file is empty (0 bytes). Please choose a valid video clip.');
+      return;
+    }
     if (file.size > MAX_VIDEO_FILE_BYTES) {
       setErrorMsg('Video file exceeds 180 MB limit.');
       return;
@@ -412,6 +832,10 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
       } finally {
         void ctx.close();
       }
+    } else {
+      setBackingAudioBuffer(null);
+      setVideoLipWindows([]);
+      setInfoMsg('Clip exceeds 60 MB audio-decode limit; Stem Separation and original audio export are disabled for this file.');
     }
   };
 
@@ -421,20 +845,39 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
     e.target.value = '';
     if (!file) return;
 
+    setErrorMsg('');
+    const ctx = new AudioContext();
     try {
       const ab = await file.arrayBuffer();
-      const ctx = new AudioContext();
       const decoded = await ctx.decodeAudioData(ab);
-      void ctx.close();
+      const mono = decoded.getChannelData(0);
+      const audibility = inspectAudioBufferAudibility(mono, decoded.sampleRate);
+      if (!audibility.isUsable) {
+        setErrorMsg(
+          formatLocalizedStudioError(
+            audibility.isTooShort ? 'short_audio' : 'silent_audio',
+            uiLanguage,
+          ),
+        );
+        return;
+      }
       setVoiceoverAudioBuffer(decoded);
       setVoiceoverFileName(file.name);
       setSelectedVoiceTakeId('');
-      const mono = decoded.getChannelData(0);
+      onSelectTakeId?.(null);
       const windows = detectLipActivityWindows(mono, decoded.sampleRate, 0.05, 0.018);
       setVoiceLipWindows(windows);
-      setInfoMsg(`Custom voiceover "${file.name}" loaded (${decoded.duration.toFixed(1)}s).`);
-    } catch {
-      setErrorMsg('Failed to decode uploaded voiceover file.');
+      setInfoMsg(`Voiceover "${file.name}" attached (${decoded.duration.toFixed(1)}s).`);
+    } catch (err) {
+      setErrorMsg(
+        formatLocalizedStudioError(
+          'decode_failed',
+          uiLanguage,
+          err instanceof Error ? err.message : undefined,
+        ),
+      );
+    } finally {
+      void ctx.close();
     }
   };
 
@@ -485,10 +928,12 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
 
   // Timeline Operations: Split / Cut, Trim, Reorder, Delete
   const handleSplitAtPlayhead = () => {
-    const curSeg = segments[activeSegmentIndex];
+    const step = resolveTimelineStep(segments, playheadTimeSec, videoDurationSec);
+    const curSegIdx = step.segIndex >= 0 ? step.segIndex : activeSegmentIndex;
+    const curSeg = segments[curSegIdx];
     if (!curSeg) return;
 
-    const cutPoint = playheadTimeSec;
+    const cutPoint = Number(step.sourceTimeSec.toFixed(2));
     if (cutPoint <= curSeg.startSec + 0.3 || cutPoint >= curSeg.endSec - 0.3) {
       setErrorMsg('Seek playhead to a position inside the clip (>0.3s from edges) to split.');
       return;
@@ -511,23 +956,25 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
     };
 
     const nextSegs = [...segments];
-    nextSegs.splice(activeSegmentIndex, 1, leftSeg, rightSeg);
+    nextSegs.splice(curSegIdx, 1, leftSeg, rightSeg);
     pushTimelineState(nextSegs);
-    setActiveSegmentIndex(activeSegmentIndex + 1);
+    setActiveSegmentIndex(curSegIdx + 1);
     setInfoMsg(`Clip split at ${cutPoint.toFixed(2)}s into 2 segments.`);
   };
 
-  const handleMoveSegment = (direction: 'left' | 'right') => {
+  const handleMoveSegment = (direction: 'left' | 'right', sourceIdx = activeSegmentIndex) => {
     if (
-      (direction === 'left' && activeSegmentIndex === 0) ||
-      (direction === 'right' && activeSegmentIndex === segments.length - 1)
+      sourceIdx < 0 ||
+      sourceIdx >= segments.length ||
+      (direction === 'left' && sourceIdx === 0) ||
+      (direction === 'right' && sourceIdx === segments.length - 1)
     ) {
       return;
     }
-    const targetIdx = direction === 'left' ? activeSegmentIndex - 1 : activeSegmentIndex + 1;
+    const targetIdx = direction === 'left' ? sourceIdx - 1 : sourceIdx + 1;
     const nextSegs = [...segments];
-    const temp = nextSegs[activeSegmentIndex];
-    nextSegs[activeSegmentIndex] = nextSegs[targetIdx];
+    const temp = nextSegs[sourceIdx];
+    nextSegs[sourceIdx] = nextSegs[targetIdx];
     nextSegs[targetIdx] = temp;
     pushTimelineState(nextSegs);
     setActiveSegmentIndex(targetIdx);
@@ -700,7 +1147,7 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
       return;
     }
     if (!canRunVideoAi) {
-      setErrorMsg('Connect any AI provider key in API Setup to run AI scene & speech recognition.');
+      setErrorMsg(formatLocalizedStudioError('missing_ai_key', uiLanguage));
       return;
     }
     setErrorMsg('');
@@ -783,13 +1230,32 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
         setVoiceLipWindows(aWindows);
       }
 
-      const alignment = computeOptimalLipAlignment(vWindows, aWindows);
-      setSyncOffsetMs(alignment.offsetMs);
-      setSubtlePaceStretch(alignment.recommendedPace);
-      setLipSyncConfidence(alignment.confidence);
-      setInfoMsg(
-        `Lip Sync matched (${alignment.overlapPct}% window overlap): Offset ${alignment.offsetMs > 0 ? `+${alignment.offsetMs}` : alignment.offsetMs}ms · Pacing ${alignment.recommendedPace.toFixed(2)}x.`,
+      const currentReport = computeLipAlignmentReport(
+        vWindows,
+        aWindows,
+        syncOffsetMs,
+        subtlePaceStretch,
       );
+      const alignment = computeOptimalLipAlignment(vWindows, aWindows);
+      const candidateReport = computeLipAlignmentReport(
+        vWindows,
+        aWindows,
+        alignment.offsetMs,
+        alignment.recommendedPace,
+      );
+      if (currentReport.overlapPct > candidateReport.overlapPct) {
+        setLipSyncConfidence(currentReport.overlapPct);
+        setInfoMsg(
+          `Current alignment (${currentReport.overlapPct}% window overlap) is already better than auto-shift (${candidateReport.overlapPct}%) — kept your optimal timing.`,
+        );
+      } else {
+        setSyncOffsetMs(alignment.offsetMs);
+        setSubtlePaceStretch(alignment.recommendedPace);
+        setLipSyncConfidence(alignment.confidence);
+        setInfoMsg(
+          `Lip Sync matched (${candidateReport.overlapPct}% window overlap): Offset ${alignment.offsetMs > 0 ? `+${alignment.offsetMs}` : alignment.offsetMs}ms · Pacing ${alignment.recommendedPace.toFixed(2)}x.`,
+        );
+      }
       onAwardXp?.(25);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Lip sync analysis failed.');
@@ -836,33 +1302,101 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
       }
 
       ctx.save();
-      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = '#05070E';
+      ctx.fillRect(0, 0, w, h);
 
-      // Active segment cut transition envelope
-      const activeSegIdx = segments.findIndex(
-        (s) => timeSec >= s.startSec && timeSec <= s.endSec,
-      );
-      const activeSeg = activeSegIdx >= 0 ? segments[activeSegIdx] : undefined;
+      // Compute Aspect-Ratio Fit (contain letterbox vs cover center-crop)
+      const vidW = video.videoWidth || w || 1280;
+      const vidH = video.videoHeight || h || 720;
+      const vidAspect = vidW / Math.max(1, vidH);
+      const canvasAspect = w / Math.max(1, h);
+      let sx = 0;
+      let sy = 0;
+      let sw = vidW;
+      let sh = vidH;
+      let dx = 0;
+      let dy = 0;
+      let dw = w;
+      let dh = h;
+      if (Math.abs(vidAspect - canvasAspect) > 0.01) {
+        if (fitMode === 'cover') {
+          if (vidAspect > canvasAspect) {
+            sw = Math.round(vidH * canvasAspect);
+            sx = Math.round((vidW - sw) / 2);
+          } else {
+            sh = Math.round(vidW / canvasAspect);
+            sy = Math.round((vidH - sh) / 2);
+          }
+        } else {
+          if (vidAspect > canvasAspect) {
+            dh = Math.round(w / vidAspect);
+            dy = Math.round((h - dh) / 2);
+          } else {
+            dw = Math.round(h * vidAspect);
+            dx = Math.round((w - dw) / 2);
+          }
+        }
+      }
+
+      // Active segment cut transition envelope (supports primary + stacked secondary transition)
+      const tlStep = resolveTimelineStep(segments, timeSec, videoDurationSec);
+      const activeSeg = tlStep.segment;
       let flashAlpha = 0;
+      let blackDipAlpha = 0;
+      let transitionBlurPx = 0;
+      let glitchOffset = 0;
 
-      if (activeSeg && activeSeg.transitionType !== 'none') {
+      const applySingleTransition = (tType: TransitionType | undefined, ease: number) => {
+        if (!tType || tType === 'none') return;
+        if (tType === 'crossfade') {
+          ctx.globalAlpha = Math.max(0.12, ease);
+        } else if (tType === 'slide') {
+          ctx.translate((1 - ease) * w * 0.28, 0);
+        } else if (tType === 'slide_right') {
+          ctx.translate(-(1 - ease) * w * 0.28, 0);
+        } else if (tType === 'slide_up') {
+          ctx.translate(0, (1 - ease) * h * 0.25);
+        } else if (tType === 'zoom') {
+          const scale = 1 + (1 - ease) * 0.24;
+          ctx.translate(w / 2, h / 2);
+          ctx.scale(scale, scale);
+          ctx.translate(-w / 2, -h / 2);
+        } else if (tType === 'zoom_out') {
+          const scale = 0.78 + ease * 0.22;
+          ctx.translate(w / 2, h / 2);
+          ctx.scale(scale, scale);
+          ctx.translate(-w / 2, -h / 2);
+        } else if (tType === 'flash') {
+          flashAlpha = Math.max(flashAlpha, (1 - ease) * 0.75);
+        } else if (tType === 'black_dip') {
+          blackDipAlpha = Math.max(blackDipAlpha, (1 - ease) * 0.88);
+        } else if (tType === 'blur_in') {
+          transitionBlurPx = Math.max(transitionBlurPx, Math.round((1 - ease) * 10));
+        } else if (tType === 'spin') {
+          const angle = (1 - ease) * 0.35;
+          const scale = 0.88 + ease * 0.12;
+          ctx.translate(w / 2, h / 2);
+          ctx.rotate(angle);
+          ctx.scale(scale, scale);
+          ctx.translate(-w / 2, -h / 2);
+        } else if (tType === 'wipe_left') {
+          ctx.beginPath();
+          ctx.rect(0, 0, Math.max(4, w * ease), h);
+          ctx.clip();
+        } else if (tType === 'glitch') {
+          glitchOffset = Math.round((1 - ease) * 14 * Math.sin(ease * Math.PI * 6));
+          ctx.translate(glitchOffset, 0);
+        }
+      };
+
+      if (activeSeg && (activeSeg.transitionType !== 'none' || (activeSeg.secondaryTransitionType && activeSeg.secondaryTransitionType !== 'none'))) {
         const transDur = Math.max(0.15, activeSeg.transitionDurationSec || 0.5);
-        const elapsed = timeSec - activeSeg.startSec;
+        const elapsed = tlStep.segLocalElapsedSec;
         if (elapsed >= 0 && elapsed < transDur) {
           const rawProg = Math.min(1, Math.max(0, elapsed / transDur));
           const ease = 1 - Math.pow(1 - rawProg, 3);
-          if (activeSeg.transitionType === 'crossfade') {
-            ctx.globalAlpha = Math.max(0.15, ease);
-          } else if (activeSeg.transitionType === 'slide') {
-            ctx.translate((1 - ease) * w * 0.25, 0);
-          } else if (activeSeg.transitionType === 'zoom') {
-            const scale = 1 + (1 - ease) * 0.22;
-            ctx.translate(w / 2, h / 2);
-            ctx.scale(scale, scale);
-            ctx.translate(-w / 2, -h / 2);
-          } else if (activeSeg.transitionType === 'flash') {
-            flashAlpha = (1 - ease) * 0.72;
-          }
+          applySingleTransition(activeSeg.transitionType, ease);
+          applySingleTransition(activeSeg.secondaryTransitionType, ease);
         }
       }
 
@@ -872,23 +1406,64 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
 
       // 1. Color & Cinema Look + Sharpness punch + Blur (skip software filter when neutral)
       const baseContrast = effects.colorEnabled ? effects.contrast : 100;
-      const sharpnessBoost = effects.sharpness > 0 ? effects.sharpness * 0.18 : 0;
+      const sharpnessBoost = effects.colorEnabled && effects.sharpness > 0 ? effects.sharpness * 0.12 : 0;
       const contrast = Math.round(baseContrast + sharpnessBoost);
       const saturation = effects.colorEnabled ? effects.saturation : 100;
       const brightness = effects.colorEnabled ? effects.brightness : 100;
-      const blur = effects.blur;
+      const blur = effects.blur + transitionBlurPx;
 
       if (contrast === 100 && saturation === 100 && brightness === 100 && blur === 0) {
         ctx.filter = 'none';
       } else {
         ctx.filter = `contrast(${contrast}%) saturate(${saturation}%) brightness(${brightness}%) blur(${blur}px)`;
       }
-      ctx.drawImage(video, 0, 0, w, h);
+      ctx.drawImage(video, sx, sy, sw, sh, dx, dy, dw, dh);
+
+      // 2. Glow / Bloom / Dreamy Highlight (aligned with active transition/shake transform)
+      if (effects.glowEnabled && effects.glowIntensity > 0) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'screen';
+        ctx.filter = `blur(${effects.glowRadius}px) brightness(130%)`;
+        ctx.globalAlpha = effects.glowIntensity / 100;
+        ctx.drawImage(video, sx, sy, sw, sh, dx, dy, dw, dh);
+        ctx.restore();
+      }
+
+      // Chromatic Glitch / Flash (aligned with active transform)
+      if (effects.chromaticFlash || Math.abs(glitchOffset) > 1) {
+        const shift = Math.abs(glitchOffset) > 1 ? glitchOffset : 4;
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = 0.45;
+        ctx.drawImage(video, sx, sy, sw, sh, dx + shift, dy, dw, dh);
+        ctx.drawImage(video, sx, sy, sw, sh, dx - shift, dy, dw, dh);
+        ctx.restore();
+      }
       ctx.restore();
 
       if (flashAlpha > 0.01) {
         ctx.save();
         ctx.fillStyle = `rgba(255, 255, 255, ${flashAlpha.toFixed(3)})`;
+        ctx.fillRect(0, 0, w, h);
+        ctx.restore();
+      }
+
+      if (blackDipAlpha > 0.01) {
+        ctx.save();
+        ctx.fillStyle = `rgba(0, 0, 0, ${blackDipAlpha.toFixed(3)})`;
+        ctx.fillRect(0, 0, w, h);
+        ctx.restore();
+      }
+
+      // Warmth / Temp Color Balance Overlay
+      if (effects.colorEnabled && Math.abs(effects.warmth) >= 2) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'overlay';
+        const alpha = Math.min(0.32, Math.abs(effects.warmth) / 110);
+        ctx.fillStyle =
+          effects.warmth > 0
+            ? `rgba(245, 158, 11, ${alpha.toFixed(3)})`
+            : `rgba(56, 189, 248, ${alpha.toFixed(3)})`;
         ctx.fillRect(0, 0, w, h);
         ctx.restore();
       }
@@ -905,42 +1480,29 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
         ctx.restore();
       }
 
-      // 2. Glow / Bloom / Dreamy Highlight
-      if (effects.glowEnabled && effects.glowIntensity > 0) {
-        ctx.save();
-        ctx.globalCompositeOperation = 'screen';
-        ctx.filter = `blur(${effects.glowRadius}px) brightness(130%)`;
-        ctx.globalAlpha = effects.glowIntensity / 100;
-        ctx.drawImage(video, 0, 0, w, h);
-        ctx.restore();
-      }
-
-      // 4. Vignette Darkness
+      // 4. Vignette Darkness (cached offscreen radial bitmap so playback avoids recreating gradients per frame)
       if (effects.vignette > 0) {
-        ctx.save();
-        const rad = ctx.createRadialGradient(
-          w / 2,
-          h / 2,
-          Math.min(w, h) * 0.28,
-          w / 2,
-          h / 2,
-          Math.max(w, h) * 0.72,
-        );
-        rad.addColorStop(0, 'rgba(0,0,0,0)');
-        rad.addColorStop(1, `rgba(0,0,0,${effects.vignette / 100})`);
-        ctx.fillStyle = rad;
-        ctx.fillRect(0, 0, w, h);
-        ctx.restore();
+        const vigKey = `${effects.vignette}`;
+        let vigCache = vignetteCacheRef.current;
+        if (!vigCache || vigCache.key !== vigKey) {
+          const vc = document.createElement('canvas');
+          vc.width = 256;
+          vc.height = 256;
+          const vctx = vc.getContext('2d');
+          if (vctx) {
+            const rad = vctx.createRadialGradient(128, 128, 256 * 0.28, 128, 128, 256 * 0.72);
+            rad.addColorStop(0, 'rgba(0,0,0,0)');
+            rad.addColorStop(1, `rgba(0,0,0,${effects.vignette / 100})`);
+            vctx.fillStyle = rad;
+            vctx.fillRect(0, 0, 256, 256);
+          }
+          vigCache = {key: vigKey, canvas: vc};
+          vignetteCacheRef.current = vigCache;
+        }
+        ctx.drawImage(vigCache.canvas, 0, 0, w, h);
       }
 
-      // Chromatic Glitch / Flash
-      if (effects.chromaticFlash) {
-        ctx.save();
-        ctx.globalCompositeOperation = 'lighter';
-        ctx.drawImage(video, 4, 0, w, h);
-        ctx.drawImage(video, -4, 0, w, h);
-        ctx.restore();
-      }
+      // Chromatic Glitch / Flash handled inside active transform block above
 
       // Burn Captions / Subtitles
       if (burnSubtitles) {
@@ -949,42 +1511,54 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
         );
         if (activeCap) {
           ctx.save();
-          ctx.font = `bold ${captionFontSize}px sans-serif`;
+          ctx.font = `700 ${captionFontSize}px "Montserrat", "Poppins", sans-serif`;
           ctx.textAlign = 'center';
           ctx.textBaseline = 'bottom';
 
           const text = activeCap.text;
           const textX = w / 2;
-          const textY = h - 36;
+          const textY =
+            captionPosition === 'top'
+              ? captionFontSize + 36
+              : captionPosition === 'center'
+                ? h / 2 + captionFontSize / 2
+                : h - 36;
           const metrics = ctx.measureText(text);
           const bgPad = 12;
 
           // Subtitle box background
-          ctx.fillStyle = 'rgba(0, 0, 0, 0.72)';
+          ctx.fillStyle = captionStyle === 'white' ? 'rgba(15, 23, 42, 0.85)' : 'rgba(0, 0, 0, 0.72)';
           ctx.beginPath();
-          ctx.roundRect(
-            textX - metrics.width / 2 - bgPad,
-            textY - captionFontSize - bgPad / 2,
-            metrics.width + bgPad * 2,
-            captionFontSize + bgPad + 4,
-            6,
-          );
+          const rx = textX - metrics.width / 2 - bgPad;
+          const ry = textY - captionFontSize - bgPad / 2;
+          const rw = metrics.width + bgPad * 2;
+          const rh = captionFontSize + bgPad + 4;
+          if (typeof ctx.roundRect === 'function') {
+            ctx.roundRect(rx, ry, rw, rh, 6);
+          } else {
+            ctx.rect(rx, ry, rw, rh);
+          }
           ctx.fill();
 
           // Subtitle stroke & fill
           ctx.strokeStyle = '#000000';
           ctx.lineWidth = 3;
           ctx.strokeText(text, textX, textY);
-          ctx.fillStyle = '#F59E0B'; // Amber studio gold
+          ctx.fillStyle =
+            captionStyle === 'white'
+              ? '#FFFFFF'
+              : captionStyle === 'cyan'
+                ? '#67E8F9'
+                : '#F59E0B';
           ctx.fillText(text, textX, textY);
           ctx.restore();
         }
       }
     },
-    [effects, burnSubtitles, captions, captionFontSize, segments],
+    [effects, burnSubtitles, captions, captionFontSize, captionPosition, captionStyle, segments, fitMode, videoDurationSec],
   );
 
-  // Playback Loop for Canvas (draws at display refresh without 60fps React re-renders)
+  // Playback Loop for Canvas (drives real edited timeline: trim, split, reorder, speed)
   useEffect(() => {
     const vid = videoRef.current;
     const canvas = previewCanvasRef.current;
@@ -997,18 +1571,46 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
     }
 
     let rafId = 0;
-    const renderLoop = () => {
-      const curTime = vid.currentTime;
-      playheadTimeRef.current = curTime;
-      drawVideoFrameToCanvas(canvas, vid, curTime);
+    let lastFrameTs = performance.now();
+    let curTimelineSec = playheadTimeRef.current;
+    let lastSegId = '';
 
-      const now = performance.now();
-      if (now - lastPlayheadUiTsRef.current >= 100) {
-        lastPlayheadUiTsRef.current = now;
-        setPlayheadTimeSec(curTime);
+    const renderLoop = (nowTs: number) => {
+      const dt = Math.min(0.1, Math.max(0.001, (nowTs - lastFrameTs) / 1000));
+      lastFrameTs = nowTs;
+      curTimelineSec += dt;
+
+      const step = resolveTimelineStep(segments, curTimelineSec, videoDurationSec);
+      if (curTimelineSec >= step.totalTimelineSec) {
+        vid.pause();
+        stopPreviewAudio();
+        setIsPlaying(false);
+        playheadTimeRef.current = step.totalTimelineSec;
+        setPlayheadTimeSec(step.totalTimelineSec);
+        drawVideoFrameToCanvas(canvas, vid, step.totalTimelineSec);
+        return;
       }
 
-      if (!vid.paused && !vid.ended) {
+      if (step.segment) {
+        const targetRate = Math.max(0.25, Math.min(4, step.segment.speed || 1));
+        if (Math.abs(vid.playbackRate - targetRate) > 0.02) {
+          vid.playbackRate = targetRate;
+        }
+        if (step.segment.id !== lastSegId || Math.abs(vid.currentTime - step.sourceTimeSec) > 0.25) {
+          lastSegId = step.segment.id;
+          vid.currentTime = step.sourceTimeSec;
+        }
+      }
+
+      playheadTimeRef.current = curTimelineSec;
+      drawVideoFrameToCanvas(canvas, vid, curTimelineSec);
+
+      if (nowTs - lastPlayheadUiTsRef.current >= 120) {
+        lastPlayheadUiTsRef.current = nowTs;
+        setPlayheadTimeSec(curTimelineSec);
+      }
+
+      if (!vid.paused) {
         rafId = requestAnimationFrame(renderLoop);
       }
     };
@@ -1017,7 +1619,7 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
     return () => {
       if (rafId) cancelAnimationFrame(rafId);
     };
-  }, [isPlaying, drawVideoFrameToCanvas]);
+  }, [isPlaying, drawVideoFrameToCanvas, segments, videoDurationSec]);
 
   // Redraw static canvas when scrubbed or effects change while paused
   useEffect(() => {
@@ -1032,6 +1634,7 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
   const connectScheduledVoiceover = (
     ctx: AudioContext,
     destination: AudioNode,
+    startAtVideoSec = 0,
   ): AudioBufferSourceNode | null => {
     if (!voiceoverAudioBuffer) return null;
     const vSrc = ctx.createBufferSource();
@@ -1048,17 +1651,98 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
     } else {
       vSrc.buffer = voiceoverAudioBuffer;
     }
+    const schedule = computeVoiceoverScheduleTiming(
+      startAtVideoSec,
+      syncOffsetMs,
+      vSrc.buffer.duration,
+    );
+    if (!schedule.shouldPlay) {
+      return null;
+    }
     const gain = ctx.createGain();
     gain.gain.value = dubbedVoiceMuted ? 0 : Math.max(0, dubbedVoiceVolume / 100);
     vSrc.connect(gain);
     gain.connect(destination);
-    if (syncOffsetMs >= 0) {
-      vSrc.start(ctx.currentTime + syncOffsetMs / 1000);
-    } else {
-      const skipSec = Math.min(Math.max(0, (vSrc.buffer?.duration ?? 0) - 0.05), Math.abs(syncOffsetMs) / 1000);
-      vSrc.start(ctx.currentTime, skipSec);
-    }
+    vSrc.start(ctx.currentTime + schedule.startDelaySec, schedule.offsetIntoAudioSec);
     return vSrc;
+  };
+
+  const connectBackingAudioForMix = (
+    ctx: AudioContext,
+    destination: AudioNode,
+    startAtVideoSec = 0,
+  ): AudioBufferSourceNode | null => {
+    if (!backingAudioBuffer) return null;
+    if (voiceTrackMode === 'replace' && voiceoverAudioBuffer) return null;
+
+    const musicSrc = ctx.createBufferSource();
+    if (stemEnabled && separatedStems) {
+      const syncedStemSettings: StemSeparatorSettings = {
+        ...stemSettings,
+        vocalGainPct: originalVocalsVolume,
+        musicGainPct: backgroundMusicVolume,
+        vocalMuted: originalVocalsMuted,
+        musicMuted: backgroundMusicMuted,
+      };
+      const mixedStems = applyStemMixChannels(separatedStems, syncedStemSettings);
+      const stemBuf = ctx.createBuffer(
+        mixedStems.length,
+        mixedStems[0].length,
+        separatedStems.sampleRate,
+      );
+      for (let c = 0; c < mixedStems.length; c++) {
+        stemBuf.copyToChannel(mixedStems[c], c);
+      }
+      musicSrc.buffer = stemBuf;
+      const bGain = ctx.createGain();
+      bGain.gain.value = 1;
+      if (autoDuckBgm && voiceLipWindows.length > 0 && !backgroundMusicMuted) {
+        const duckFloor = 0.22;
+        const offsetSec = syncOffsetMs / 1000;
+        const now = ctx.currentTime;
+        bGain.gain.setValueAtTime(1, now);
+        for (const win of voiceLipWindows) {
+          const s = win.startSec + offsetSec - startAtVideoSec;
+          const e = win.endSec + offsetSec - startAtVideoSec;
+          if (e <= 0) continue;
+          const startAt = now + Math.max(0, s);
+          const endAt = now + Math.max(0.05, e);
+          bGain.gain.linearRampToValueAtTime(1, Math.max(now, startAt - 0.12));
+          bGain.gain.linearRampToValueAtTime(duckFloor, startAt + 0.04);
+          bGain.gain.setValueAtTime(duckFloor, endAt);
+          bGain.gain.linearRampToValueAtTime(1, endAt + 0.25);
+        }
+      }
+      musicSrc.connect(bGain);
+      bGain.connect(destination);
+    } else {
+      musicSrc.buffer = backingAudioBuffer;
+      const bGain = ctx.createGain();
+      const baseVol = backgroundMusicMuted ? 0 : Math.max(0, backgroundMusicVolume / 100);
+      bGain.gain.value = baseVol;
+      if (autoDuckBgm && voiceLipWindows.length > 0 && baseVol > 0) {
+        const duckVol = baseVol * 0.22;
+        const offsetSec = syncOffsetMs / 1000;
+        const now = ctx.currentTime;
+        bGain.gain.setValueAtTime(baseVol, now);
+        for (const win of voiceLipWindows) {
+          const s = win.startSec + offsetSec - startAtVideoSec;
+          const e = win.endSec + offsetSec - startAtVideoSec;
+          if (e <= 0) continue;
+          const startAt = now + Math.max(0, s);
+          const endAt = now + Math.max(0.05, e);
+          bGain.gain.linearRampToValueAtTime(baseVol, Math.max(now, startAt - 0.12));
+          bGain.gain.linearRampToValueAtTime(duckVol, startAt + 0.04);
+          bGain.gain.setValueAtTime(duckVol, endAt);
+          bGain.gain.linearRampToValueAtTime(baseVol, endAt + 0.25);
+        }
+      }
+      musicSrc.connect(bGain);
+      bGain.connect(destination);
+    }
+    const safeOffset = Math.max(0, Math.min(Math.max(0, musicSrc.buffer.duration - 0.05), startAtVideoSec));
+    musicSrc.start(ctx.currentTime, safeOffset);
+    return musicSrc;
   };
 
   // Master Playback Toggle
@@ -1068,24 +1752,52 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
 
     if (isPlaying) {
       vid.pause();
-      if (dubbedSourceRef.current) {
-        try {
-          dubbedSourceRef.current.stop();
-        } catch {}
-        dubbedSourceRef.current = null;
-      }
+      stopPreviewAudio();
       setIsPlaying(false);
     } else {
       try {
+        stopPreviewAudio();
+        const curPlayhead =
+          playheadTimeRef.current >= totalTimelineDuration - 0.1
+            ? 0
+            : playheadTimeRef.current || 0;
+        if (curPlayhead === 0) {
+          playheadTimeRef.current = 0;
+          setPlayheadTimeSec(0);
+        }
+        const step = resolveTimelineStep(segments, curPlayhead, videoDurationSec);
+        vid.currentTime = step.sourceTimeSec;
+        vid.playbackRate = Math.max(0.25, Math.min(4, step.segment?.speed || 1));
+        const mixState = resolveVideoPreviewMixState({
+          voiceTrackMode,
+          hasVoiceover: Boolean(voiceoverAudioBuffer),
+          hasSeparatedStems: Boolean(stemEnabled && separatedStems),
+          backgroundMusicMuted,
+          backgroundMusicVolume,
+          originalVocalsMuted,
+          originalVocalsVolume,
+          isExporting: false,
+        });
+        vid.muted = mixState.muteVideoElement;
+        vid.volume = mixState.nativeVideoVolume;
         await vid.play();
         setIsPlaying(true);
-        if (voiceoverAudioBuffer) {
+        if (voiceoverAudioBuffer || mixState.useWebAudioBacking) {
           const ctx = new AudioContext();
           audioContextRef.current = ctx;
-          dubbedSourceRef.current = connectScheduledVoiceover(ctx, ctx.destination);
+          if (ctx.state === 'suspended') {
+            await ctx.resume();
+          }
+          if (voiceoverAudioBuffer) {
+            dubbedSourceRef.current = connectScheduledVoiceover(ctx, ctx.destination, curPlayhead);
+          }
+          if (mixState.useWebAudioBacking) {
+            backingSourceRef.current = connectBackingAudioForMix(ctx, ctx.destination, curPlayhead);
+          }
         }
       } catch {
-        setErrorMsg('Video playback blocked. Tap play again.');
+        stopPreviewAudio();
+        setErrorMsg('Video playback could not start. Tap play again.');
       }
     }
   };
@@ -1098,125 +1810,285 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
       return;
     }
 
+    stopPreviewAudio();
+    setIsPlaying(false);
     setIsExporting(true);
     setExportProgressPct(5);
-    setExportStatus('Setting up full-duration audio buses & canvas encoder...');
+    setExportStatus('Setting up audio mix & canvas video encoder...');
     setErrorMsg('');
 
     try {
       const canvas = document.createElement('canvas');
-      canvas.width = videoWidth || 1280;
-      canvas.height = videoHeight || 720;
+      canvas.width = canvasDimensions.width || 1280;
+      canvas.height = canvasDimensions.height || 720;
       const ctx = canvas.getContext('2d');
       if (!ctx) throw new Error('Canvas 2D unavailable.');
 
       const mixCtx = new AudioContext();
-      const dest = mixCtx.createMediaStreamDestination();
-
-      // Bus 1: Stem Backing Music
-      if (backingAudioBuffer) {
-        const musicSrc = mixCtx.createBufferSource();
-        if (stemEnabled && separatedStems) {
-          const mixedStems = applyStemMixChannels(separatedStems, stemSettings);
-          const stemBuf = mixCtx.createBuffer(
-            mixedStems.length,
-            mixedStems[0].length,
-            separatedStems.sampleRate,
-          );
-          for (let c = 0; c < mixedStems.length; c++) {
-            stemBuf.copyToChannel(mixedStems[c], c);
-          }
-          musicSrc.buffer = stemBuf;
-        } else {
-          musicSrc.buffer = backingAudioBuffer;
+      let stream: MediaStream | null = null;
+      let combinedStream: MediaStream | null = null;
+      try {
+        if (mixCtx.state === 'suspended') {
+          await mixCtx.resume();
         }
-        const bGain = mixCtx.createGain();
-        bGain.gain.value = backgroundMusicMuted ? 0 : backgroundMusicVolume / 100;
-        musicSrc.connect(bGain);
-        bGain.connect(dest);
-        musicSrc.start(0);
+        const dest = mixCtx.createMediaStreamDestination();
+
+        // Bus 1: Original / Stem-Separated Video Audio (omitted when Replace Video Audio mode is active)
+        connectBackingAudioForMix(mixCtx, dest, 0);
+
+        // Bus 2: Synchronized Voiceover Take
+        connectScheduledVoiceover(mixCtx, dest, 0);
+
+        stream = canvas.captureStream(30);
+        combinedStream = new MediaStream([
+          ...stream.getVideoTracks(),
+          ...dest.stream.getAudioTracks(),
+        ]);
+
+        const recorderMime = MediaRecorder.isTypeSupported('video/webm;codecs=vp8,opus')
+          ? 'video/webm;codecs=vp8,opus'
+          : 'video/webm';
+        const recorder = new MediaRecorder(combinedStream, {mimeType: recorderMime});
+        const chunks: BlobPart[] = [];
+        recorder.ondataavailable = (ev) => {
+          if (ev.data.size > 0) chunks.push(ev.data);
+        };
+
+        await new Promise<void>((resolve, reject) => {
+          let rafId = 0;
+          let finished = false;
+          const totalDurSec = totalTimelineDuration;
+          let startWallTs = 0;
+          let lastSegId = '';
+
+          const finish = () => {
+            if (finished) return;
+            finished = true;
+            if (recorder.state !== 'inactive') recorder.stop();
+            vid.pause();
+          };
+
+          recorder.onstop = () => {
+            cancelAnimationFrame(rafId);
+            const webmBlob = new Blob(chunks, {type: 'video/webm'});
+            triggerBlobDownload(
+              webmBlob,
+              `${videoFileName.replace(/\.[^/.]+$/, '') || 'voiceforge'}-master-dub-${Date.now()}.webm`,
+            );
+            resolve();
+          };
+
+          recorder.onerror = (e) => {
+            cancelAnimationFrame(rafId);
+            reject(e);
+          };
+
+          let lastExportUiTs = 0;
+          const drawLoop = (nowTs: number) => {
+            if (!startWallTs) startWallTs = nowTs;
+            const tlTime = (nowTs - startWallTs) / 1000;
+            if (tlTime >= totalDurSec) {
+              drawVideoFrameToCanvas(canvas, vid, totalDurSec);
+              finish();
+              return;
+            }
+            const step = resolveTimelineStep(segments, tlTime, totalDurSec);
+            if (step.segment) {
+              const spd = Math.max(0.25, Math.min(4, step.segment.speed || 1));
+              if (Math.abs(vid.playbackRate - spd) > 0.02) {
+                vid.playbackRate = spd;
+              }
+              if (step.segment.id !== lastSegId || Math.abs(vid.currentTime - step.sourceTimeSec) > 0.25) {
+                lastSegId = step.segment.id;
+                vid.currentTime = step.sourceTimeSec;
+              }
+            }
+            drawVideoFrameToCanvas(canvas, vid, tlTime);
+            if (nowTs - lastExportUiTs >= 180) {
+              lastExportUiTs = nowTs;
+              const pct = Math.min(99, Math.round((tlTime / Math.max(0.1, totalDurSec)) * 100));
+              setExportProgressPct(pct);
+              setExportStatus(`Rendering ${tlTime.toFixed(1)}s / ${totalDurSec.toFixed(1)}s (${pct}%)...`);
+            }
+
+            if (!finished) {
+              rafId = requestAnimationFrame(drawLoop);
+            }
+          };
+
+          const firstStep = resolveTimelineStep(segments, 0, totalDurSec);
+          vid.muted = true;
+          vid.currentTime = firstStep.sourceTimeSec;
+          vid.playbackRate = Math.max(0.25, Math.min(4, firstStep.segment?.speed || 1));
+          recorder.start();
+          rafId = requestAnimationFrame(drawLoop);
+          void vid.play().catch(() => {});
+
+          window.setTimeout(finish, Math.round(totalDurSec * 1000) + 900);
+        });
+      } finally {
+        stream?.getTracks().forEach((tr) => tr.stop());
+        combinedStream?.getTracks().forEach((tr) => tr.stop());
+        if (mixCtx.state !== 'closed') {
+          void mixCtx.close();
+        }
       }
-
-      // Bus 2: Synchronized Voiceover Take
-      connectScheduledVoiceover(mixCtx, dest);
-
-      const stream = canvas.captureStream(30);
-      const combinedStream = new MediaStream([
-        ...stream.getVideoTracks(),
-        ...dest.stream.getAudioTracks(),
-      ]);
-
-      const recorderMime = MediaRecorder.isTypeSupported('video/webm;codecs=vp8,opus')
-        ? 'video/webm;codecs=vp8,opus'
-        : 'video/webm';
-      const recorder = new MediaRecorder(combinedStream, {mimeType: recorderMime});
-      const chunks: BlobPart[] = [];
-      recorder.ondataavailable = (ev) => {
-        if (ev.data.size > 0) chunks.push(ev.data);
-      };
-
-      await new Promise<void>((resolve, reject) => {
-        let rafId = 0;
-        let finished = false;
-        const totalDurSec = videoDurationSec;
-
-        const finish = () => {
-          if (finished) return;
-          finished = true;
-          if (recorder.state !== 'inactive') recorder.stop();
-          vid.pause();
-        };
-
-        recorder.onstop = () => {
-          cancelAnimationFrame(rafId);
-          const webmBlob = new Blob(chunks, {type: 'video/webm'});
-          triggerBlobDownload(
-            webmBlob,
-            `${videoFileName.replace(/\.[^/.]+$/, '') || 'voiceforge'}-master-dub-${Date.now()}.webm`,
-          );
-          void mixCtx.close();
-          resolve();
-        };
-
-        recorder.onerror = (e) => {
-          cancelAnimationFrame(rafId);
-          void mixCtx.close();
-          reject(e);
-        };
-
-        let lastExportUiTs = 0;
-        const drawLoop = () => {
-          drawVideoFrameToCanvas(canvas, vid, vid.currentTime);
-          const nowTs = performance.now();
-          if (nowTs - lastExportUiTs >= 200) {
-            lastExportUiTs = nowTs;
-            const pct = Math.min(99, Math.round((vid.currentTime / Math.max(0.1, totalDurSec)) * 100));
-            setExportProgressPct(pct);
-            setExportStatus(`Rendering ${vid.currentTime.toFixed(1)}s / ${totalDurSec.toFixed(1)}s (${pct}%)...`);
-          }
-
-          if (!finished) {
-            rafId = requestAnimationFrame(drawLoop);
-          }
-        };
-
-        vid.currentTime = 0;
-        recorder.start();
-        drawLoop();
-        void vid.play().catch(() => {});
-
-        window.setTimeout(finish, Math.round(totalDurSec * 1000) + 700);
-      });
 
       setExportProgressPct(100);
       setExportStatus('Full-duration master video (.webm) rendered and downloaded.');
       onAwardXp?.(35);
-    } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Export failed.');
+    } catch {
+      setErrorMsg('Could not finish exporting the video. Please try again.');
     } finally {
       setIsExporting(false);
     }
   };
+
+  const handleExportSrt = () => {
+    if (captions.length === 0) {
+      setErrorMsg('Add at least one caption cue before exporting .SRT subtitles.');
+      return;
+    }
+    const srtContent = captions
+      .map(
+        (cap, i) =>
+          `${i + 1}\n${formatSrtTimestamp(cap.startSec)} --> ${formatSrtTimestamp(cap.endSec)}\n${cap.text.trim()}\n`,
+      )
+      .join('\n');
+    const blob = new Blob([srtContent], {type: 'text/plain;charset=utf-8'});
+    triggerBlobDownload(
+      blob,
+      `${videoFileName.replace(/\.[^/.]+$/, '') || 'voiceforge'}-captions.srt`,
+    );
+    setInfoMsg(`Exported ${captions.length} caption cues as .SRT.`);
+  };
+
+  const handleExportVtt = () => {
+    if (captions.length === 0) {
+      setErrorMsg('Add at least one caption cue before exporting .VTT subtitles.');
+      return;
+    }
+    const vttBody = captions
+      .map(
+        (cap, i) =>
+          `${i + 1}\n${formatVttTimestamp(cap.startSec)} --> ${formatVttTimestamp(cap.endSec)}\n${cap.text.trim()}\n`,
+      )
+      .join('\n');
+    const blob = new Blob([`WEBVTT\n\n${vttBody}`], {type: 'text/vtt;charset=utf-8'});
+    triggerBlobDownload(
+      blob,
+      `${videoFileName.replace(/\.[^/.]+$/, '') || 'voiceforge'}-captions.vtt`,
+    );
+    setInfoMsg(`Exported ${captions.length} caption cues as .VTT.`);
+  };
+
+  const handleAutoDetectCaptionCues = () => {
+    const useVoice = voiceLipWindows.length > 0;
+    let sourceWindows = useVoice ? voiceLipWindows : videoLipWindows;
+    if (sourceWindows.length === 0 && (voiceoverAudioBuffer || backingAudioBuffer)) {
+      const buf = voiceoverAudioBuffer || backingAudioBuffer!;
+      const mono = buf.getChannelData(0);
+      sourceWindows = detectLipActivityWindows(mono, buf.sampleRate, 0.05, 0.016);
+      if (voiceoverAudioBuffer) setVoiceLipWindows(sourceWindows);
+      else setVideoLipWindows(sourceWindows);
+    }
+    if (sourceWindows.length === 0) {
+      setErrorMsg('No speech phrases detected yet. Upload a video or pair a dubbed voice track first.');
+      return;
+    }
+    const offsetSec = useVoice ? syncOffsetMs / 1000 : 0;
+    const generated: VideoCaption[] = sourceWindows.slice(0, 40).map((win, idx) => ({
+      id: `cap-auto-${Date.now()}-${idx}`,
+      startSec: Number(Math.max(0, win.startSec + offsetSec).toFixed(2)),
+      endSec: Number(Math.max(0.2, win.endSec + offsetSec).toFixed(2)),
+      text: `Line ${idx + 1} — edit dialogue`,
+    }));
+    setCaptions(generated);
+    setBurnSubtitles(true);
+    setInfoMsg(`Auto-detected ${generated.length} offline caption cues from audio track. Edit the text and export .SRT / .VTT!`);
+  };
+
+  const handleTranslateCaptions = async () => {
+    if (captions.length === 0) {
+      setErrorMsg('Add or auto-detect at least one caption cue before translating.');
+      return;
+    }
+    setIsTranslatingCaptions(true);
+    setErrorMsg('');
+    try {
+      const result = await translateScriptLines({
+        lines: captions.map((c) => ({
+          id: c.id,
+          speaker: 'Speaker',
+          text: c.text,
+          emotionCue: 'Natural',
+          startSec: c.startSec,
+          endSec: c.endSec,
+        })),
+        fromLanguage: 'Auto-detected language',
+        toLanguage: captionTargetLang,
+        genreName: 'Video Subtitles',
+      });
+      setCaptions(
+        result.lines.map((l) => ({
+          id: l.id,
+          startSec: l.startSec,
+          endSec: l.endSec,
+          text: l.text,
+        })),
+      );
+      setInfoMsg(`Translated ${result.lines.length} captions to ${captionTargetLang} (timing preserved).`);
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error
+          ? err.message
+          : 'Caption translation failed. Check your BYOK API key in Settings.',
+      );
+    } finally {
+      setIsTranslatingCaptions(false);
+    }
+  };
+
+  const handleGrabThumbnailPng = () => {
+    const canvas = previewCanvasRef.current;
+    const vid = videoRef.current;
+    if (!canvas || !vid || !videoUrl) {
+      setErrorMsg('Upload a video clip first before capturing a thumbnail frame.');
+      return;
+    }
+    try {
+      drawVideoFrameToCanvas(canvas, vid, playheadTimeSec);
+      canvas.toBlob((blob) => {
+        if (!blob) {
+          setErrorMsg('Could not capture frame thumbnail. Try seeking slightly forward.');
+          return;
+        }
+        triggerBlobDownload(
+          blob,
+          `${videoFileName.replace(/\.[^/.]+$/, '') || 'voiceforge'}-thumbnail.png`,
+        );
+        setInfoMsg(`Saved thumbnail frame (.PNG) at ${playheadTimeSec.toFixed(1)}s.`);
+      }, 'image/png');
+    } catch {
+      setErrorMsg('Could not capture thumbnail frame.');
+    }
+  };
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (e.code === 'Space' && videoUrl) {
+        e.preventDefault();
+        void handleTogglePlay();
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+        e.preventDefault();
+        handleUndoTimeline();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  });
 
   // Save Project to IndexedDB
   const handleSaveProject = async () => {
@@ -1246,10 +2118,10 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
       setCurrentProjectId(proj.id);
       const projs = await loadVideoProjectsFromIdb();
       setSavedProjects(projs);
-      setInfoMsg(`Project "${projectTitle}" saved locally.`);
+      setInfoMsg(tKey(uiLanguage, 'videoEditor.projectSaved', {title: projectTitle}));
       onAwardXp?.(10);
     } else {
-      setErrorMsg(`Save failed: ${res.error}`);
+      setErrorMsg(tKey(uiLanguage, 'videoEditor.projectSaveFailed', {error: res.error || ''}));
     }
   };
 
@@ -1274,7 +2146,7 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
     if (proj.audioMix.voiceTakeId) setSelectedVoiceTakeId(proj.audioMix.voiceTakeId);
     setCaptions(proj.captions || []);
     setBurnSubtitles(proj.burnSubtitles);
-    setInfoMsg(`Loaded project "${proj.title}".`);
+    setInfoMsg(tKey(uiLanguage, 'videoEditor.projectLoaded', {title: proj.title}));
   };
 
   const handleDeleteProject = async (id: string) => {
@@ -1282,22 +2154,24 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
     const projs = await loadVideoProjectsFromIdb();
     setSavedProjects(projs);
     if (currentProjectId === id) setCurrentProjectId('');
-    setInfoMsg('Project deleted from storage.');
+    setInfoMsg(tKey(uiLanguage, 'videoEditor.projectDeleted'));
   };
 
   return (
     <div className="space-y-8 max-w-7xl mx-auto pb-16">
       {/* Top Studio Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-white/[0.07] pb-5">
-        <div>
-          <div className="inline-flex items-center gap-2 text-xs font-semibold text-amber-400">
-            <Film className="w-4 h-4 shrink-0" />
+        <div className="vf-text-plate-compact inline-block">
+          <div className={`${pageTypo.kickerClass} text-[11px] inline-flex items-center gap-2`}>
+            <Film className="w-4 h-4 shrink-0 text-amber-300" />
             <span>{t.videoEditorTitle}</span>
           </div>
-          <h1 className="font-display text-2xl sm:text-3xl font-bold text-slate-100 mt-1">
-            {projectTitle}
+          <h1 className={`${pageTypo.pageHeroClass} text-2xl sm:text-4xl font-bold mt-1`}>
+            {projectTitle === 'VoiceForge Video Edit'
+              ? tKey(uiLanguage, 'videoEditor.defaultEditTitle')
+              : projectTitle}
           </h1>
-          <p className="text-xs text-slate-400 mt-0.5">
+          <p className={`${pageTypo.bodyClass} text-xs leading-relaxed mt-0.5`}>
             {t.videoEditorSubtitle}
           </p>
         </div>
@@ -1309,7 +2183,7 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
             name="videoEditorUpload"
             type="file"
             accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov"
-            aria-label="Upload video file"
+            aria-label={tKey(uiLanguage, 'videoEditor.uploadVideoAria')}
             onChange={(e) => void handleVideoFileSelected(e)}
             className="hidden"
           />
@@ -1321,7 +2195,11 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
             onClick={() => videoInputRef.current?.click()}
             className="min-h-[40px] inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs sm:text-sm whitespace-nowrap"
           >
-            <span>{videoFileName ? 'Replace Video Clip' : 'Upload Video (.MP4 / .WebM)'}</span>
+            <span>
+              {videoFileName
+                ? tKey(uiLanguage, 'videoEditor.replaceVideoBtn')
+                : tKey(uiLanguage, 'videoEditor.uploadVideoBtn')}
+            </span>
           </Tactile3DButton>
 
           <Tactile3DButton
@@ -1332,7 +2210,7 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
             onClick={() => void handleSaveProject()}
             className="min-h-[40px] inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs sm:text-sm font-medium whitespace-nowrap"
           >
-            <span>Save Project</span>
+            <span>{tKey(uiLanguage, 'videoEditor.saveProjectBtn')}</span>
           </Tactile3DButton>
 
           <Tactile3DButton
@@ -1348,10 +2226,14 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
             {isExporting ? (
               <>
                 <Loader2 className="w-4 h-4 animate-spin shrink-0" />
-                <span>Exporting ({exportProgressPct}%)...</span>
+                <span>
+                  {tKey(uiLanguage, 'videoEditor.exportingPctBtn', {
+                    pct: formatLocalePercent(uiLanguage, exportProgressPct),
+                  })}
+                </span>
               </>
             ) : (
-              <span>Export Video (.WebM)</span>
+              <span>{tKey(uiLanguage, 'videoEditor.exportVideoBtn')}</span>
             )}
           </Tactile3DButton>
         </div>
@@ -1362,23 +2244,189 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
         phase={videoRenderSim.phase}
         theme="warp_render"
         progressPct={isExporting ? exportProgressPct : undefined}
-        label="Warping Composite Timeline & 3-Bus Mix (.WebM)..."
-        sublabel={exportStatus || 'Encoding 30fps live canvas effects, captions & synchronized buses'}
+        label={tKey(uiLanguage, 'videoEditor.exportOverlayLabel')}
+        sublabel={exportStatus || tKey(uiLanguage, 'videoEditor.exportOverlaySublabel')}
       />
 
       {/* Notifications */}
       {errorMsg && (
         <div role="alert" className="flex items-center gap-2.5 rounded-lg border border-red-500/40 bg-red-500/10 p-3.5 text-xs sm:text-sm text-red-200">
           <AlertCircle className="w-4 h-4 shrink-0 text-red-400" />
-          <span>{errorMsg}</span>
+          <span>{resolveUiMessage(uiLanguage, errorMsg)}</span>
         </div>
       )}
       {infoMsg && (
         <div role="status" className="flex items-center gap-2.5 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3.5 text-xs sm:text-sm text-amber-200">
           <Check className="w-4 h-4 shrink-0 text-amber-400" />
-          <span>{infoMsg}</span>
+          <span>{resolveUiMessage(uiLanguage, infoMsg)}</span>
         </div>
       )}
+
+      {/* Persistent Paired Voice & Audio Track Bar */}
+      <div
+        data-cosmic-theme="cyan-wave"
+        className="vf-cosmic-surface rounded-xl border border-white/[0.09] p-4 space-y-3"
+      >
+        <CosmicSceneBackdrop variant="video_lip_voice_select" />
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div className="vf-text-plate-compact flex flex-wrap items-center gap-2.5 text-xs">
+            <Mic className="w-4 h-4 text-amber-300 shrink-0" />
+            {voiceoverAudioBuffer ? (
+              <>
+                <span className={`${timelineHdrTypo.titleClass} text-sm font-bold`}>
+                  {t.loadedTakeLbl}:{' '}
+                  <span className="text-emerald-200">{voiceoverFileName}</span>
+                </span>
+                <span className="rounded-md border border-emerald-400/35 bg-emerald-950/50 px-2 py-0.5 text-[11px] font-mono text-emerald-200" dir="ltr">
+                  {voiceoverAudioBuffer.duration.toFixed(1)}s
+                </span>
+              </>
+            ) : (
+              <span className="text-xs sm:text-sm text-slate-200">
+                {t.noTakeSelectedHint}
+              </span>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <label htmlFor="video-paired-voice-take" className="sr-only">
+              {tKey(uiLanguage, 'videoEditor.pairedVoiceTrackAria')}
+            </label>
+            <select
+              id="video-paired-voice-take"
+              name="videoPairedVoiceTake"
+              aria-label={tKey(uiLanguage, 'videoEditor.pairedVoiceTrackAria')}
+              value={selectedVoiceTakeId}
+              onChange={(e) => handleSelectVoiceTake(e.target.value)}
+              className="w-full sm:w-auto min-w-0 sm:min-w-[220px] min-h-[36px] rounded-lg border border-slate-700 bg-[#090C12] px-3 text-xs text-white font-medium"
+            >
+              <option value="">
+                {storedRecordings.length > 0
+                  ? tKey(uiLanguage, 'videoEditor.noVoiceTrackSaved', {
+                      count: formatLocaleNumber(uiLanguage, storedRecordings.length),
+                    })
+                  : tKey(uiLanguage, 'videoEditor.noRecordedTakesYet')}
+              </option>
+              {storedRecordings.map((rec) => (
+                <option key={rec.id} value={rec.id}>
+                  {rec.title} ({rec.durationSec?.toFixed(1) || '0'}s)
+                </option>
+              ))}
+            </select>
+
+            <input
+              ref={voiceInputRef}
+              id="video-paired-voice-upload"
+              name="voiceTakeUpload"
+              type="file"
+              accept="audio/*"
+              aria-label="Upload dubbed voiceover audio file"
+              onChange={(e) => void handleVoiceFileSelected(e)}
+              className="hidden"
+            />
+            <button
+              type="button"
+              onClick={() => voiceInputRef.current?.click()}
+              className="min-h-[36px] rounded-lg border border-slate-700 bg-[#11151E] hover:bg-slate-800 px-3 text-xs font-semibold text-slate-100 whitespace-nowrap"
+            >
+              {tKey(uiLanguage, 'videoEditor.uploadWavBtn')}
+            </button>
+
+            {voiceoverAudioBuffer && selectedVoiceTakeId && onSendToVoiceEditor && (
+              <button
+                type="button"
+                onClick={() => onSendToVoiceEditor(selectedVoiceTakeId)}
+                className="min-h-[36px] inline-flex items-center gap-1.5 rounded-lg border border-cyan-400/45 bg-cyan-950/50 hover:bg-cyan-900/60 px-3 text-xs font-semibold text-cyan-100 whitespace-nowrap"
+              >
+                <Sliders className="w-3.5 h-3.5" />
+                <span>{t.sendToVoiceEditorBtn}</span>
+              </button>
+            )}
+
+            {!voiceoverAudioBuffer && onOpenDubbing && (
+              <button
+                type="button"
+                onClick={onOpenDubbing}
+                className="min-h-[36px] inline-flex items-center gap-1.5 rounded-lg border border-amber-400/50 bg-amber-500/20 hover:bg-amber-500/30 px-3 text-xs font-semibold text-amber-100 whitespace-nowrap"
+              >
+                <Mic className="w-3.5 h-3.5" />
+                <span>{t.goToDubbingBtn}</span>
+              </button>
+            )}
+          </div>
+        </div>
+
+        {voiceoverAudioBuffer && (
+          <div className="pt-2 border-t border-white/[0.07] grid grid-cols-1 md:grid-cols-3 gap-3 items-center text-xs">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setVoiceTrackMode('layer')}
+                aria-pressed={voiceTrackMode === 'layer'}
+                className={`min-h-[32px] px-2.5 py-1 rounded-md border font-semibold whitespace-nowrap transition-colors ${
+                  voiceTrackMode === 'layer'
+                    ? 'border-cyan-400 bg-cyan-500/20 text-cyan-100'
+                    : 'border-slate-700 bg-[#090C12] text-slate-300 hover:border-slate-500'
+                }`}
+              >
+                {t.layerVideoAudioMode}
+              </button>
+              <button
+                type="button"
+                onClick={() => setVoiceTrackMode('replace')}
+                aria-pressed={voiceTrackMode === 'replace'}
+                className={`min-h-[32px] px-2.5 py-1 rounded-md border font-semibold whitespace-nowrap transition-colors ${
+                  voiceTrackMode === 'replace'
+                    ? 'border-amber-400 bg-amber-500/25 text-amber-100'
+                    : 'border-slate-700 bg-[#090C12] text-slate-300 hover:border-slate-500'
+                }`}
+              >
+                {t.replaceVideoAudioMode}
+              </button>
+            </div>
+
+            <div className="flex items-center gap-2.5">
+              <label htmlFor="video-quick-voice-vol" className="text-slate-300 whitespace-nowrap">
+                {tKey(uiLanguage, 'videoEditor.voiceVolLabel')}
+              </label>
+              <input
+                id="video-quick-voice-vol"
+                name="quickDubbedVoiceVolume"
+                type="range"
+                min={0}
+                max={150}
+                step={5}
+                value={dubbedVoiceVolume}
+                onChange={(e) => setDubbedVoiceVolume(Number(e.target.value))}
+                className="flex-1 studio-slider"
+              />
+              <span className="font-mono text-amber-300 w-10 text-end">
+                {formatLocalePercent(uiLanguage, dubbedVoiceVolume)}
+              </span>
+            </div>
+
+            <div className="flex items-center gap-2.5">
+              <label htmlFor="video-quick-sync-offset" className="text-slate-300 whitespace-nowrap">
+                {tKey(uiLanguage, 'videoEditor.offsetLabel')}
+              </label>
+              <input
+                id="video-quick-sync-offset"
+                name="quickSyncOffsetMs"
+                type="range"
+                min={-1200}
+                max={1200}
+                step={10}
+                value={syncOffsetMs}
+                onChange={(e) => setSyncOffsetMs(Number(e.target.value))}
+                className="flex-1 studio-slider"
+              />
+              <span className="font-mono text-emerald-300 w-16 text-end vf-ltr-media">
+                {formatLocaleMs(uiLanguage, syncOffsetMs, true)}
+              </span>
+            </div>
+          </div>
+        )}
+      </div>
 
       {/* Main Dual-Column Studio Workspace */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
@@ -1388,13 +2436,43 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
           className="lg:col-span-7 vf-cosmic-surface rounded-xl border border-white/[0.09] p-5 space-y-4"
         >
           <CosmicSceneBackdrop variant="video_composite_stage" />
-          <div className="flex items-center justify-between text-xs">
-            <span className="font-semibold text-slate-200">Composite Preview</span>
-            {videoFileName && (
-              <span className="font-mono text-amber-400 truncate max-w-[280px]">
-                {videoFileName} ({videoDurationSec}s · {videoWidth}x{videoHeight})
-              </span>
-            )}
+          <div className="vf-text-plate-compact flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span className={`${stageTypo.titleClass} text-base font-bold`}>
+              {tKey(uiLanguage, 'videoEditor.compositePreviewTitle')}
+            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              {videoFileName && (
+                <span className={`${stageTypo.valueClass} vf-ink-warm break-words max-w-full`}>
+                  {videoFileName} ({totalTimelineDuration.toFixed(1)}s · {canvasDimensions.width}x{canvasDimensions.height})
+                </span>
+              )}
+              <div className="flex items-center gap-1" role="group" aria-label={tKey(uiLanguage, 'videoEditor.aspectRatioAria')}>
+                {(['original', '16:9', '9:16', '1:1', '4:5'] as AspectRatioPreset[]).map((ar) => (
+                  <button
+                    key={ar}
+                    type="button"
+                    onClick={() => setAspectRatio(ar)}
+                    className={`rounded px-1.5 py-0.5 text-[10px] font-bold border transition-colors ${
+                      aspectRatio === ar
+                        ? 'border-amber-400 bg-amber-400/20 text-amber-200'
+                        : 'border-white/10 bg-[#0B101D] text-slate-400 hover:text-slate-200'
+                    }`}
+                  >
+                    {ar === 'original' ? tKey(uiLanguage, 'videoEditor.aspectOrig') : ar}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => setFitMode((m) => (m === 'contain' ? 'cover' : 'contain'))}
+                  className="rounded px-1.5 py-0.5 text-[10px] font-bold border border-white/10 bg-[#0B101D] text-cyan-300 hover:border-cyan-400/50"
+                  title={tKey(uiLanguage, 'videoEditor.aspectToggleTitle')}
+                >
+                  {fitMode === 'contain'
+                    ? tKey(uiLanguage, 'videoEditor.aspectFit')
+                    : tKey(uiLanguage, 'videoEditor.aspectFill')}
+                </button>
+              </div>
+            </div>
           </div>
 
           {/* Master Canvas Stage (with fallback video element mounted) */}
@@ -1423,26 +2501,36 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
                           speed: 1.0,
                         },
                       ]);
+                      // Decode a visible non-black preview frame immediately instead of blank 0.00s
+                      if (el.currentTime === 0) {
+                        el.currentTime = Math.min(0.12, dur * 0.02);
+                      }
                     }
                   }}
-                  onEnded={() => setIsPlaying(false)}
+                  onEnded={() => {
+                    stopPreviewAudio();
+                    setIsPlaying(false);
+                  }}
                   className="hidden"
                 />
                 <canvas
                   ref={previewCanvasRef}
-                  width={videoWidth}
-                  height={videoHeight}
+                  width={canvasDimensions.width}
+                  height={canvasDimensions.height}
                   className="h-full w-full object-contain cursor-pointer"
                   onClick={() => void handleTogglePlay()}
                 />
               </>
             ) : (
               <div className="aspect-video w-full rounded-lg border border-dashed border-sky-400/25 vf-cosmic-subcard flex flex-col items-center justify-center p-6 text-center space-y-3">
-                <Film className="w-12 h-12 text-slate-600" />
-                <div className="space-y-1">
-                  <p className="text-sm font-semibold text-slate-200">No video clip loaded yet</p>
-                  <p className="text-xs text-slate-400 max-w-sm">
-                    Upload an MP4, WebM, or MOV clip to trim segments, layer live effects, and match dialogue with AI lip-sync.
+                <CosmicSceneBackdrop variant="video_empty_dropzone" />
+                <Film className="w-12 h-12 text-amber-300/80" />
+                <div className="vf-text-plate-compact space-y-1">
+                  <p className={`${emptyTypo.titleClass} text-base font-bold`}>
+                    {tKey(uiLanguage, 'videoEditor.noVideoLoadedTitle')}
+                  </p>
+                  <p className={`${emptyTypo.bodyClass} text-xs max-w-sm`}>
+                    {tKey(uiLanguage, 'videoEditor.noVideoLoadedDesc')}
                   </p>
                 </div>
               </div>
@@ -1451,14 +2539,19 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
 
           {/* Player Transport & Time Controls */}
           <div className="rounded-lg border border-white/[0.08] vf-cosmic-subcard p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="flex items-center gap-2">
+            <CosmicSceneBackdrop variant="video_controls_bar" />
+            <div className="flex flex-wrap items-center gap-2">
               <Tactile3DButton
                 type="button"
                 variant="amber"
                 disabled={!videoUrl}
                 onClick={() => void handleTogglePlay()}
-                className="min-h-[38px] min-w-[38px] inline-flex items-center justify-center rounded-lg px-2.5 disabled:opacity-40"
-                aria-label={isPlaying ? 'Pause preview' : 'Play preview'}
+                className="min-h-[38px] min-w-[38px] shrink-0 inline-flex items-center justify-center rounded-lg px-2.5 disabled:opacity-40"
+                aria-label={
+                  isPlaying
+                    ? tKey(uiLanguage, 'videoEditor.pausePreviewAria')
+                    : tKey(uiLanguage, 'videoEditor.playPreviewAria')
+                }
               >
                 {isPlaying ? <Pause className="w-4 h-4 fill-current" /> : <Play className="w-4 h-4 fill-current ml-0.5" />}
               </Tactile3DButton>
@@ -1468,16 +2561,19 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
                 variant="dark"
                 disabled={!videoUrl}
                 onClick={() => {
+                  stopPreviewAudio();
                   if (videoRef.current) {
+                    if (!videoRef.current.paused) videoRef.current.pause();
                     videoRef.current.currentTime = 0;
                     playheadTimeRef.current = 0;
                     setPlayheadTimeSec(0);
                   }
+                  setIsPlaying(false);
                 }}
-                className="min-h-[38px] inline-flex items-center gap-1 rounded-lg px-3 text-xs disabled:opacity-40"
+                className="min-h-[38px] shrink-0 inline-flex items-center gap-1 rounded-lg px-3 text-xs disabled:opacity-40 whitespace-nowrap"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
-                <span>Reset</span>
+                <span>{tKey(uiLanguage, 'videoEditor.resetBtn')}</span>
               </Tactile3DButton>
 
               <Tactile3DButton
@@ -1487,15 +2583,19 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
                 variant="dark"
                 disabled={!videoUrl}
                 onClick={handleSplitAtPlayhead}
-                className="min-h-[38px] inline-flex items-center gap-1.5 rounded-lg px-3.5 text-xs font-semibold text-amber-300 disabled:opacity-40"
+                className="min-h-[38px] shrink-0 inline-flex items-center gap-1.5 rounded-lg px-3.5 text-xs font-semibold text-amber-300 disabled:opacity-40 whitespace-nowrap"
               >
-                <span>Split at Cut ({playheadTimeSec.toFixed(1)}s)</span>
+                <span>
+                  {tKey(uiLanguage, 'videoEditor.splitAtCutBtn', {
+                    sec: formatLocaleSeconds(uiLanguage, playheadTimeSec, 1),
+                  })}
+                </span>
               </Tactile3DButton>
             </div>
 
-            <div className="flex items-center gap-3">
-              <div className="font-mono text-xs text-slate-300">
-                <span className="text-amber-400">{playheadTimeSec.toFixed(2)}s</span> / {videoDurationSec.toFixed(2)}s
+            <div className="vf-text-plate-compact flex items-center gap-3">
+              <div className={`${stageTypo.valueClass} text-xs`}>
+                <span className="vf-ink-warm font-bold">{playheadTimeSec.toFixed(2)}s</span> / {totalTimelineDuration.toFixed(2)}s
               </div>
               <div className="flex items-center gap-1">
                 <button
@@ -1503,7 +2603,7 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
                   disabled={historyStack.length === 0}
                   onClick={handleUndoTimeline}
                   className="p-1.5 rounded hover:bg-slate-800 text-slate-400 disabled:opacity-30"
-                  title="Undo timeline cut (Ctrl+Z)"
+                  title={tKey(uiLanguage, 'videoEditor.undoTitle')}
                 >
                   <Undo2 className="w-4 h-4" />
                 </button>
@@ -1512,7 +2612,7 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
                   disabled={futureStack.length === 0}
                   onClick={handleRedoTimeline}
                   className="p-1.5 rounded hover:bg-slate-800 text-slate-400 disabled:opacity-30"
-                  title="Redo timeline cut (Ctrl+Y)"
+                  title={tKey(uiLanguage, 'videoEditor.redoTitle')}
                 >
                   <Redo2 className="w-4 h-4" />
                 </button>
@@ -1523,45 +2623,59 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
           {/* Scrubber Range Input */}
           <div className="space-y-1">
             <label htmlFor="video-playhead-scrubber" className="sr-only">
-              Seek video playhead
+              {tKey(uiLanguage, 'videoEditor.seekPlayheadAria')}
             </label>
             <input
               id="video-playhead-scrubber"
               name="videoPlayheadScrubber"
               type="range"
               min={0}
-              max={videoDurationSec || 0}
+              max={totalTimelineDuration || 0}
               step={0.05}
-              value={playheadTimeSec}
+              value={Math.min(playheadTimeSec, totalTimelineDuration || 0)}
               onChange={(e) => {
                 const sec = Number(e.target.value);
                 playheadTimeRef.current = sec;
                 setPlayheadTimeSec(sec);
+                const step = resolveTimelineStep(segments, sec, videoDurationSec);
                 if (videoRef.current) {
-                  videoRef.current.currentTime = sec;
+                  videoRef.current.currentTime = step.sourceTimeSec;
                 }
               }}
               className="w-full studio-slider"
-              aria-label="Seek video playhead"
+              aria-label={tKey(uiLanguage, 'videoEditor.seekPlayheadAria')}
             />
           </div>
 
           {/* Multi-Segment Timeline Tracks Display */}
           <div className="space-y-2 pt-2">
-            <div className="flex items-center justify-between text-xs">
-              <span className="font-semibold text-slate-200">
-                Multi-Clip Timeline ({segments.length} segment{segments.length > 1 ? 's' : ''})
+            <div className="vf-text-plate-compact flex items-center justify-between text-xs">
+              <span className={`${timelineHdrTypo.titleClass} text-sm font-bold`}>
+                {tKey(uiLanguage, 'videoEditor.timelineHeading', {
+                  count: formatLocaleNumber(uiLanguage, segments.length),
+                })}
               </span>
-              <span className="text-[11px] text-slate-400">Click a clip to select &amp; edit transition</span>
+              <span className={`${timelineHdrTypo.subtitleClass} text-[11px]`}>
+                {tKey(uiLanguage, 'videoEditor.timelineHint')}
+              </span>
             </div>
 
             <div className="space-y-2">
               {segments.map((seg, idx) => {
+                const segTypo = getCardTypography('video_editor', 3 + idx);
                 const segThemeMap: Record<TransitionType, CosmicThemeName> = {
                   crossfade: 'aurora-calm',
                   slide: 'cyan-wave',
+                  slide_right: 'cyan-wave',
+                  slide_up: 'cyan-wave',
                   zoom: 'violet-void',
+                  zoom_out: 'violet-void',
                   flash: 'magma-shatter',
+                  black_dip: 'indigo-warp',
+                  blur_in: 'aurora-calm',
+                  spin: 'plasma-fusion',
+                  wipe_left: 'emerald-crown',
+                  glitch: 'magma-shatter',
                   none: 'sapphire-prism',
                 };
                 return (
@@ -1575,28 +2689,34 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
                       : 'border-white/[0.08] hover:border-sky-400/35'
                   }`}
                 >
-                  <CosmicSceneBackdrop variant="voice_trimmer_laser" />
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <CosmicSceneBackdrop variant="voice_trimmer_laser" accentIndex={idx} />
+                  <div className="vf-text-plate-compact flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      <span className="text-xs font-semibold text-slate-100">{seg.name}</span>
-                      <span className="font-mono text-[11px] text-amber-400">
-                        {seg.startSec.toFixed(1)}s – {seg.endSec.toFixed(1)}s ({(seg.endSec - seg.startSec).toFixed(1)}s)
+                      <span className={`${segTypo.titleClass} text-sm font-bold`}>
+                        {seg.name === 'Clip 1'
+                          ? tKey(uiLanguage, 'videoEditor.defaultClipName')
+                          : seg.name === 'Main Video'
+                            ? tKey(uiLanguage, 'videoEditor.mainVideoName')
+                            : seg.name}
+                      </span>
+                      <span className={`${segTypo.valueClass} vf-ink-warm text-[11px] vf-ltr-media`}>
+                        {formatLocaleSeconds(uiLanguage, seg.startSec, 1)} – {formatLocaleSeconds(uiLanguage, seg.endSec, 1)} ({formatLocaleSeconds(uiLanguage, seg.endSec - seg.startSec, 1)})
                       </span>
                     </div>
 
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       {/* Transition selector between cuts */}
                       <div className="flex items-center gap-1.5">
                         <label
                           htmlFor={`video-seg-transition-${seg.id}`}
                           className="text-[11px] text-slate-400"
                         >
-                          Cut Transition:
+                          {tKey(uiLanguage, 'videoEditor.cutTransitionLabel')}
                         </label>
                         <select
                           id={`video-seg-transition-${seg.id}`}
                           name={`segmentTransition-${idx}`}
-                          aria-label={`Cut transition for ${seg.name}`}
+                          aria-label={tKey(uiLanguage, 'videoEditor.cutTransitionAria', {name: seg.name})}
                           value={seg.transitionType}
                           onChange={(e) => {
                             const val = e.target.value as TransitionType;
@@ -1606,11 +2726,30 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
                           }}
                           className="rounded border border-slate-700 bg-[#11151E] px-2 py-0.5 text-[11px] text-slate-200 font-medium"
                         >
-                          <option value="crossfade">Crossfade / Dissolve</option>
-                          <option value="slide">Slide / Wipe</option>
-                          <option value="zoom">Zoom In/Out Punch</option>
-                          <option value="flash">Flash / Glitch Cut</option>
-                          <option value="none">Hard Cut (None)</option>
+                          {TRANSITION_OPTIONS.map((opt) => (
+                            <option key={opt.value} value={opt.value}>
+                              {tKey(uiLanguage, TRANSITION_LOCALE_KEY[opt.value], undefined, opt.label)}
+                            </option>
+                          ))}
+                        </select>
+                        <select
+                          aria-label={tKey(uiLanguage, 'videoEditor.stackedTransitionAria', {name: seg.name})}
+                          value={seg.secondaryTransitionType || 'none'}
+                          onChange={(e) => {
+                            const val = e.target.value as TransitionType;
+                            const next = [...segments];
+                            next[idx] = {...next[idx], secondaryTransitionType: val};
+                            pushTimelineState(next);
+                          }}
+                          className="rounded border border-slate-700 bg-[#11151E] px-2 py-0.5 text-[11px] text-amber-300 font-medium"
+                          title={tKey(uiLanguage, 'videoEditor.stackSecondFxTitle')}
+                        >
+                          <option value="none">{tKey(uiLanguage, 'videoEditor.stackSecondFxBtn')}</option>
+                          {TRANSITION_OPTIONS.filter((opt) => opt.value !== 'none').map((opt) => (
+                            <option key={opt.value} value={opt.value}>
+                              + {tKey(uiLanguage, TRANSITION_LOCALE_KEY[opt.value], undefined, opt.label)}
+                            </option>
+                          ))}
                         </select>
                       </div>
 
@@ -1619,25 +2758,25 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
                         type="button"
                         onClick={(e) => {
                           e.stopPropagation();
-                          handleMoveSegment('left');
+                          handleMoveSegment('left', idx);
                         }}
                         disabled={idx === 0}
                         className="p-1 rounded bg-[#11151E] hover:bg-slate-800 text-slate-400 disabled:opacity-30"
-                        title="Move Clip Left"
+                        title={tKey(uiLanguage, 'videoEditor.moveLeftTitle')}
                       >
-                        <MoveLeft className="w-3 h-3" />
+                        <MoveLeft className="w-3 h-3 rtl-flip" />
                       </button>
                       <button
                         type="button"
                         onClick={(e) => {
                           e.stopPropagation();
-                          handleMoveSegment('right');
+                          handleMoveSegment('right', idx);
                         }}
                         disabled={idx === segments.length - 1}
                         className="p-1 rounded bg-[#11151E] hover:bg-slate-800 text-slate-400 disabled:opacity-30"
-                        title="Move Clip Right"
+                        title={tKey(uiLanguage, 'videoEditor.moveRightTitle')}
                       >
-                        <MoveRight className="w-3 h-3" />
+                        <MoveRight className="w-3 h-3 rtl-flip" />
                       </button>
                       <button
                         type="button"
@@ -1646,7 +2785,7 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
                           handleDuplicateSegment(idx);
                         }}
                         className="p-1 rounded bg-[#11151E] hover:bg-slate-800 text-slate-400"
-                        title="Duplicate Clip"
+                        title={tKey(uiLanguage, 'videoEditor.duplicateClipTitle')}
                       >
                         <Copy className="w-3 h-3" />
                       </button>
@@ -1657,7 +2796,7 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
                           handleDeleteSegment(idx);
                         }}
                         className="p-1 rounded bg-[#11151E] hover:bg-red-950/40 text-red-400"
-                        title="Delete Clip"
+                        title={tKey(uiLanguage, 'videoEditor.deleteClipTitle')}
                       >
                         <Trash2 className="w-3 h-3" />
                       </button>
@@ -1672,7 +2811,7 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
                           key: 'startSec' as const,
                           id: `video-seg-trim-start-${seg.id}`,
                           name: `segmentTrimStart-${idx}`,
-                          label: 'Trim Start',
+                          label: tKey(uiLanguage, 'videoEditor.trimStartLabel'),
                           min: 0,
                           max: Math.max(0, seg.endSec - 0.5),
                         },
@@ -1680,15 +2819,15 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
                           key: 'endSec' as const,
                           id: `video-seg-trim-end-${seg.id}`,
                           name: `segmentTrimEnd-${idx}`,
-                          label: 'Trim End',
+                          label: tKey(uiLanguage, 'videoEditor.trimEndLabel'),
                           min: seg.startSec + 0.5,
                           max: videoDurationSec,
                         },
                       ].map((trim) => (
-                        <div key={trim.id}>
-                          <div className="flex justify-between text-[11px] text-slate-400">
+                        <div key={trim.id} className="vf-text-plate-compact">
+                          <div className="flex justify-between text-[11px] vf-ink-light">
                             <label htmlFor={trim.id}>{trim.label}</label>
-                            <span className="font-mono text-amber-400">{seg[trim.key].toFixed(2)}s</span>
+                            <span className="vf-font-montserrat tabular-nums vf-ink-warm font-bold">{seg[trim.key].toFixed(2)}s</span>
                           </div>
                           <input
                             id={trim.id}
@@ -1708,6 +2847,58 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
                           />
                         </div>
                       ))}
+                      <div className="vf-text-plate-compact">
+                        <div className="flex justify-between text-[11px] vf-ink-light">
+                          <label htmlFor={`video-seg-speed-${seg.id}`}>
+                            {tKey(uiLanguage, 'videoEditor.clipSpeedLabel')}
+                          </label>
+                          <span className="vf-font-montserrat tabular-nums vf-ink-warm font-bold">
+                            {(seg.speed || 1).toFixed(2)}x
+                          </span>
+                        </div>
+                        <input
+                          id={`video-seg-speed-${seg.id}`}
+                          name={`segmentSpeed-${idx}`}
+                          type="range"
+                          min={0.5}
+                          max={2.0}
+                          step={0.05}
+                          value={seg.speed || 1}
+                          onChange={(e) => {
+                            const val = Number(e.target.value);
+                            setSegments((prev) =>
+                              prev.map((s, sIdx) => (sIdx === idx ? {...s, speed: val} : s)),
+                            );
+                          }}
+                          className="w-full studio-slider"
+                        />
+                      </div>
+                      <div className="vf-text-plate-compact">
+                        <div className="flex justify-between text-[11px] vf-ink-light">
+                          <label htmlFor={`video-seg-tdur-${seg.id}`}>
+                            {tKey(uiLanguage, 'videoEditor.transitionDurationLabel')}
+                          </label>
+                          <span className="vf-font-montserrat tabular-nums vf-ink-warm font-bold">
+                            {(seg.transitionDurationSec || 0.5).toFixed(2)}s
+                          </span>
+                        </div>
+                        <input
+                          id={`video-seg-tdur-${seg.id}`}
+                          name={`segmentTransitionDur-${idx}`}
+                          type="range"
+                          min={0.15}
+                          max={1.5}
+                          step={0.05}
+                          value={seg.transitionDurationSec || 0.5}
+                          onChange={(e) => {
+                            const val = Number(e.target.value);
+                            setSegments((prev) =>
+                              prev.map((s, sIdx) => (sIdx === idx ? {...s, transitionDurationSec: val} : s)),
+                            );
+                          }}
+                          className="w-full studio-slider"
+                        />
+                      </div>
                     </div>
                   )}
                 </div>
@@ -1733,17 +2924,18 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
           }
           className="lg:col-span-5 vf-cosmic-surface rounded-xl border border-white/[0.09] p-5 space-y-5"
         >
-          {/* Section Navigation Tabs */}
-          <div className="flex items-center gap-2 border-b border-white/[0.07] pb-3.5 overflow-x-auto no-scrollbar">
+          <CosmicSceneBackdrop variant="video_tabs_deck" />
+          {/* Section Navigation Tabs (flex-wrap + shrink-0 ensures full legible labels across all mobile widths) */}
+          <div className="flex flex-wrap items-center gap-2 border-b border-white/[0.07] pb-3.5">
             <Tactile3DButton
               type="button"
               icon="fx"
               iconSize="xs"
               variant={activeTabSection === 'effects' ? 'amber' : 'dark'}
               onClick={() => setActiveTabSection('effects')}
-              className="px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap inline-flex items-center gap-1.5"
+              className="min-h-[36px] shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap inline-flex items-center gap-1.5"
             >
-              <span>Effects (4)</span>
+              <span>{tKey(uiLanguage, 'videoEditor.tabEffects')}</span>
             </Tactile3DButton>
             <Tactile3DButton
               type="button"
@@ -1752,9 +2944,9 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
               variant={activeTabSection === 'lipsync' ? 'amber' : 'dark'}
               vfxTone="cyan"
               onClick={() => setActiveTabSection('lipsync')}
-              className="px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap inline-flex items-center gap-1.5"
+              className="min-h-[36px] shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap inline-flex items-center gap-1.5"
             >
-              <span>Lip-Sync &amp; Timing</span>
+              <span>{tKey(uiLanguage, 'videoEditor.tabLipSync')}</span>
             </Tactile3DButton>
             <Tactile3DButton
               type="button"
@@ -1763,9 +2955,9 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
               variant={activeTabSection === 'audio' ? 'amber' : 'dark'}
               vfxTone="emerald"
               onClick={() => setActiveTabSection('audio')}
-              className="px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap inline-flex items-center gap-1.5"
+              className="min-h-[36px] shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap inline-flex items-center gap-1.5"
             >
-              <span>Stems &amp; Mixer</span>
+              <span>{tKey(uiLanguage, 'videoEditor.tabStemsMixer')}</span>
             </Tactile3DButton>
             <Tactile3DButton
               type="button"
@@ -1773,9 +2965,9 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
               iconSize="xs"
               variant={activeTabSection === 'captions' ? 'amber' : 'dark'}
               onClick={() => setActiveTabSection('captions')}
-              className="px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap inline-flex items-center gap-1.5"
+              className="min-h-[36px] shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap inline-flex items-center gap-1.5"
             >
-              <span>Captions</span>
+              <span>{tKey(uiLanguage, 'videoEditor.tabCaptions')}</span>
             </Tactile3DButton>
             <Tactile3DButton
               type="button"
@@ -1783,9 +2975,13 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
               iconSize="xs"
               variant={activeTabSection === 'projects' ? 'amber' : 'dark'}
               onClick={() => setActiveTabSection('projects')}
-              className="px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap inline-flex items-center gap-1.5"
+              className="min-h-[36px] shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap inline-flex items-center gap-1.5"
             >
-              <span>Projects ({savedProjects.length})</span>
+              <span>
+                {tKey(uiLanguage, 'videoEditor.tabProjects', {
+                  count: formatLocaleNumber(uiLanguage, savedProjects.length),
+                })}
+              </span>
             </Tactile3DButton>
           </div>
 
@@ -1801,111 +2997,73 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
             compact
             label={
               isSeparatingStems
-                ? 'Isolating Dialogue & Music Stems...'
+                ? tKey(uiLanguage, 'videoEditor.simSplittingStems')
                 : isAnalyzingLipSync
-                  ? 'Aligning Lip Windows with OLA Stretch...'
+                  ? tKey(uiLanguage, 'videoEditor.simAligningLip')
                   : isSamplingVisualMotion
-                    ? 'Scanning Frame Luminance & Lip Cadence...'
-                    : 'Analyzing Video Scene & Speech Cues...'
+                    ? tKey(uiLanguage, 'videoEditor.simScanningFrames')
+                    : tKey(uiLanguage, 'videoEditor.simAnalyzingScene')
             }
-            sublabel="Computing frame motion vectors, speech energy & phase stems"
+            sublabel={tKey(uiLanguage, 'videoEditor.simSublabel')}
           />
 
-          <ModeSpatialPanel
-            modeKey={activeTabSection}
-            signature={
-              (
-                {
-                  timeline: 'gates',
-                  effects: 'nova',
-                  lipsync: 'nebula',
-                  audio: 'singularity',
-                  captions: 'constellation',
-                  projects: 'astrolabe',
-                } as Record<typeof activeTabSection, CosmicSignature>
-              )[activeTabSection]
-            }
-          >
+          <div>
           {/* TAB 1: 4 STACKABLE LIVE EFFECTS */}
           {activeTabSection === 'effects' && (
             <div className="space-y-5">
-              <div className="space-y-1">
-                <h3 className="text-sm font-semibold text-slate-100">Layered Live Effects</h3>
-                <p className="text-xs text-slate-400">
-                  Layer all 4 visual effects simultaneously. All active layers render live on Canvas and in the exported WebM.
+              <div className="vf-text-plate-compact space-y-2">
+                <h3 className={`${pageTypo.sectionHeaderClass} text-base font-bold`}>
+                  {tKey(uiLanguage, 'videoEditor.effectsHeading')}
+                </h3>
+                <p className={`${pageTypo.bodyClass} text-xs`}>
+                  {tKey(uiLanguage, 'videoEditor.effectsDesc')}
                 </p>
+                <div className="flex flex-wrap gap-1.5 pt-1">
+                  {COLOR_GRADING_PRESETS.map((preset) => {
+                    const presetLabel = tKey(
+                      uiLanguage,
+                      `videoEditor.colorPresets.${preset.id}`,
+                      undefined,
+                      preset.label,
+                    );
+                    return (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        onClick={() => {
+                          setEffects((p) => ({...p, ...preset.patch}));
+                          setInfoMsg(
+                            tKey(uiLanguage, 'videoEditor.appliedPresetNotice', {
+                              label: presetLabel,
+                            }),
+                          );
+                        }}
+                        className="rounded-md border border-white/10 bg-[#11151E] hover:border-amber-400/60 hover:text-amber-300 px-2.5 py-1 text-[11px] font-semibold text-slate-200 transition-colors"
+                      >
+                        {presetLabel}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
 
-              {(
-                [
-                  {
-                    title: '1. Color & Cinema Look',
-                    toggle: {id: 'video-fx-color-enabled', name: 'colorEnabled' as const},
-                    sliders: [
-                      {id: 'video-fx-contrast', name: 'contrast' as const, label: 'Contrast', min: 50, max: 180, step: 5, unit: '%'},
-                      {id: 'video-fx-saturation', name: 'saturation' as const, label: 'Saturation', min: 0, max: 200, step: 5, unit: '%'},
-                    ],
-                    extraToggle: {
-                      label: 'Teal-Orange Cinema LUT Grade',
-                      key: 'tealOrange' as const,
-                      onText: 'Teal-Orange ON',
-                      offText: 'Default Neutral',
-                    },
-                  },
-                  {
-                    title: '2. Glow / Bloom Highlight',
-                    toggle: {id: 'video-fx-glow-enabled', name: 'glowEnabled' as const},
-                    sliders: [
-                      {id: 'video-fx-glow-intensity', name: 'glowIntensity' as const, label: 'Glow Intensity', min: 0, max: 100, step: 5, unit: '%'},
-                      {id: 'video-fx-glow-radius', name: 'glowRadius' as const, label: 'Glow Diffusion Radius', min: 5, max: 40, step: 1, unit: 'px'},
-                    ],
-                  },
-                  {
-                    title: '3. Motion Shake & Punch',
-                    toggle: {id: 'video-fx-shake-enabled', name: 'shakeEnabled' as const},
-                    sliders: [
-                      {id: 'video-fx-shake-intensity', name: 'shakeIntensity' as const, label: 'Shake Amplitude', min: 0, max: 40, step: 2, unit: 'px'},
-                      {id: 'video-fx-shake-frequency', name: 'shakeFrequency' as const, label: 'Shake Frequency', min: 2, max: 20, step: 1, unit: ' Hz'},
-                    ],
-                  },
-                  {
-                    title: '4. Vignette, Blur & Chromatic Flash',
-                    sliders: [
-                      {id: 'video-fx-vignette', name: 'vignette' as const, label: 'Vignette Darkness', min: 0, max: 100, step: 5, unit: '%'},
-                      {id: 'video-fx-blur', name: 'blur' as const, label: 'Cinematic Blur', min: 0, max: 15, step: 1, unit: 'px'},
-                    ],
-                    extraToggle: {
-                      label: 'Chromatic Edge Flash',
-                      key: 'chromaticFlash' as const,
-                      onText: 'Glitch Flash ON',
-                      offText: 'Off',
-                    },
-                  },
-                ] as const
-              ).map((group, fxIdx) => {
-                const fxThemes: CosmicThemeName[] = [
-                  'sapphire-prism',
-                  'solar-flare',
-                  'magma-shatter',
-                  'plasma-fusion',
-                ];
-                const fxVariants: CosmicSceneVariant[] = [
-                  'video_fx_cinema',
-                  'video_fx_bloom',
-                  'video_fx_quake',
-                  'video_fx_chromatic',
-                ];
+              {VIDEO_FX_GROUPS.map((group, fxIdx) => {
+                const fxTypo = fxTypos[fxIdx];
+                const fxKeys = FX_GROUP_KEYS[fxIdx];
                 return (
                 <div
                   key={group.title}
-                  data-cosmic-theme={fxThemes[fxIdx]}
+                  data-cosmic-theme={group.theme}
                   className="rounded-lg border border-white/[0.08] vf-cosmic-subcard p-3.5 space-y-3"
                 >
-                  <CosmicSceneBackdrop variant={fxVariants[fxIdx]} />
+                  <CosmicSceneBackdrop variant={group.variant} />
+                  <div className="vf-text-plate-compact space-y-2.5">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold text-slate-200">{group.title}</span>
+                    <span className={`${fxTypo.titleClass} text-sm font-bold`}>
+                      {tKey(uiLanguage, fxKeys.titleKey, undefined, group.title)}
+                    </span>
                     {'toggle' in group && group.toggle && (
-                      <label htmlFor={group.toggle.id} className="flex items-center gap-2 cursor-pointer text-xs text-slate-400">
+                      <label htmlFor={group.toggle.id} className="flex items-center gap-2 cursor-pointer text-xs vf-ink-light vf-font-poppins font-medium">
                         <input
                           id={group.toggle.id}
                           name={group.toggle.name}
@@ -1914,16 +3072,20 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
                           onChange={(e) => setEffects((p) => ({...p, [group.toggle!.name]: e.target.checked}))}
                           className="rounded border-slate-700 bg-[#11151E] text-amber-500 focus:ring-amber-500"
                         />
-                        <span>Active</span>
+                        <span>{tKey(uiLanguage, 'videoEditor.activeBadge')}</span>
                       </label>
                     )}
                   </div>
                   <div className="space-y-2 text-xs">
                     {group.sliders.map((sl) => (
                       <div key={sl.id}>
-                        <div className="flex justify-between text-[11px] text-slate-400">
-                          <label htmlFor={sl.id}>{sl.label}</label>
-                          <span className="font-mono text-amber-400">{effects[sl.name]}{sl.unit}</span>
+                        <div className="flex justify-between text-[11px] vf-ink-light">
+                          <label htmlFor={sl.id} className={fxTypo.bodyClass}>
+                            {tKey(uiLanguage, fxKeys.sliderKeys[sl.name] || '', undefined, sl.label)}
+                          </label>
+                          <span className={`${fxTypo.valueClass} vf-ink-warm font-bold vf-ltr-media`}>
+                            {formatLocaleNumber(uiLanguage, effects[sl.name])}{sl.unit}
+                          </span>
                         </div>
                         <input
                           id={sl.id}
@@ -1938,24 +3100,29 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
                         />
                       </div>
                     ))}
-                    {'extraToggle' in group && group.extraToggle && (
+                    {'extraToggle' in group && group.extraToggle && fxKeys.extraToggle && (
                       <div className="flex items-center justify-between pt-1">
-                        <span className="text-[11px] text-slate-300">{group.extraToggle.label}</span>
+                        <span className={`${fxTypo.bodyClass} text-[11px]`}>
+                          {tKey(uiLanguage, fxKeys.extraToggle.labelKey, undefined, group.extraToggle.label)}
+                        </span>
                         <button
                           type="button"
                           onClick={() =>
                             setEffects((p) => ({...p, [group.extraToggle!.key]: !p[group.extraToggle!.key]}))
                           }
-                          className={`px-2.5 py-1 rounded text-[11px] font-semibold border ${
+                          className={`px-2.5 py-1 rounded text-[11px] vf-font-montserrat font-bold border ${
                             effects[group.extraToggle.key]
-                              ? 'border-amber-400 bg-amber-500/20 text-amber-300'
-                              : 'border-slate-700 bg-[#11151E] text-slate-400'
+                              ? 'border-amber-400 bg-amber-400 vf-ink-dark'
+                              : 'border-slate-700 bg-[#11151E] vf-ink-light'
                           }`}
                         >
-                          {effects[group.extraToggle.key] ? group.extraToggle.onText : group.extraToggle.offText}
+                          {effects[group.extraToggle.key]
+                            ? tKey(uiLanguage, fxKeys.extraToggle.onKey, undefined, group.extraToggle.onText)
+                            : tKey(uiLanguage, fxKeys.extraToggle.offKey, undefined, group.extraToggle.offText)}
                         </button>
                       </div>
                     )}
+                  </div>
                   </div>
                 </div>
                 );
@@ -1966,13 +3133,13 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
           {/* TAB 2: AI DIALOGUE-TO-LIP TIMING SYNC ENGINE */}
           {activeTabSection === 'lipsync' && (
             <div className="space-y-5">
-              <div className="space-y-1">
-                <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-400">
-                  <Zap className="w-4 h-4" />
-                  <span>AI Dialogue-to-Lip Timing &amp; Pacing Engine</span>
+              <div className="vf-text-plate-compact space-y-1">
+                <div className={`${pageTypo.sectionHeaderClass} inline-flex items-center gap-1.5 text-sm font-bold`}>
+                  <Zap className="w-4 h-4 text-amber-300" />
+                  <span>{tKey(uiLanguage, 'videoEditor.lipSyncHeading')}</span>
                 </div>
-                <p className="text-xs text-slate-400">
-                  Detect target speech/motion windows directly from video frames or audio, align voiceover timing with pitch-preserving OLA stretch (0.85x–1.15x), and generate scene beat captions.
+                <p className={`${pageTypo.bodyClass} text-xs`}>
+                  {tKey(uiLanguage, 'videoEditor.lipSyncDesc')}
                 </p>
               </div>
 
@@ -1993,7 +3160,11 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
                     className="flex-1 min-h-[36px] inline-flex items-center justify-center gap-1.5 rounded-lg px-3 text-xs font-semibold disabled:opacity-40"
                   >
                     {isSamplingVisualMotion && <Loader2 className="w-3.5 h-3.5 animate-spin text-amber-400" />}
-                    <span>{isSamplingVisualMotion ? 'Scanning Frames...' : 'Detect Lip / Motion Cues'}</span>
+                    <span>
+                      {isSamplingVisualMotion
+                        ? tKey(uiLanguage, 'videoEditor.scanningFramesBtn')
+                        : tKey(uiLanguage, 'videoEditor.detectLipCuesBtn')}
+                    </span>
                   </Tactile3DButton>
 
                   <Tactile3DButton
@@ -2007,24 +3178,35 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
                     className="flex-1 min-h-[36px] inline-flex items-center justify-center gap-1.5 rounded-lg px-3 text-xs font-semibold disabled:opacity-40"
                   >
                     {isRecognizingVideoScene && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                    <span>{isRecognizingVideoScene ? 'Listening to Clip...' : 'AI Scene & Speech Cues'}</span>
+                    <span>
+                      {isRecognizingVideoScene
+                        ? tKey(uiLanguage, 'videoEditor.listeningClipBtn')
+                        : tKey(uiLanguage, 'videoEditor.aiSceneCuesBtn')}
+                    </span>
                   </Tactile3DButton>
                 </div>
 
                 {(detectedSceneSummary || detectedAudioTranscript) && (
                   <div className="rounded border border-white/[0.08] vf-cosmic-subcard p-2.5 space-y-1 text-[11px]">
+                    <CosmicSceneBackdrop variant="video_lip_readout" />
+                    <div className="vf-text-plate-compact space-y-1">
                     {detectedSceneSummary && (
-                      <p className="text-slate-200">
-                        <span className="font-semibold text-amber-300">Scene Readout:</span>{' '}
+                      <p className="vf-ink-white vf-font-poppins">
+                        <span className="font-bold vf-ink-warm">
+                          {tKey(uiLanguage, 'videoEditor.sceneReadoutLabel')}
+                        </span>{' '}
                         {detectedSceneSummary}
                       </p>
                     )}
                     {detectedAudioTranscript && (
-                      <p className="text-slate-400">
-                        <span className="font-semibold text-emerald-300">Heard in Raw Audio:</span>{' '}
+                      <p className="vf-ink-light vf-font-raleway">
+                        <span className="font-bold vf-ink-emerald">
+                          {tKey(uiLanguage, 'videoEditor.heardInAudioLabel')}
+                        </span>{' '}
                         {detectedAudioTranscript}
                       </p>
                     )}
+                    </div>
                   </div>
                 )}
               </div>
@@ -2034,48 +3216,42 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
                 data-cosmic-theme="indigo-warp"
                 className="rounded-lg border border-white/[0.08] vf-cosmic-subcard p-3.5 space-y-3"
               >
-                <CosmicSceneBackdrop variant="voice_stem_fission" />
-                <label htmlFor="video-lip-voice-take" className="block text-xs font-semibold text-slate-200">
-                  Select Dubbed Voice Take
+                <CosmicSceneBackdrop variant="video_lip_voice_select" />
+                <label htmlFor="video-lip-voice-take" className={`vf-text-plate-compact inline-block ${getCardTypography('video_editor', 2).titleClass} text-sm font-bold`}>
+                  {tKey(uiLanguage, 'videoEditor.selectDubbedTakeAria')}
                 </label>
                 <div className="flex flex-col sm:flex-row gap-2">
                   <select
                     id="video-lip-voice-take"
                     name="selectedVoiceTakeId"
                     value={selectedVoiceTakeId}
-                    onChange={(e) => setSelectedVoiceTakeId(e.target.value)}
-                    className="flex-1 rounded-lg border border-slate-700 bg-[#11151E] px-3 py-2 text-xs text-slate-100 font-mono"
+                    onChange={(e) => handleSelectVoiceTake(e.target.value)}
+                    className="flex-1 rounded-lg border border-slate-700 bg-[#11151E] px-3 py-2 text-xs vf-ink-white vf-font-montserrat tabular-nums"
                   >
-                    <option value="">-- Choose from {storedRecordings.length} Recorded Takes --</option>
+                    <option value="">
+                      {tKey(uiLanguage, 'videoEditor.chooseRecordedTakes', {
+                        count: formatLocaleNumber(uiLanguage, storedRecordings.length),
+                      })}
+                    </option>
                     {storedRecordings.map((rec) => (
                       <option key={rec.id} value={rec.id}>
-                        {rec.title} ({rec.durationSec?.toFixed(1) || '0'}s)
+                        {rec.title} ({formatLocaleSeconds(uiLanguage, rec.durationSec || 0, 1)})
                       </option>
                     ))}
                   </select>
 
-                  <input
-                    ref={voiceInputRef}
-                    id="video-lip-voice-upload"
-                    name="voiceTakeUpload"
-                    type="file"
-                    accept="audio/*"
-                    aria-label="Upload dubbed voiceover audio file"
-                    onChange={(e) => void handleVoiceFileSelected(e)}
-                    className="hidden"
-                  />
                   <button
                     type="button"
                     onClick={() => voiceInputRef.current?.click()}
-                    className="px-3 py-2 rounded-lg border border-slate-700 bg-[#11151E] hover:bg-slate-800 text-xs font-medium text-slate-300 whitespace-nowrap"
+                    className="px-3 py-2 rounded-lg border border-slate-700 bg-[#11151E] hover:bg-slate-800 text-xs vf-font-montserrat font-bold vf-ink-white whitespace-nowrap"
                   >
-                    Upload .WAV
+                    {tKey(uiLanguage, 'videoEditor.uploadWavBtn')}
                   </button>
                 </div>
 
                 {voiceoverFileName && (
-                  <p className="text-[11px] font-mono text-emerald-400">
-                    Active Voice: {voiceoverFileName} ({voiceoverAudioBuffer?.duration.toFixed(2)}s)
+                  <p className="vf-text-plate-compact text-[11px] vf-font-montserrat tabular-nums vf-ink-emerald font-semibold">
+                    {t.loadedTakeLbl}: {voiceoverFileName} ({voiceoverAudioBuffer?.duration.toFixed(2)}s)
                   </p>
                 )}
               </div>
@@ -2085,9 +3261,11 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
                 data-cosmic-theme="cyan-wave"
                 className="rounded-lg border border-amber-500/35 bg-amber-500/10 vf-cosmic-subcard p-4 space-y-3"
               >
-                <CosmicSceneBackdrop variant="video_lip_sync" />
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-slate-200">Auto Dialogue-to-Lip Timing</span>
+                <CosmicSceneBackdrop variant="video_lip_align" />
+                <div className="vf-text-plate-compact flex items-center justify-between gap-2">
+                  <span className={`${lipAlignTypo.titleClass} text-sm font-bold`}>
+                    {tKey(uiLanguage, 'videoEditor.autoTimingHeading')}
+                  </span>
                   <Tactile3DButton
                     type="button"
                     icon={isAnalyzingLipSync ? undefined : 'lipsync'}
@@ -2098,34 +3276,61 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
                     className="min-h-[38px] inline-flex items-center gap-1.5 rounded-lg px-3.5 text-xs font-bold disabled:opacity-40"
                   >
                     {isAnalyzingLipSync && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                    <span>{isAnalyzingLipSync ? 'Analyzing Envelopes...' : '1-Click Smart Align'}</span>
+                    <span>
+                      {isAnalyzingLipSync
+                        ? tKey(uiLanguage, 'videoEditor.analyzingEnvelopesBtn')
+                        : tKey(uiLanguage, 'videoEditor.smartAlignBtn')}
+                    </span>
                   </Tactile3DButton>
                 </div>
 
                 <div className="grid grid-cols-2 gap-2 text-xs">
-                  <div className="rounded vf-cosmic-subcard border border-white/[0.08] p-2 flex items-center justify-between">
-                    <span className="text-slate-400">Video Cues:</span>
-                    <span className="font-mono text-amber-400">{videoLipWindows.length}</span>
+                  <div className="rounded vf-cosmic-subcard border border-white/[0.08] p-2">
+                    <CosmicSceneBackdrop variant="video_lip_stat_vid" />
+                    <div className="vf-text-plate-compact flex items-center justify-between gap-2">
+                      <span className={`${lipStatVidTypo.titleClass} text-xs font-bold`}>
+                        {tKey(uiLanguage, 'videoEditor.videoCuesLabel')}
+                      </span>
+                      <span className={`${lipStatVidTypo.valueClass} vf-ink-warm font-extrabold`}>
+                        {formatLocaleNumber(uiLanguage, videoLipWindows.length)}
+                      </span>
+                    </div>
                   </div>
-                  <div className="rounded vf-cosmic-subcard border border-white/[0.08] p-2 flex items-center justify-between">
-                    <span className="text-slate-400">Voice Phrases:</span>
-                    <span className="font-mono text-emerald-400">{voiceLipWindows.length}</span>
+                  <div className="rounded vf-cosmic-subcard border border-white/[0.08] p-2">
+                    <CosmicSceneBackdrop variant="video_lip_stat_voc" />
+                    <div className="vf-text-plate-compact flex items-center justify-between gap-2">
+                      <span className={`${lipStatVocTypo.titleClass} text-xs font-bold`}>
+                        {tKey(uiLanguage, 'videoEditor.voicePhrasesLabel')}
+                      </span>
+                      <span className={`${lipStatVocTypo.valueClass} vf-ink-emerald font-extrabold`}>
+                        {formatLocaleNumber(uiLanguage, voiceLipWindows.length)}
+                      </span>
+                    </div>
                   </div>
                 </div>
 
                 {/* Live Visual Lip-Alignment Window Track */}
                 {(videoLipWindows.length > 0 || voiceLipWindows.length > 0) && (
                   <div className={`rounded-lg border border-white/[0.08] vf-cosmic-subcard p-2.5 space-y-2 ${videoAiSim.revealClass}`}>
-                    <div className="flex items-center justify-between text-[11px]">
-                      <span className="text-slate-300 font-semibold">Visual Cue Alignment Map</span>
-                      <span className="font-mono text-emerald-400">
-                        {lipAlignmentReport.overlapPct}% overlap · {lipAlignmentReport.matchedCues}/{lipAlignmentReport.totalTargetCues} matched · Δ {lipAlignmentReport.avgDeltaMs}ms
+                    <CosmicSceneBackdrop variant="video_lip_map" />
+                    <div className="vf-text-plate-compact flex items-center justify-between text-[11px]">
+                      <span className={`${lipAlignTypo.subtitleClass} font-bold`}>
+                        {tKey(uiLanguage, 'videoEditor.visualCueMapTitle')}
+                      </span>
+                      <span className="vf-font-montserrat tabular-nums vf-ink-emerald font-bold vf-ltr-media">
+                        {tKey(uiLanguage, 'videoEditor.overlapDeltaStats', {
+                          overlap: formatLocalePercent(uiLanguage, lipAlignmentReport.overlapPct),
+                          matched: `${formatLocaleNumber(uiLanguage, lipAlignmentReport.matchedCues)}/${formatLocaleNumber(uiLanguage, lipAlignmentReport.totalTargetCues)}`,
+                          delta: formatLocaleMs(uiLanguage, lipAlignmentReport.avgDeltaMs),
+                        })}
                       </span>
                     </div>
 
                     <div className="space-y-1.5">
-                      <div className="text-[10px] text-amber-300">Video Lip / Speech Windows</div>
-                      <div className="relative h-3.5 w-full rounded bg-slate-900 overflow-hidden">
+                      <div className="text-[10px] text-amber-300">
+                        {tKey(uiLanguage, 'videoEditor.videoLipWindowsLabel')}
+                      </div>
+                      <div className="vf-ltr-media relative h-3.5 w-full rounded bg-slate-900 overflow-hidden">
                         {videoLipWindows.map((w, idx) => {
                           const total = Math.max(videoDurationSec, 1);
                           const leftPct = Math.max(0, Math.min(100, (w.startSec / total) * 100));
@@ -2135,14 +3340,19 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
                               key={`vid-win-${idx}`}
                               className="absolute top-0.5 bottom-0.5 rounded-sm bg-amber-400/85"
                               style={{left: `${leftPct}%`, width: `${widthPct}%`}}
-                              title={`Video cue ${w.startSec.toFixed(2)}s - ${w.endSec.toFixed(2)}s`}
+                              title={tKey(uiLanguage, 'videoEditor.cueTooltip', {
+                                start: formatLocaleSeconds(uiLanguage, w.startSec, 2),
+                                end: formatLocaleSeconds(uiLanguage, w.endSec, 2),
+                              })}
                             />
                           );
                         })}
                       </div>
 
-                      <div className="text-[10px] text-emerald-300">Shifted &amp; Stretched Voiceover Take</div>
-                      <div className="relative h-3.5 w-full rounded bg-slate-900 overflow-hidden">
+                      <div className="text-[10px] text-emerald-300">
+                        {tKey(uiLanguage, 'videoEditor.shiftedVoiceoverLabel')}
+                      </div>
+                      <div className="vf-ltr-media relative h-3.5 w-full rounded bg-slate-900 overflow-hidden">
                         {lipAlignmentReport.shiftedVoiceWindows.map((w, idx) => {
                           const total = Math.max(videoDurationSec, 1);
                           const clippedStart = Math.max(0, w.startSec);
@@ -2156,7 +3366,10 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
                               key={`voc-win-${idx}`}
                               className="absolute top-0.5 bottom-0.5 rounded-sm bg-emerald-400/85"
                               style={{left: `${leftPct}%`, width: `${widthPct}%`}}
-                              title={`Voice cue ${w.startSec.toFixed(2)}s - ${w.endSec.toFixed(2)}s`}
+                              title={tKey(uiLanguage, 'videoEditor.voiceCueTooltip', {
+                                start: formatLocaleSeconds(uiLanguage, w.startSec, 2),
+                                end: formatLocaleSeconds(uiLanguage, w.endSec, 2),
+                              })}
                             />
                           );
                         })}
@@ -2166,9 +3379,16 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
                 )}
 
                 {lipSyncConfidence !== null && (
-                  <div className="rounded vf-cosmic-subcard border border-white/[0.08] p-2 text-xs flex justify-between">
-                    <span className="text-slate-400">Sync Match Confidence:</span>
-                    <span className="font-mono text-emerald-400">{Math.round(lipSyncConfidence * 100)}%</span>
+                  <div className="rounded vf-cosmic-subcard border border-white/[0.08] p-2 text-xs">
+                    <CosmicSceneBackdrop variant="video_lip_confidence" />
+                    <div className="vf-text-plate-compact flex justify-between">
+                      <span className="vf-ink-light vf-font-poppins">
+                        {tKey(uiLanguage, 'videoEditor.syncMatchConfidence')}
+                      </span>
+                      <span className="vf-font-montserrat tabular-nums vf-ink-emerald font-bold">
+                        {formatLocalePercent(uiLanguage, Math.round(lipSyncConfidence * 100))}
+                      </span>
+                    </div>
                   </div>
                 )}
               </div>
@@ -2178,22 +3398,27 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
                 data-cosmic-theme="emerald-crown"
                 className="rounded-lg border border-white/[0.08] vf-cosmic-subcard p-3.5 space-y-3 text-xs"
               >
-                <CosmicSceneBackdrop variant="voice_trimmer_laser" />
+                <CosmicSceneBackdrop variant="video_lip_finetune" />
+                <div className="vf-text-plate-compact space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="font-semibold text-slate-200">A/V Sync Offset Fine-Tune</span>
+                  <span className={`${lipFinetuneTypo.titleClass} text-sm font-bold`}>
+                    {tKey(uiLanguage, 'videoEditor.fineTuneHeading')}
+                  </span>
                   <button
                     type="button"
                     onClick={handleAutoSnapLipCue}
-                    className="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-amber-300 font-medium text-[11px]"
+                    className="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 vf-ink-warm vf-font-montserrat font-bold text-[11px]"
                   >
-                    Auto-Snap to First Lip Cue
+                    {tKey(uiLanguage, 'videoEditor.autoSnapBtn')}
                   </button>
                 </div>
 
                 <div>
-                  <div className="flex justify-between text-[11px] text-slate-400">
-                    <label htmlFor="video-lip-sync-offset">Sync Offset (positive delays voice, negative trims lead-in)</label>
-                    <span className="font-mono text-amber-400">
+                  <div className="flex justify-between text-[11px] vf-ink-light">
+                    <label htmlFor="video-lip-sync-offset">
+                      {tKey(uiLanguage, 'videoEditor.syncOffsetSliderLabel')}
+                    </label>
+                    <span className={`${lipFinetuneTypo.valueClass} vf-ink-warm font-bold`}>
                       {syncOffsetMs > 0 ? `+${syncOffsetMs}` : syncOffsetMs} ms
                     </span>
                   </div>
@@ -2201,8 +3426,8 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
                     id="video-lip-sync-offset"
                     name="syncOffsetMs"
                     type="range"
-                    min={-1200}
-                    max={1200}
+                    min={-1500}
+                    max={1500}
                     step={10}
                     value={syncOffsetMs}
                     onChange={(e) => setSyncOffsetMs(Number(e.target.value))}
@@ -2217,11 +3442,11 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
                       type="button"
                       onClick={() =>
                         setSyncOffsetMs((p) =>
-                          delta === 0 ? 0 : Math.max(-1200, Math.min(1200, p + delta)),
+                          delta === 0 ? 0 : Math.max(-1500, Math.min(1500, p + delta)),
                         )
                       }
-                      className={`px-2 py-1 rounded bg-[#11151E] border border-slate-700 hover:bg-slate-800 font-mono text-[11px] ${
-                        delta === 0 ? 'text-amber-300' : ''
+                      className={`px-2 py-1 rounded bg-[#11151E] border border-slate-700 hover:bg-slate-800 vf-font-montserrat tabular-nums font-bold text-[11px] ${
+                        delta === 0 ? 'vf-ink-warm' : 'vf-ink-white'
                       }`}
                     >
                       {delta > 0 ? `+${delta}ms` : `${delta}ms`}
@@ -2230,9 +3455,13 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
                 </div>
 
                 <div>
-                  <div className="flex justify-between text-[11px] text-slate-400">
-                    <label htmlFor="video-lip-pace-stretch">Subtle OLA Pace Stretch</label>
-                    <span className="font-mono text-amber-400">{subtlePaceStretch.toFixed(2)}x</span>
+                  <div className="flex justify-between text-[11px] vf-ink-light">
+                    <label htmlFor="video-lip-pace-stretch">
+                      {tKey(uiLanguage, 'videoEditor.olaStretchLabel')}
+                    </label>
+                    <span className={`${lipFinetuneTypo.valueClass} vf-ink-warm font-bold`}>
+                      {formatLocaleNumber(uiLanguage, subtlePaceStretch, {minimumFractionDigits: 2, maximumFractionDigits: 2})}x
+                    </span>
                   </div>
                   <input
                     id="video-lip-pace-stretch"
@@ -2247,9 +3476,10 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
                   />
                 </div>
 
-                <p className="text-[11px] text-slate-500 pt-1 border-t border-white/[0.07] leading-relaxed">
-                  Note: Timing sync aligns speech envelope and pace using OLA stretching and 3-bus mixing; video faces are not modified.
+                <p className={`${lipFinetuneTypo.bodyClass} text-[11px] pt-1 border-t border-white/[0.07] leading-relaxed`}>
+                  {tKey(uiLanguage, 'videoEditor.lipSyncCaveat')}
                 </p>
+                </div>
               </div>
             </div>
           )}
@@ -2257,11 +3487,45 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
           {/* TAB 3: STEMS & AUDIO MIXER */}
           {activeTabSection === 'audio' && (
             <div className="space-y-5">
-              <div className="space-y-1">
-                <h3 className="text-sm font-semibold text-slate-100">Vocal &amp; Music Stem Mixer</h3>
-                <p className="text-xs text-slate-400">
-                  Separate dialogue vocals from backing music, then balance all 3 tracks.
+              <div className="vf-text-plate-compact space-y-1">
+                <h3 className={`${pageTypo.sectionHeaderClass} text-base font-bold`}>
+                  {tKey(uiLanguage, 'videoEditor.stemsMixerHeading')}
+                </h3>
+                <p className={`${pageTypo.bodyClass} text-xs`}>
+                  {tKey(uiLanguage, 'videoEditor.stemsMixerDesc')}
                 </p>
+              </div>
+
+              {/* One-Click Auto-Ducking BGM (Podcast / Dubbing Sidechain) */}
+              <div className="rounded-lg border border-cyan-500/25 bg-cyan-500/5 px-3.5 py-2.5 flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="text-xs font-bold text-cyan-200 vf-font-poppins">
+                    Auto-Duck BGM (Voice Priority)
+                  </div>
+                  <div className="text-[11px] text-slate-400">
+                    Dips background music to 22% automatically whenever your dubbed voice speaks (works in preview &amp; export).
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  aria-pressed={autoDuckBgm}
+                  onClick={() => {
+                    const next = !autoDuckBgm;
+                    setAutoDuckBgm(next);
+                    setInfoMsg(
+                      next
+                        ? 'Auto-Duck BGM enabled — music dips automatically under spoken dialogue.'
+                        : 'Auto-Duck BGM disabled.',
+                    );
+                  }}
+                  className={`shrink-0 px-3 py-1.5 rounded-lg border text-xs font-bold transition ${
+                    autoDuckBgm
+                      ? 'border-cyan-400 bg-cyan-500/25 text-cyan-100'
+                      : 'border-slate-700 bg-[#11151E] text-slate-300 hover:bg-slate-800'
+                  }`}
+                >
+                  {autoDuckBgm ? 'ON' : 'OFF'}
+                </button>
               </div>
 
               {/* Stem Separation Action */}
@@ -2269,9 +3533,11 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
                 data-cosmic-theme="emerald-crown"
                 className="rounded-lg border border-white/[0.08] vf-cosmic-subcard p-3.5 space-y-3"
               >
-                <CosmicSceneBackdrop variant="voice_stem_fission" />
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-slate-200">Stem Splitter</span>
+                <CosmicSceneBackdrop variant="video_mixer_stem" />
+                <div className="vf-text-plate-compact flex items-center justify-between gap-2">
+                  <span className={`${stemSplitTypo.titleClass} text-sm font-bold`}>
+                    {tKey(uiLanguage, 'videoEditor.stemSplitterHeading')}
+                  </span>
                   <Tactile3DButton
                     type="button"
                     icon={isSeparatingStems ? undefined : 'stems'}
@@ -2283,7 +3549,11 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
                     className="min-h-[36px] inline-flex items-center gap-1.5 rounded-lg px-3 text-xs font-bold disabled:opacity-40"
                   >
                     {isSeparatingStems && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                    <span>{separatedStems ? 'Re-Separate Stems' : 'Separate Vocals & Music'}</span>
+                    <span>
+                      {separatedStems
+                        ? tKey(uiLanguage, 'videoEditor.reSeparateStemsBtn')
+                        : tKey(uiLanguage, 'videoEditor.separateStemsBtn')}
+                    </span>
                   </Tactile3DButton>
                 </div>
 
@@ -2292,16 +3562,16 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
                     <button
                       type="button"
                       onClick={() => handleExportStemWav('vocals')}
-                      className="flex-1 py-1.5 rounded border border-slate-700 bg-[#11151E] hover:bg-slate-800 text-[11px] font-medium text-amber-300"
+                      className="flex-1 py-1.5 rounded border border-slate-700 bg-[#11151E] hover:bg-slate-800 text-[11px] vf-font-montserrat font-bold vf-ink-warm"
                     >
-                      Export Vocals (.WAV)
+                      {tKey(uiLanguage, 'videoEditor.exportVocalsBtn')}
                     </button>
                     <button
                       type="button"
                       onClick={() => handleExportStemWav('instrumental')}
-                      className="flex-1 py-1.5 rounded border border-slate-700 bg-[#11151E] hover:bg-slate-800 text-[11px] font-medium text-emerald-300"
+                      className="flex-1 py-1.5 rounded border border-slate-700 bg-[#11151E] hover:bg-slate-800 text-[11px] vf-font-montserrat font-bold vf-ink-emerald"
                     >
-                      Export Instrumental (.WAV)
+                      {tKey(uiLanguage, 'videoEditor.exportInstrumentalBtn')}
                     </button>
                   </div>
                 )}
@@ -2309,14 +3579,19 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
 
               {/* 3-Bus Audio Mixer */}
               <div className="rounded-lg border border-white/[0.08] vf-cosmic-subcard p-3.5 space-y-4">
-                <span className="text-xs font-semibold text-slate-200">3-Bus Track Volume Mixer</span>
+                <CosmicSceneBackdrop variant="video_mixer_3bus" />
+                <span className="vf-text-plate-compact inline-block">
+                  <span className={`${busDeckTypo.titleClass} text-sm font-bold`}>
+                    {tKey(uiLanguage, 'videoEditor.threeBusHeading')}
+                  </span>
+                </span>
 
                 {[
                   {
                     id: 'video-mix-dubbed-voice',
                     name: 'dubbedVoiceVolume',
-                    label: '1. Dubbed Voiceover',
-                    target: 'dubbed voiceover',
+                    label: tKey(uiLanguage, 'videoEditor.bus1Label'),
+                    target: tKey(uiLanguage, 'videoEditor.bus1Target'),
                     muted: dubbedVoiceMuted,
                     setMuted: setDubbedVoiceMuted,
                     volume: dubbedVoiceVolume,
@@ -2327,8 +3602,8 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
                   {
                     id: 'video-mix-original-vocals',
                     name: 'originalVocalsVolume',
-                    label: '2. Original Video Vocals',
-                    target: 'original video vocals',
+                    label: tKey(uiLanguage, 'videoEditor.bus2Label'),
+                    target: tKey(uiLanguage, 'videoEditor.bus2Target'),
                     muted: originalVocalsMuted,
                     setMuted: setOriginalVocalsMuted,
                     volume: originalVocalsVolume,
@@ -2339,8 +3614,8 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
                   {
                     id: 'video-mix-background-music',
                     name: 'backgroundMusicVolume',
-                    label: '3. Background Music & Ambience',
-                    target: 'background music',
+                    label: tKey(uiLanguage, 'videoEditor.bus3Label'),
+                    target: tKey(uiLanguage, 'videoEditor.bus3Target'),
                     muted: backgroundMusicMuted,
                     setMuted: setBackgroundMusicMuted,
                     volume: backgroundMusicVolume,
@@ -2348,27 +3623,37 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
                     cosmicTheme: 'emerald-crown' as CosmicThemeName,
                     sceneVariant: 'video_mixer_bus_bgm' as CosmicSceneVariant,
                   },
-                ].map((bus) => (
+                ].map((bus, busIdx) => {
+                  const busTypo = getCardTypography('video_editor', 4 + busIdx);
+                  return (
                   <div
                     key={bus.id}
                     data-cosmic-theme={bus.cosmicTheme}
                     className="vf-cosmic-subcard rounded-lg border border-white/[0.08] p-2.5 space-y-1.5 text-xs"
                   >
                     <CosmicSceneBackdrop variant={bus.sceneVariant} />
-                    <div className="flex items-center justify-between">
-                      <label htmlFor={bus.id} className="text-slate-300 font-medium">
+                    <div className="vf-text-plate-compact flex items-center justify-between">
+                      <label htmlFor={bus.id} className={`${busTypo.titleClass} font-bold`}>
                         {bus.label}
                       </label>
                       <div className="flex items-center gap-2">
                         <button
                           type="button"
-                          aria-label={bus.muted ? `Unmute ${bus.target}` : `Mute ${bus.target}`}
+                          aria-label={
+                            bus.muted
+                              ? tKey(uiLanguage, 'videoEditor.unmuteBusAria', {target: bus.target})
+                              : tKey(uiLanguage, 'videoEditor.muteBusAria', {target: bus.target})
+                          }
                           onClick={() => bus.setMuted(!bus.muted)}
-                          className={`p-1 rounded ${bus.muted ? 'bg-red-950/60 text-red-400' : 'text-slate-400'}`}
+                          className={`p-1 rounded ${bus.muted ? 'bg-red-950/60 text-red-400' : 'vf-ink-light'}`}
                         >
                           {bus.muted ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
                         </button>
-                        <span className="font-mono text-amber-400">{bus.muted ? 'MUTED' : `${bus.volume}%`}</span>
+                        <span className={`${busTypo.valueClass} vf-ink-warm font-bold`}>
+                          {bus.muted
+                            ? tKey(uiLanguage, 'videoEditor.mutedPill')
+                            : formatLocalePercent(uiLanguage, bus.volume)}
+                        </span>
                       </div>
                     </div>
                     <input
@@ -2384,17 +3669,20 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
                       className="w-full studio-slider"
                     />
                   </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
           )}
 
           {/* TAB 4: CAPTIONS & SUBTITLES */}
           {activeTabSection === 'captions' && (
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <span className="text-sm font-semibold text-slate-100">Dialogue Captions</span>
-                <label htmlFor="video-captions-burn" className="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+            <div className="vf-cosmic-glitter-card rounded-xl p-3 space-y-4">
+              <div className="vf-text-plate-compact flex items-center justify-between">
+                <span className={`${captionsHdrTypo.titleClass} vf-glitter-text text-base font-bold`}>
+                  {tKey(uiLanguage, 'videoEditor.captionsHeading')}
+                </span>
+                <label htmlFor="video-captions-burn" className="flex items-center gap-2 text-xs vf-ink-light vf-font-poppins cursor-pointer">
                   <input
                     id="video-captions-burn"
                     name="burnSubtitles"
@@ -2403,15 +3691,43 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
                     onChange={(e) => setBurnSubtitles(e.target.checked)}
                     className="rounded border-slate-700 bg-[#11151E] text-amber-500 focus:ring-amber-500"
                   />
-                  <span>Burn into Video</span>
+                  <span>{tKey(uiLanguage, 'videoEditor.burnIntoVideoLabel')}</span>
                 </label>
               </div>
 
-              <div className="flex items-center justify-between text-xs">
-                <label htmlFor="video-captions-font-size" className="text-slate-400">
-                  Subtitle Font Size:
+              {/* Multi-Language Caption Translator (45 Languages, BYOK) */}
+              <div className="rounded-lg border border-violet-400/25 bg-violet-500/5 px-3 py-2 flex flex-wrap items-center gap-2">
+                <span className="text-[11px] font-semibold text-violet-200">
+                  Translate Captions (BYOK):
+                </span>
+                <select
+                  aria-label="Target caption language"
+                  value={captionTargetLang}
+                  onChange={(e) => setCaptionTargetLang(e.target.value)}
+                  className="rounded-md border border-white/15 bg-[#0A0E18] px-2 py-1 text-xs text-slate-100 focus:border-violet-400 focus:outline-none"
+                >
+                  {SUPPORTED_LANGUAGES.map((lang) => (
+                    <option key={lang.code} value={lang.name}>
+                      {lang.name}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  disabled={isTranslatingCaptions || captions.length === 0}
+                  onClick={() => void handleTranslateCaptions()}
+                  className="vf-stardust-btn inline-flex items-center gap-1.5 rounded-md border border-violet-400/45 bg-violet-500/20 hover:bg-violet-500/30 px-3 py-1 text-xs font-bold text-violet-100 disabled:opacity-40"
+                >
+                  {isTranslatingCaptions && <Loader2 className="w-3 h-3 animate-spin" />}
+                  <span>{isTranslatingCaptions ? 'Translating…' : 'Translate'}</span>
+                </button>
+              </div>
+
+              <div className="vf-text-plate-compact flex items-center justify-between text-xs">
+                <label htmlFor="video-captions-font-size" className="vf-ink-light vf-font-poppins">
+                  {tKey(uiLanguage, 'videoEditor.subtitleFontSizeLabel')}
                 </label>
-                <div className="flex items-center gap-2 font-mono">
+                <div className="flex items-center gap-2 vf-font-montserrat tabular-nums">
                   <input
                     id="video-captions-font-size"
                     name="captionFontSize"
@@ -2423,20 +3739,71 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
                     onChange={(e) => setCaptionFontSize(Number(e.target.value))}
                     className="w-28 studio-slider"
                   />
-                  <span className="text-amber-400">{captionFontSize}px</span>
+                  <span className="vf-ink-warm font-bold">{captionFontSize}px</span>
+                </div>
+              </div>
+
+              <div className="vf-text-plate-compact flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div className="flex items-center gap-1.5">
+                  <span className="vf-ink-light vf-font-poppins">
+                    {tKey(uiLanguage, 'videoEditor.captionPositionLabel')}
+                  </span>
+                  {(['bottom', 'center', 'top'] as CaptionPosition[]).map((pos) => (
+                    <button
+                      key={pos}
+                      type="button"
+                      onClick={() => setCaptionPosition(pos)}
+                      className={`rounded px-2 py-0.5 text-[11px] font-bold border ${
+                        captionPosition === pos
+                          ? 'border-amber-400 bg-amber-400/20 text-amber-200'
+                          : 'border-slate-700 bg-[#11151E] text-slate-300'
+                      }`}
+                    >
+                      {pos === 'bottom'
+                        ? tKey(uiLanguage, 'videoEditor.posBottom')
+                        : pos === 'center'
+                          ? tKey(uiLanguage, 'videoEditor.posCenter')
+                          : tKey(uiLanguage, 'videoEditor.posTop')}
+                    </button>
+                  ))}
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <span className="vf-ink-light vf-font-poppins">
+                    {tKey(uiLanguage, 'videoEditor.captionStyleLabel')}
+                  </span>
+                  {(['amber', 'white', 'cyan'] as CaptionStylePreset[]).map((sty) => (
+                    <button
+                      key={sty}
+                      type="button"
+                      onClick={() => setCaptionStyle(sty)}
+                      className={`rounded px-2 py-0.5 text-[11px] font-bold border ${
+                        captionStyle === sty
+                          ? 'border-cyan-400 bg-cyan-400/20 text-cyan-200'
+                          : 'border-slate-700 bg-[#11151E] text-slate-300'
+                      }`}
+                    >
+                      {sty === 'amber'
+                        ? tKey(uiLanguage, 'videoEditor.styleAmber')
+                        : sty === 'white'
+                          ? tKey(uiLanguage, 'videoEditor.styleWhite')
+                          : tKey(uiLanguage, 'videoEditor.styleCyan')}
+                    </button>
+                  ))}
                 </div>
               </div>
 
               <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
-                {captions.map((cap, idx) => (
+                {captions.map((cap, idx) => {
+                  const capTypo = getCardTypography('video_editor', 2 + idx);
+                  return (
                   <div
                     key={cap.id}
                     data-cosmic-theme="indigo-warp"
                     className="rounded-lg border border-white/[0.08] vf-cosmic-subcard p-2.5 space-y-2 text-xs"
                   >
-                    <CosmicSceneBackdrop variant="video_captions_constellation" />
-                    <div className="flex items-center justify-between">
-                      <span className="font-mono text-amber-400 text-[11px]">
+                    <CosmicSceneBackdrop variant="video_captions_constellation" accentIndex={idx} />
+                    <div className="vf-text-plate-compact flex items-center justify-between">
+                      <span className={`${capTypo.valueClass} vf-ink-warm text-[11px]`}>
                         {cap.startSec.toFixed(1)}s – {cap.endSec.toFixed(1)}s
                       </span>
                       <button
@@ -2462,49 +3829,98 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
                         next[idx] = {...next[idx], text: e.target.value};
                         setCaptions(next);
                       }}
-                      className="w-full rounded border border-slate-700 bg-[#11151E] px-2.5 py-1 text-xs text-slate-100"
+                      className={`w-full rounded border border-slate-700 bg-[#11151E] px-2.5 py-1 text-xs ${capTypo.bodyClass}`}
                     />
                   </div>
-                ))}
+                  );
+                })}
               </div>
 
-              <button
-                type="button"
-                onClick={() => {
-                  const newCap: VideoCaption = {
-                    id: `cap-${Date.now()}`,
-                    startSec: playheadTimeSec,
-                    endSec: Math.min(videoDurationSec, playheadTimeSec + 3),
-                    text: 'New subtitle cue text',
-                  };
-                  setCaptions([...captions, newCap]);
-                }}
-                className="w-full py-2 rounded-lg border border-dashed border-sky-400/30 vf-cosmic-subcard hover:bg-slate-800/70 text-xs font-medium text-slate-300 inline-flex items-center justify-center gap-1.5"
-              >
-                <Plus className="w-3.5 h-3.5 text-amber-400" />
-                <span>Add Caption Cue at {playheadTimeSec.toFixed(1)}s</span>
-              </button>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const newCap: VideoCaption = {
+                      id: `cap-${Date.now()}`,
+                      startSec: playheadTimeSec,
+                      endSec: Math.min(totalTimelineDuration, playheadTimeSec + 3),
+                      text: 'New subtitle cue text',
+                    };
+                    setCaptions([...captions, newCap]);
+                  }}
+                  className="flex-1 py-2 rounded-lg border border-dashed border-sky-400/30 vf-cosmic-subcard hover:bg-slate-800/70 text-xs font-medium text-slate-300 inline-flex items-center justify-center gap-1.5"
+                >
+                  <CosmicSceneBackdrop variant="video_captions_add" />
+                  <Plus className="w-3.5 h-3.5 text-amber-400" />
+                  <span>
+                    {tKey(uiLanguage, 'videoEditor.addCaptionAtBtn', {
+                      sec: formatLocaleSeconds(uiLanguage, playheadTimeSec, 1),
+                    })}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleAutoDetectCaptionCues}
+                  disabled={!videoUrl && !voiceoverAudioBuffer}
+                  title="Offline AI-free speech detector: auto-creates timed caption cues from your voice or video audio track"
+                  className="vf-stardust-btn px-3 py-2 rounded-lg border border-amber-400/40 bg-amber-500/10 hover:bg-amber-500/20 text-xs font-semibold text-amber-200 disabled:opacity-40 inline-flex items-center gap-1.5"
+                >
+                  <Mic className="w-3.5 h-3.5" />
+                  <span>Auto Cues</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleExportSrt}
+                  disabled={captions.length === 0}
+                  className="vf-stardust-btn px-3 py-2 rounded-lg border border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/20 text-xs font-semibold text-emerald-200 disabled:opacity-40 inline-flex items-center gap-1.5"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>{tKey(uiLanguage, 'videoEditor.exportSrtBtn')}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleExportVtt}
+                  disabled={captions.length === 0}
+                  title="Export captions as WebVTT (.VTT) for web players and YouTube"
+                  className="vf-stardust-btn px-3 py-2 rounded-lg border border-cyan-500/40 bg-cyan-500/10 hover:bg-cyan-500/20 text-xs font-semibold text-cyan-200 disabled:opacity-40 inline-flex items-center gap-1.5"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>.VTT</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleGrabThumbnailPng}
+                  disabled={!videoUrl}
+                  title="Capture the current composite video frame (with color grade & captions) as a .PNG thumbnail"
+                  className="vf-stardust-btn px-3 py-2 rounded-lg border border-violet-400/40 bg-violet-500/10 hover:bg-violet-500/20 text-xs font-semibold text-violet-200 disabled:opacity-40 inline-flex items-center gap-1.5"
+                >
+                  <Camera className="w-3.5 h-3.5" />
+                  <span>.PNG</span>
+                </button>
+              </div>
             </div>
           )}
 
           {/* TAB 5: SAVED PROJECTS (IndexedDB) */}
           {activeTabSection === 'projects' && (
             <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <span className="text-sm font-semibold text-slate-100">Saved Projects</span>
+              <div className="vf-text-plate-compact flex items-center justify-between">
+                <span className={`${getCardTypography('video_editor', 7).titleClass} text-base font-bold`}>
+                  {tKey(uiLanguage, 'videoEditor.savedProjectsHeading')}
+                </span>
                 <button
                   type="button"
                   onClick={() => void handleSaveProject()}
-                  className="min-h-[30px] inline-flex items-center gap-1 rounded bg-amber-500 hover:bg-amber-400 px-2.5 text-xs font-bold text-slate-950"
+                  className="min-h-[30px] inline-flex items-center gap-1 rounded bg-amber-500 hover:bg-amber-400 px-2.5 text-xs vf-font-montserrat font-extrabold vf-ink-dark"
                 >
                   <Save className="w-3 h-3" />
-                  <span>Save Current</span>
+                  <span>{tKey(uiLanguage, 'videoEditor.saveCurrentBtn')}</span>
                 </button>
               </div>
 
               <div className="space-y-2">
-                <label htmlFor="video-project-title" className="block text-xs font-medium text-slate-400">
-                  Project Title
+                <label htmlFor="video-project-title" className="block text-xs vf-font-raleway font-semibold vf-ink-light">
+                  {tKey(uiLanguage, 'videoEditor.projectTitleLabel')}
                 </label>
                 <input
                   id="video-project-title"
@@ -2512,26 +3928,28 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
                   type="text"
                   value={projectTitle}
                   onChange={(e) => setProjectTitle(e.target.value)}
-                  className="w-full rounded-lg border border-slate-700 bg-[#090C12] px-3 py-1.5 text-xs text-slate-100"
+                  className="w-full rounded-lg border border-slate-700 bg-[#090C12] px-3 py-1.5 text-xs vf-ink-white vf-font-poppins"
                 />
               </div>
 
               <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
                 {savedProjects.length === 0 ? (
-                  <p className="text-xs text-slate-500 py-3 text-center">
-                    No saved projects yet. Click &ldquo;Save Project&rdquo; to store your cuts and effects.
+                  <p className="vf-text-plate-compact text-xs vf-ink-light py-3 text-center">
+                    {tKey(uiLanguage, 'videoEditor.noSavedProjects')}
                   </p>
                 ) : (
-                  savedProjects.map((p) => (
+                  savedProjects.map((p, idx) => {
+                    const projTypo = getCardTypography('video_editor', 4 + idx);
+                    return (
                     <div
                       key={p.id}
                       data-cosmic-theme="aurora-calm"
                       className="rounded-lg border border-white/[0.08] vf-cosmic-subcard p-3 flex items-center justify-between text-xs"
                     >
-                      <CosmicSceneBackdrop variant="video_projects_vault" />
-                      <div>
-                        <p className="font-semibold text-slate-200">{p.title}</p>
-                        <p className="font-mono text-[11px] text-slate-400">
+                      <CosmicSceneBackdrop variant="video_projects_vault" accentIndex={idx} />
+                      <div className="vf-text-plate-compact">
+                        <p className={`${projTypo.titleClass} font-bold`}>{p.title}</p>
+                        <p className={`${projTypo.valueClass} text-[11px] vf-ink-light`}>
                           {p.segments.length} clips · {new Date(p.updatedAt).toLocaleDateString()}
                         </p>
                       </div>
@@ -2539,9 +3957,9 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
                         <button
                           type="button"
                           onClick={() => handleLoadProject(p)}
-                          className="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-amber-300 font-medium"
+                          className="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 vf-ink-warm vf-font-montserrat font-bold"
                         >
-                          Load
+                          {tKey(uiLanguage, 'videoEditor.loadBtn')}
                         </button>
                         <button
                           type="button"
@@ -2552,12 +3970,13 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
                         </button>
                       </div>
                     </div>
-                  ))
+                    );
+                  })
                 )}
               </div>
             </div>
           )}
-          </ModeSpatialPanel>
+          </div>
         </div>
       </div>
     </div>

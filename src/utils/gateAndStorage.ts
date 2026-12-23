@@ -6,17 +6,22 @@ import {
   validateProviderApiKey,
   type AiProviderId,
 } from '../config/aiProviders';
+import {tKey} from './i18n';
 
 export interface StoredByokConfig {
   apiKey: string;
   updatedAt: string | null;
 }
 
+export type AiProviderVerificationStatus = 'none' | 'verified' | 'saved_locally' | 'unverified';
+
 export interface AiProviderSlotConfig {
   apiKey: string;
   modelId: string;
   baseUrl: string;
   updatedAt: string | null;
+  verificationStatus?: AiProviderVerificationStatus;
+  verificationMessage?: string;
 }
 
 export interface StoredAiStudioConfig {
@@ -59,6 +64,8 @@ const LEGACY_RECORDINGS_STORAGE_KEY = 'voiceforge_recordings_v1';
 const FAVORITES_STORAGE_KEY = 'voiceforge_favorites_v1';
 const BONUS_XP_STORAGE_KEY = 'voiceforge_bonus_xp_v1';
 const UI_LANG_STORAGE_KEY = 'voiceforge_ui_lang_v1';
+const DUB_LANG_STORAGE_KEY = 'voiceforge_dub_lang_v1';
+const ACTIVE_TAKE_STORAGE_KEY = 'voiceforge_active_take_v1';
 
 export const IDB_NAME = 'voiceforge_idb';
 const LEGACY_IDB_NAME = 'voiceforge_db_v1';
@@ -160,13 +167,14 @@ function readLegacyLocalStorageRecordings(): StoredRecordingEntry[] {
 export async function loadStoredRecordingsFromIdb(): Promise<IdbLoadResult> {
   const legacyLs = readLegacyLocalStorageRecordings();
   const db = await openVoiceForgeIdb();
+  const uiLanguage = loadUiLanguagePreference();
   if (!db) {
     return {
       recordings: legacyLs,
       migratedCount: 0,
       error:
         typeof window !== 'undefined' && !window.indexedDB
-          ? 'IndexedDB is unavailable in this browser context. Recordings remain in session memory only.'
+          ? tKey(uiLanguage, 'errors.idbUnavailableMemory')
           : undefined,
     };
   }
@@ -180,7 +188,7 @@ export async function loadStoredRecordingsFromIdb(): Promise<IdbLoadResult> {
         rows.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
         resolve(rows);
       };
-      getReq.onerror = () => reject(getReq.error || new Error('Failed to read IndexedDB takes'));
+      getReq.onerror = () => reject(getReq.error || new Error(tKey(uiLanguage, 'errors.idbReadFailed')));
     });
 
     const legacyIdb = existing.length === 0 ? await readLegacyIdbDbRecordings() : [];
@@ -194,7 +202,7 @@ export async function loadStoredRecordingsFromIdb(): Promise<IdbLoadResult> {
         const store = tx.objectStore(IDB_RECORDINGS_STORE);
         toMigrate.forEach((item) => store.put(item));
         tx.oncomplete = () => resolve();
-        tx.onerror = () => reject(tx.error || new Error('Failed migrating recordings to IndexedDB'));
+        tx.onerror = () => reject(tx.error || new Error(tKey(uiLanguage, 'errors.idbMigrateFailed')));
       });
     }
 
@@ -211,7 +219,7 @@ export async function loadStoredRecordingsFromIdb(): Promise<IdbLoadResult> {
     return {
       recordings: [],
       migratedCount: 0,
-      error: err instanceof Error ? err.message : 'Unable to load recordings from IndexedDB.',
+      error: err instanceof Error ? err.message : tKey(uiLanguage, 'errors.idbLoadFailed'),
     };
   } finally {
     db.close();
@@ -267,14 +275,15 @@ async function clearOrDeleteIdb(
 export async function saveStoredRecordingItemToIdb(
   entry: StoredRecordingEntry,
 ): Promise<IdbWriteResult> {
+  const uiLanguage = loadUiLanguagePreference();
   const cleanEntry: StoredRecordingEntry = entry.audioBlob
     ? {...entry, audioBase64: undefined}
     : entry;
   return runIdbWrite(
     IDB_RECORDINGS_STORE,
-    'IndexedDB storage is unavailable in this environment. Export your take (.WAV / .MP3) to keep a permanent copy.',
-    'Device storage quota full (QuotaExceededError). Delete older saved takes or export them to free space—no existing takes were removed.',
-    'Failed to save recording to IndexedDB.',
+    tKey(uiLanguage, 'errors.idbSaveUnavailable'),
+    tKey(uiLanguage, 'errors.idbQuotaSave'),
+    tKey(uiLanguage, 'errors.idbSaveFailed'),
     (tx) => tx.objectStore(IDB_RECORDINGS_STORE).put(cleanEntry),
   );
 }
@@ -282,11 +291,12 @@ export async function saveStoredRecordingItemToIdb(
 export async function saveStoredRecordingsToIdb(
   recordings: StoredRecordingEntry[],
 ): Promise<IdbWriteResult> {
+  const uiLanguage = loadUiLanguagePreference();
   return runIdbWrite(
     IDB_RECORDINGS_STORE,
-    'IndexedDB storage is unavailable.',
-    'Device storage quota full. Delete unused recordings before saving new edits.',
-    'Failed to update recordings in IndexedDB.',
+    tKey(uiLanguage, 'errors.idbUpdateUnavailable'),
+    tKey(uiLanguage, 'errors.idbQuotaUpdate'),
+    tKey(uiLanguage, 'errors.idbUpdateFailed'),
     (tx) => {
       const store = tx.objectStore(IDB_RECORDINGS_STORE);
       store.clear();
@@ -303,11 +313,12 @@ export async function updateStoredRecordingAudioInIdb(
   audioBlob: Blob,
   mimeType: string,
 ): Promise<IdbWriteResult> {
+  const uiLanguage = loadUiLanguagePreference();
   return runIdbWrite(
     IDB_RECORDINGS_STORE,
-    'IndexedDB is unavailable for saving edited audio.',
-    'Device storage full while saving trimmed audio. Export or delete older takes first.',
-    'Failed updating audio in IndexedDB.',
+    tKey(uiLanguage, 'errors.idbAudioEditUnavailable'),
+    tKey(uiLanguage, 'errors.idbQuotaAudioEdit'),
+    tKey(uiLanguage, 'errors.idbAudioEditFailed'),
     (tx) => {
       const store = tx.objectStore(IDB_RECORDINGS_STORE);
       const req = store.get(id);
@@ -359,7 +370,34 @@ export interface StoredVideoProject {
     name: string;
     startSec: number;
     endSec: number;
-    transitionType: 'crossfade' | 'slide' | 'zoom' | 'flash' | 'none';
+    transitionType:
+      | 'crossfade'
+      | 'slide'
+      | 'slide_right'
+      | 'slide_up'
+      | 'zoom'
+      | 'zoom_out'
+      | 'flash'
+      | 'black_dip'
+      | 'blur_in'
+      | 'spin'
+      | 'wipe_left'
+      | 'glitch'
+      | 'none';
+    secondaryTransitionType?:
+      | 'crossfade'
+      | 'slide'
+      | 'slide_right'
+      | 'slide_up'
+      | 'zoom'
+      | 'zoom_out'
+      | 'flash'
+      | 'black_dip'
+      | 'blur_in'
+      | 'spin'
+      | 'wipe_left'
+      | 'glitch'
+      | 'none';
     transitionDurationSec: number;
     speed: number;
   }>;
@@ -399,11 +437,12 @@ export interface StoredVideoProject {
 }
 
 export function saveVideoProjectToIdb(project: StoredVideoProject): Promise<IdbWriteResult> {
+  const uiLanguage = loadUiLanguagePreference();
   return runIdbWrite(
     IDB_PROJECTS_STORE,
-    'IndexedDB unavailable',
-    'Device storage quota full while saving video project.',
-    'Project write failed',
+    tKey(uiLanguage, 'errors.idbProjectUnavailable'),
+    tKey(uiLanguage, 'errors.idbProjectQuota'),
+    tKey(uiLanguage, 'errors.idbProjectFailed'),
     (tx) => tx.objectStore(IDB_PROJECTS_STORE).put(project),
   );
 }
@@ -456,6 +495,60 @@ export function saveUiLanguagePreference(language: string): void {
   }
 }
 
+export function loadDubLanguagePreference(): string {
+  if (typeof window === 'undefined' || !window.localStorage) return 'English';
+  try {
+    const val = window.localStorage.getItem(DUB_LANG_STORAGE_KEY);
+    return val && val.trim() ? val.trim() : loadUiLanguagePreference();
+  } catch {
+    return 'English';
+  }
+}
+
+export function saveDubLanguagePreference(language: string): void {
+  if (typeof window === 'undefined' || !window.localStorage) return;
+  try {
+    window.localStorage.setItem(DUB_LANG_STORAGE_KEY, language.trim() || 'English');
+  } catch {
+    // ignore small pref write error
+  }
+}
+
+export function loadActiveTakeId(): string | null {
+  if (typeof window === 'undefined' || !window.localStorage) return null;
+  try {
+    const val = window.localStorage.getItem(ACTIVE_TAKE_STORAGE_KEY);
+    return val && val.trim() ? val.trim() : null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveActiveTakeId(takeId: string | null): void {
+  if (typeof window === 'undefined' || !window.localStorage) return;
+  try {
+    const cleaned = typeof takeId === 'string' ? takeId.trim() : '';
+    if (cleaned) {
+      window.localStorage.setItem(ACTIVE_TAKE_STORAGE_KEY, cleaned);
+    } else {
+      window.localStorage.removeItem(ACTIVE_TAKE_STORAGE_KEY);
+    }
+  } catch {
+    // ignore small pref write error
+  }
+}
+
+export function resolveNextActiveTakeId(
+  recordings: Array<{id: string}>,
+  currentId: string | null,
+): string | null {
+  if (!recordings || recordings.length === 0) return null;
+  if (currentId && recordings.some((r) => r.id === currentId)) {
+    return currentId;
+  }
+  return recordings[0]?.id ?? null;
+}
+
 export function getStoredByokConfig(): StoredByokConfig {
   if (typeof window === 'undefined' || !window.localStorage) {
     return {apiKey: '', updatedAt: null};
@@ -494,13 +587,33 @@ function buildEmptyProviderSlots(): Record<AiProviderId, AiProviderSlotConfig> {
   return Object.fromEntries(
     AI_PROVIDER_ORDER.map((id) => {
       const meta = getProviderMeta(id);
-      return [id, {apiKey: '', modelId: meta.defaultModelId, baseUrl: meta.defaultBaseUrl, updatedAt: null}];
+      return [
+        id,
+        {
+          apiKey: '',
+          modelId: meta.defaultModelId,
+          baseUrl: meta.defaultBaseUrl,
+          updatedAt: null,
+          verificationStatus: 'none' as AiProviderVerificationStatus,
+          verificationMessage: '',
+        },
+      ];
     }),
   ) as Record<AiProviderId, AiProviderSlotConfig>;
 }
 
 function isValidProviderId(val: unknown): val is AiProviderId {
   return typeof val === 'string' && AI_PROVIDER_ORDER.includes(val as AiProviderId);
+}
+
+function sanitizeVerificationStatus(
+  val: unknown,
+  hasKey: boolean,
+): AiProviderVerificationStatus {
+  if (val === 'verified' || val === 'saved_locally' || val === 'unverified' || val === 'none') {
+    return val;
+  }
+  return hasKey ? 'saved_locally' : 'none';
 }
 
 function persistAiStudioConfig(config: StoredAiStudioConfig): void {
@@ -518,6 +631,7 @@ export function getStoredAiStudioConfig(): StoredAiStudioConfig {
   if (legacyGemini.apiKey) {
     defaults.gemini.apiKey = legacyGemini.apiKey;
     defaults.gemini.updatedAt = legacyGemini.updatedAt;
+    defaults.gemini.verificationStatus = 'saved_locally';
   }
 
   if (typeof window === 'undefined' || !window.localStorage) {
@@ -549,27 +663,26 @@ export function getStoredAiStudioConfig(): StoredAiStudioConfig {
         modelId,
         baseUrl,
         updatedAt: typeof slot?.updatedAt === 'string' ? slot.updatedAt : null,
+        verificationStatus: sanitizeVerificationStatus(slot?.verificationStatus, Boolean(apiKey)),
+        verificationMessage:
+          typeof slot?.verificationMessage === 'string' ? slot.verificationMessage.trim() : '',
       };
     }
 
     if (!providers.gemini.apiKey && legacyGemini.apiKey) {
       providers.gemini.apiKey = legacyGemini.apiKey;
       providers.gemini.updatedAt = legacyGemini.updatedAt;
-    }
-
-    const activeProvider: AiProviderId = isValidProviderId(parsed.activeProvider)
-      ? parsed.activeProvider
-      : 'gemini';
-
-    // If activeProvider has no key but another configured provider does, prefer the configured one only if active wasn't explicitly set with a key
-    if (!providers[activeProvider]?.apiKey) {
-      const configured = AI_PROVIDER_ORDER.find((id) => Boolean(providers[id].apiKey));
-      if (configured) {
-        return {activeProvider: configured, providers};
+      if (providers.gemini.verificationStatus === 'none') {
+        providers.gemini.verificationStatus = 'saved_locally';
       }
     }
 
-    return {activeProvider, providers};
+    if (isValidProviderId(parsed.activeProvider)) {
+      return {activeProvider: parsed.activeProvider, providers};
+    }
+
+    const firstConfigured = AI_PROVIDER_ORDER.find((id) => Boolean(providers[id].apiKey));
+    return {activeProvider: firstConfigured || 'gemini', providers};
   } catch {
     return {activeProvider: 'gemini', providers: defaults};
   }
@@ -584,9 +697,23 @@ export function getActiveAiProviderSlot(): {
   config: AiProviderSlotConfig;
 } {
   const full = getStoredAiStudioConfig();
+  const activeSlot = full.providers[full.activeProvider];
+  if (activeSlot?.apiKey?.trim()) {
+    return {
+      provider: full.activeProvider,
+      config: activeSlot,
+    };
+  }
+  const configuredFallback = AI_PROVIDER_ORDER.find((id) => Boolean(full.providers[id]?.apiKey?.trim()));
+  if (configuredFallback) {
+    return {
+      provider: configuredFallback,
+      config: full.providers[configuredFallback],
+    };
+  }
   return {
     provider: full.activeProvider,
-    config: full.providers[full.activeProvider],
+    config: activeSlot,
   };
 }
 
@@ -597,15 +724,29 @@ export function hasAnyAiProviderConfigured(): boolean {
 
 export function saveAiProviderSlot(
   provider: AiProviderId,
-  input: {apiKey: string; modelId?: string; baseUrl?: string; makeActive?: boolean},
+  input: {
+    apiKey: string;
+    modelId?: string;
+    baseUrl?: string;
+    makeActive?: boolean;
+    verificationStatus?: AiProviderVerificationStatus;
+    verificationMessage?: string;
+  },
 ): StoredAiStudioConfig {
   const current = getStoredAiStudioConfig();
   const meta = getProviderMeta(provider);
   const cleanedKey = (input.apiKey || '').trim();
-  const cleanedModel = (input.modelId || '').trim() || current.providers[provider]?.modelId || meta.defaultModelId;
+  const cleanedModel =
+    (input.modelId || '').trim() || current.providers[provider]?.modelId || meta.defaultModelId;
   const cleanedBaseUrl =
-    normalizeBaseUrl(input.baseUrl, current.providers[provider]?.baseUrl || meta.defaultBaseUrl) ||
-    meta.defaultBaseUrl;
+    provider === 'custom'
+      ? normalizeBaseUrl(input.baseUrl, current.providers[provider]?.baseUrl || '')
+      : normalizeBaseUrl(
+          input.baseUrl,
+          current.providers[provider]?.baseUrl || meta.defaultBaseUrl,
+        ) || meta.defaultBaseUrl;
+  const status: AiProviderVerificationStatus =
+    input.verificationStatus || (cleanedKey ? 'saved_locally' : 'none');
 
   const updated: StoredAiStudioConfig = {
     activeProvider: input.makeActive === false ? current.activeProvider : provider,
@@ -616,6 +757,8 @@ export function saveAiProviderSlot(
         modelId: cleanedModel,
         baseUrl: cleanedBaseUrl,
         updatedAt: cleanedKey ? new Date().toISOString() : null,
+        verificationStatus: status,
+        verificationMessage: typeof input.verificationMessage === 'string' ? input.verificationMessage : '',
       },
     },
   };
@@ -639,6 +782,49 @@ export function saveAiProviderSlot(
   return updated;
 }
 
+export function updateAiProviderPreferences(
+  provider: AiProviderId,
+  input: {
+    modelId?: string;
+    baseUrl?: string;
+    verificationStatus?: AiProviderVerificationStatus;
+    verificationMessage?: string;
+  },
+): StoredAiStudioConfig {
+  const current = getStoredAiStudioConfig();
+  const existing = current.providers[provider];
+  const meta = getProviderMeta(provider);
+  const nextModel =
+    typeof input.modelId === 'string'
+      ? input.modelId.trim() || meta.defaultModelId
+      : existing?.modelId || meta.defaultModelId;
+  const nextBaseUrl =
+    typeof input.baseUrl === 'string'
+      ? provider === 'custom'
+        ? normalizeBaseUrl(input.baseUrl, '')
+        : normalizeBaseUrl(input.baseUrl, meta.defaultBaseUrl)
+      : existing?.baseUrl || meta.defaultBaseUrl;
+
+  const updated: StoredAiStudioConfig = {
+    ...current,
+    providers: {
+      ...current.providers,
+      [provider]: {
+        ...existing,
+        modelId: nextModel,
+        baseUrl: nextBaseUrl,
+        verificationStatus: input.verificationStatus ?? existing?.verificationStatus ?? 'none',
+        verificationMessage:
+          input.verificationMessage !== undefined
+            ? input.verificationMessage
+            : existing?.verificationMessage || '',
+      },
+    },
+  };
+  persistAiStudioConfig(updated);
+  return updated;
+}
+
 export function setActiveAiProvider(provider: AiProviderId): StoredAiStudioConfig {
   const current = getStoredAiStudioConfig();
   const updated: StoredAiStudioConfig = {
@@ -659,6 +845,8 @@ export function clearAiProviderSlot(provider: AiProviderId): StoredAiStudioConfi
       modelId: current.providers[provider]?.modelId || meta.defaultModelId,
       baseUrl: current.providers[provider]?.baseUrl || meta.defaultBaseUrl,
       updatedAt: null,
+      verificationStatus: 'none',
+      verificationMessage: '',
     },
   };
 
@@ -667,7 +855,7 @@ export function clearAiProviderSlot(provider: AiProviderId): StoredAiStudioConfi
     const fallbackConfigured = AI_PROVIDER_ORDER.find(
       (id) => id !== provider && Boolean(nextProviders[id].apiKey),
     );
-    nextActive = fallbackConfigured || 'gemini';
+    nextActive = fallbackConfigured || provider;
   }
 
   const updated: StoredAiStudioConfig = {
@@ -689,11 +877,12 @@ export function validateProviderConfigInput(
   apiKey: string,
   modelId?: string,
   baseUrl?: string,
+  uiLanguage = 'English',
 ): {valid: boolean; reason?: string} {
-  const keyResult = validateProviderApiKey(provider, apiKey, baseUrl);
+  const keyResult = validateProviderApiKey(provider, apiKey, baseUrl, uiLanguage);
   if (!keyResult.valid) return keyResult;
   if (typeof modelId === 'string' && modelId.trim().length > 140) {
-    return {valid: false, reason: 'Model ID appears unusually long.'};
+    return {valid: false, reason: tKey(uiLanguage, 'settings.providers.validation.modelIdTooLong')};
   }
   return {valid: true};
 }
@@ -898,6 +1087,7 @@ export function clearAllUserProgress(): void {
   window.localStorage.removeItem(PROGRESS_STORAGE_KEY);
   window.localStorage.removeItem(LEGACY_RECORDINGS_STORAGE_KEY);
   window.localStorage.removeItem(BONUS_XP_STORAGE_KEY);
+  window.localStorage.removeItem(ACTIVE_TAKE_STORAGE_KEY);
 }
 
 export async function clearAllUserProgressAsync(): Promise<void> {
@@ -905,12 +1095,12 @@ export async function clearAllUserProgressAsync(): Promise<void> {
   await clearStoredRecordingsFromIdb();
 }
 
-export function getXpRankTitle(level: number): string {
-  if (level >= 10) return 'Supreme Director';
-  if (level >= 7) return 'Lead Voice Actor';
-  if (level >= 4) return 'ADR Specialist';
-  if (level >= 2) return 'Booth Contender';
-  return 'Studio Rookie';
+export function getXpRankTitle(level: number, uiLanguage = 'English'): string {
+  if (level >= 10) return tKey(uiLanguage, 'progress.rankSupreme', undefined, 'Supreme Director');
+  if (level >= 7) return tKey(uiLanguage, 'progress.rankLead', undefined, 'Lead Voice Actor');
+  if (level >= 4) return tKey(uiLanguage, 'progress.rankSpecialist', undefined, 'ADR Specialist');
+  if (level >= 2) return tKey(uiLanguage, 'progress.rankContender', undefined, 'Booth Contender');
+  return tKey(uiLanguage, 'progress.rankRookie', undefined, 'Studio Rookie');
 }
 
 export function computeProgressSummary(

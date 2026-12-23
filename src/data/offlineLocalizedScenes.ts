@@ -67,6 +67,32 @@ const OFFLINE_SCENE_MAP: Record<string, Record<string, LocalizedSceneOverride>> 
         },
       ],
     },
+    hinglish: {
+      title: 'The Last Frequency',
+      genreName: 'Deep Bass / Movie Trailer Voice',
+      sceneSummary: 'Rain-drenched metropolis wait kar rahi hai jab underground radio beacon achanak awaken hota hai.',
+      directorBrief: 'Sternum mein airflow anchor karein. Ellipsis ko rush mat karein—silence ko goonjne dein.',
+      lines: [
+        {
+          id: 'l1',
+          speaker: 'NARRATOR',
+          text: 'Humein bola gaya tha ki signal dead hai... 10 saal ke noise ke neeche buried.',
+          emotionCue: 'Deep low-chest gravel, unhurried',
+        },
+        {
+          id: 'l2',
+          speaker: 'NARRATOR',
+          text: 'Aaj raat, city ka har receiver fir se sun raha hai.',
+          emotionCue: 'Controlled swell, crisp consonants',
+        },
+        {
+          id: 'l3',
+          speaker: 'NARRATOR',
+          text: 'This winter—hear the truth.',
+          emotionCue: 'Sub-bass drop on final words',
+        },
+      ],
+    },
     spanish: {
       title: 'La Última Frecuencia',
       genreName: 'Voz Grave / Tráiler de Cine',
@@ -511,6 +537,32 @@ const OFFLINE_SCENE_MAP: Record<string, Record<string, LocalizedSceneOverride>> 
         },
       ],
     },
+    hinglish: {
+      title: 'Emerald Storm Summit',
+      genreName: 'Anime & Character Dubbing',
+      sceneSummary: 'Do rivals windswept cliff edge par khade hain jab valley ke upar thunder gather ho raha hai.',
+      directorBrief: 'Opening breath hit karein, energy ko upward drive karein aur final line par snap karein.',
+      lines: [
+        {
+          id: 'a1',
+          speaker: 'REN',
+          text: 'Tumhe sach mein laga ki ye barrier mujhe rok sakta hai?!',
+          emotionCue: 'Sharp challenge, forward mask resonance',
+        },
+        {
+          id: 'a2',
+          speaker: 'REN',
+          text: 'Iss blade ka har scar ek promise hai jo maine break nahi kiya!',
+          emotionCue: 'Rising intensity, tight breath control',
+        },
+        {
+          id: 'a3',
+          speaker: 'REN',
+          text: 'Ab dekho—main straight through break kar raha hoon!',
+          emotionCue: 'Explosive clutch climax',
+        },
+      ],
+    },
     spanish: {
       title: 'La Cumbre de la Tormenta Esmeralda',
       genreName: 'Doblaje de Anime y Personajes',
@@ -952,6 +1004,32 @@ const OFFLINE_SCENE_MAP: Record<string, Record<string, LocalizedSceneOverride>> 
           speaker: 'प्रस्तोता',
           text: 'और फिर भी, सतह के ठीक नीचे जीवन अद्भुत विविधता के साथ फलता-फूलता है।',
           emotionCue: 'अंतिम वाक्यांश पर हल्का उभार',
+        },
+      ],
+    },
+    hinglish: {
+      title: 'Northern Fjord Edge',
+      genreName: 'Documentary & Explainer',
+      sceneSummary: 'Aerial sweep ancient Nordic sea cliffs ke upar jahan glacial water Atlantic se milta hai.',
+      directorBrief: 'Warm, even breath flow. Inflection ko curious aur grounded rakhein.',
+      lines: [
+        {
+          id: 'd1',
+          speaker: 'HOST',
+          text: 'Atlantic ke far northern edge par, granite cliffs mist se seedha rise karti hain.',
+          emotionCue: 'Calm wonder, open vowels',
+        },
+        {
+          id: 'd2',
+          speaker: 'HOST',
+          text: 'Ten thousand winters se, salt wind aur glacial melt ne in corridors ko carve kiya hai.',
+          emotionCue: 'Measured cadence, crisp diction',
+        },
+        {
+          id: 'd3',
+          speaker: 'HOST',
+          text: 'Aur phir bhi, surface ke neeche, life astonishing abundance mein thrive karti hai.',
+          emotionCue: 'Gentle lift on final clause',
         },
       ],
     },

@@ -1,4 +1,4 @@
-import {useCallback, useEffect, useMemo, useState} from 'react';
+import {lazy, startTransition, Suspense, useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {
   DEFAULT_DRILL_SCENES,
   getGenreById,
@@ -9,24 +9,29 @@ import {
 } from './data/voiceCatalog';
 import type {LegalSectionId} from './data/legalData';
 import {localizeDefaultSceneIfKnown} from './data/offlineLocalizedScenes';
-import {isRtlLanguage} from './utils/i18n';
+import {getHtmlLangTag, getUiStrings, isRtlLanguage, tKey} from './utils/i18n';
 import {
   clearAllUserProgressAsync,
   computeProgressSummary,
   deleteStoredRecordingFromIdb,
   getStoredByokKey,
   hasAnyAiProviderConfigured,
+  loadActiveTakeId,
   loadBonusXp,
   loadFavoritePresetIds,
   loadProgressEntries,
   loadStoredRecordingsFromIdb,
+  loadDubLanguagePreference,
   loadUiLanguagePreference,
+  resolveNextActiveTakeId,
   sanitizeProgressEntry,
+  saveActiveTakeId,
   saveBonusXp,
   saveFavoritePresetIds,
   saveProgressEntries,
   saveStoredByokKey,
   saveStoredRecordingItemToIdb,
+  saveDubLanguagePreference,
   saveUiLanguagePreference,
   updateStoredRecordingAudioInIdb,
   type StoredRecordingEntry,
@@ -35,19 +40,35 @@ import {useOnlineStatus} from './hooks/usePWAInstall';
 import {Header, type AppTab} from './components/Header';
 import {Footer} from './components/Footer';
 import {HomeDashboard} from './components/HomeDashboard';
-import {DubStudio} from './components/DubStudio';
-import {NewDrillView} from './components/NewDrillView';
-import {ProgressView} from './components/ProgressView';
-import {GuidesView} from './components/GuidesView';
-import {SettingsView} from './components/SettingsView';
-import {LegalView} from './components/LegalView';
-import {ByokSettingsModal} from './components/ByokSettingsModal';
-import {VoiceEditorView} from './components/VoiceEditorView';
-import {VideoEditorView} from './components/VideoEditorView';
-import {ArenaView} from './components/ArenaView';
 import {CosmicSpaceBackdrop} from './components/CosmicSpaceBackdrop';
+import {AuthModal} from './components/AuthModal';
+import {UserProfileModal} from './components/UserProfileModal';
+import {ByokSettingsModal} from './components/ByokSettingsModal';
+
+// Lazy-load heavy studio screens on demand so Home stays fast & light on 2 GB RAM Android devices
+const DubStudio = lazy(() => import('./components/DubStudio').then((m) => ({default: m.DubStudio})));
+const NewDrillView = lazy(() => import('./components/NewDrillView').then((m) => ({default: m.NewDrillView})));
+const ProgressView = lazy(() => import('./components/ProgressView').then((m) => ({default: m.ProgressView})));
+const GuidesView = lazy(() => import('./components/GuidesView').then((m) => ({default: m.GuidesView})));
+const SettingsView = lazy(() => import('./components/SettingsView').then((m) => ({default: m.SettingsView})));
+const LegalView = lazy(() => import('./components/LegalView').then((m) => ({default: m.LegalView})));
+const VoiceEditorView = lazy(() => import('./components/VoiceEditorView').then((m) => ({default: m.VoiceEditorView})));
+const VideoEditorView = lazy(() => import('./components/VideoEditorView').then((m) => ({default: m.VideoEditorView})));
+const MusicEffectsView = lazy(() => import('./components/MusicEffectsView').then((m) => ({default: m.MusicEffectsView})));
+const ArenaView = lazy(() => import('./components/ArenaView').then((m) => ({default: m.ArenaView})));
+import {
+  getStoredAuthSession,
+  signOutUser,
+  subscribeToAuthSession,
+  type AuthSession,
+} from './utils/auth';
 import {CosmicPointerVfxLayer} from './components/CosmicPointerVfxLayer';
-import {CosmicRouteTransitionLayer, getRouteStageClass} from './components/CosmicSpatialTransition';
+import {
+  BLACK_HOLE_SWAP_DELAY_MS,
+  CosmicRouteTransitionLayer,
+  getRouteStageClass,
+} from './components/CosmicSpatialTransition';
+import {prewarmCosmicPhotos} from './utils/cosmicAssetRegistry';
 import {audioBufferToChannels, encodeWavFromChannels} from './utils/audioAnalysis';
 
 export default function App() {
@@ -68,12 +89,95 @@ export default function App() {
     }
     return 'home';
   });
+  const [renderedTab, setRenderedTab] = useState<AppTab>(activeTab);
+  const [navSeq, setNavSeq] = useState<number>(0);
+  const [revealSeq, setRevealSeq] = useState<number>(0);
+  const [isTransitioning, setIsTransitioning] = useState<boolean>(false);
+  const activeTabRef = useRef<AppTab>(activeTab);
+  const swapTimerRef = useRef<number | null>(null);
+  activeTabRef.current = activeTab;
+
+  useEffect(() => {
+    // Skip aggressive background image prewarming on low-RAM / mobile devices (e.g., 2 GB RAM Android)
+    const nav = typeof navigator !== 'undefined' ? (navigator as {deviceMemory?: number}) : undefined;
+    const isLowRamOrSmallScreen =
+      (typeof nav?.deviceMemory === 'number' && nav.deviceMemory <= 4) ||
+      (typeof window !== 'undefined' && window.innerWidth < 1024);
+    if (isLowRamOrSmallScreen) return;
+    const cancelPrewarm = prewarmCosmicPhotos();
+    return () => {
+      cancelPrewarm();
+      if (typeof document !== 'undefined') {
+        document.documentElement.dataset.vfTransitioning = 'false';
+      }
+      if (swapTimerRef.current !== null) {
+        window.clearTimeout(swapTimerRef.current);
+        swapTimerRef.current = null;
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (typeof document !== 'undefined') {
+      document.documentElement.dataset.vfTransitioning = isTransitioning ? 'true' : 'false';
+    }
+  }, [isTransitioning]);
+
+  const navigateTab = useCallback((nextTab: AppTab) => {
+    if (activeTabRef.current === nextTab) return;
+
+    if (swapTimerRef.current !== null) {
+      window.clearTimeout(swapTimerRef.current);
+      swapTimerRef.current = null;
+    }
+
+    activeTabRef.current = nextTab;
+    setActiveTab(nextTab);
+
+    const reduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduced) {
+      if (typeof document !== 'undefined') {
+        document.documentElement.dataset.vfTransitioning = 'false';
+      }
+      setRenderedTab(nextTab);
+      setIsTransitioning(false);
+      return;
+    }
+
+    // Freeze non-essential CSS animations & background rAF loops synchronously at t = 0ms
+    if (typeof document !== 'undefined') {
+      document.documentElement.dataset.vfTransitioning = 'true';
+    }
+    setIsTransitioning(true);
+    setNavSeq((n) => n + 1);
+    swapTimerRef.current = window.setTimeout(() => {
+      swapTimerRef.current = null;
+      if (activeTabRef.current === nextTab) {
+        startTransition(() => {
+          setRenderedTab(nextTab);
+          setRevealSeq((r) => r + 1);
+        });
+      }
+    }, BLACK_HOLE_SWAP_DELAY_MS);
+  }, []);
+
+  const handleTransitionComplete = useCallback(() => {
+    if (typeof document !== 'undefined') {
+      document.documentElement.dataset.vfTransitioning = 'false';
+    }
+    setRenderedTab(activeTabRef.current);
+    setIsTransitioning(false);
+  }, []);
 
   const [uiLanguage, setUiLanguage] = useState<string>(() => loadUiLanguagePreference());
+  const [dubLanguage, setDubLanguage] = useState<string>(() => loadDubLanguagePreference());
   const [legalSection, setLegalSection] = useState<LegalSectionId>('privacy');
-  const [activeScene, setActiveScene] = useState<DrillScene>(() =>
-    getTodaysPersonalizedChallenge(),
-  );
+  const [activeScene, setActiveScene] = useState<DrillScene>(() => {
+    const initialDubLang = loadDubLanguagePreference();
+    return localizeDefaultSceneIfKnown(getTodaysPersonalizedChallenge(), initialDubLang).scene;
+  });
   const [progressEntries, setProgressEntries] = useState<ProgressEntry[]>(() =>
     loadProgressEntries(),
   );
@@ -85,10 +189,40 @@ export default function App() {
   );
   const [bonusXp, setBonusXp] = useState<number>(() => loadBonusXp());
   const [byokKey, setByokKey] = useState<string>(() => getStoredByokKey());
+  const [hasSharedProxy, setHasSharedProxy] = useState<boolean>(false);
   const [hasAiConfigured, setHasAiConfigured] = useState<boolean>(
     () => Boolean(getStoredByokKey()) || hasAnyAiProviderConfigured(),
   );
+  const [authSession, setAuthSession] = useState<AuthSession | null>(() => getStoredAuthSession());
+  const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
+  const [isUserProfileModalOpen, setIsUserProfileModalOpen] = useState(false);
+  const [isPasswordRecovery, setIsPasswordRecovery] = useState(false);
   const [isByokModalOpen, setIsByokModalOpen] = useState(false);
+  const [activeTakeId, setActiveTakeId] = useState<string | null>(() => loadActiveTakeId());
+
+  const handleAuthenticated = useCallback((session: AuthSession) => {
+    setAuthSession(session);
+  }, []);
+
+  const handleSignOut = useCallback(() => {
+    setAuthSession(null);
+    void signOutUser();
+  }, []);
+
+  useEffect(() => {
+    return subscribeToAuthSession(
+      (session) => {
+        setAuthSession(session);
+        if (session) {
+          setIsAuthModalOpen(false);
+        }
+      },
+      () => {
+        setIsPasswordRecovery(true);
+        setIsUserProfileModalOpen(true);
+      },
+    );
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -97,6 +231,11 @@ export default function App() {
       .then((res) => {
         if (cancelled) return;
         setRecordings(res.recordings);
+        setActiveTakeId((prev) => {
+          const resolved = resolveNextActiveTakeId(res.recordings, prev);
+          saveActiveTakeId(resolved);
+          return resolved;
+        });
         if (res.error) {
           setStorageWarning(res.error);
         }
@@ -115,26 +254,62 @@ export default function App() {
     const cleaned = lang.trim() || 'English';
     setUiLanguage(cleaned);
     saveUiLanguagePreference(cleaned);
-    setActiveScene((prev) => localizeDefaultSceneIfKnown(prev, cleaned).scene);
   }, []);
 
-  const handleRefreshAiState = useCallback((nextGeminiKey?: string) => {
-    if (typeof nextGeminiKey === 'string') {
-      setByokKey(nextGeminiKey);
-    } else {
-      setByokKey(getStoredByokKey());
-    }
-    setHasAiConfigured(hasAnyAiProviderConfigured() || Boolean(getStoredByokKey()));
+  const handleChangeDubLanguage = useCallback((lang: string) => {
+    const cleaned = lang.trim() || 'English';
+    setDubLanguage(cleaned);
+    saveDubLanguagePreference(cleaned);
+    setActiveScene((prev) => {
+      const {scene: localized, translatedOffline} = localizeDefaultSceneIfKnown(prev, cleaned);
+      return translatedOffline ? localized : {...prev, language: cleaned};
+    });
   }, []);
+
+  const handleUpdateScene = useCallback((scene: DrillScene) => {
+    setActiveScene(scene);
+    if (scene.language?.trim()) {
+      const cleaned = scene.language.trim();
+      setDubLanguage(cleaned);
+      saveDubLanguagePreference(cleaned);
+    }
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch('/api/health')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: {sharedGeminiProxy?: boolean} | null) => {
+        if (cancelled) return;
+        const proxyOn = Boolean(data?.sharedGeminiProxy);
+        setHasSharedProxy(proxyOn);
+        setHasAiConfigured(proxyOn || hasAnyAiProviderConfigured() || Boolean(getStoredByokKey()));
+      })
+      .catch(() => {
+        // Offline or dev static mode — keep local key check
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const handleRefreshAiState = useCallback(
+    (nextGeminiKey?: string) => {
+      if (typeof nextGeminiKey === 'string') {
+        setByokKey(nextGeminiKey);
+      } else {
+        setByokKey(getStoredByokKey());
+      }
+      setHasAiConfigured(
+        hasSharedProxy || hasAnyAiProviderConfigured() || Boolean(getStoredByokKey()),
+      );
+    },
+    [hasSharedProxy],
+  );
 
   const handleSaveByokKey = useCallback(
-    (nextKey: string) => {
-      if (nextKey.trim()) {
-        const saved = saveStoredByokKey(nextKey);
-        handleRefreshAiState(saved.apiKey);
-      } else {
-        handleRefreshAiState(getStoredByokKey());
-      }
+    (_nextKey?: string) => {
+      handleRefreshAiState();
     },
     [handleRefreshAiState],
   );
@@ -148,9 +323,17 @@ export default function App() {
     });
   }, []);
 
+  const handleSelectActiveTake = useCallback((takeId: string | null) => {
+    const cleaned = typeof takeId === 'string' && takeId.trim() ? takeId.trim() : null;
+    setActiveTakeId(cleaned);
+    saveActiveTakeId(cleaned);
+  }, []);
+
   const handleSaveRecording = useCallback((rec: StoredRecordingEntry) => {
     setStorageWarning('');
     setRecordings((prev) => [rec, ...prev.filter((r) => r.id !== rec.id)]);
+    setActiveTakeId(rec.id);
+    saveActiveTakeId(rec.id);
     void saveStoredRecordingItemToIdb(rec).then((res) => {
       if (!res.ok && res.error) {
         setStorageWarning(res.error);
@@ -186,7 +369,16 @@ export default function App() {
 
   const handleDeleteRecording = useCallback((id: string) => {
     setStorageWarning('');
-    setRecordings((prev) => prev.filter((r) => r.id !== id));
+    setRecordings((prev) => {
+      const remaining = prev.filter((r) => r.id !== id);
+      setActiveTakeId((cur) => {
+        if (cur && cur !== id) return cur;
+        const fallback = resolveNextActiveTakeId(remaining, null);
+        saveActiveTakeId(fallback);
+        return fallback;
+      });
+      return remaining;
+    });
     void deleteStoredRecordingFromIdb(id);
   }, []);
 
@@ -194,6 +386,8 @@ export default function App() {
     void clearAllUserProgressAsync();
     setProgressEntries([]);
     setRecordings([]);
+    setActiveTakeId(null);
+    saveActiveTakeId(null);
     setBonusXp(0);
     setStorageWarning('');
   }, []);
@@ -217,6 +411,31 @@ export default function App() {
     });
   }, []);
 
+  useEffect(() => {
+    if (typeof document !== 'undefined') {
+      document.documentElement.lang = getHtmlLangTag(uiLanguage);
+      document.documentElement.dir = isRtlLanguage(uiLanguage) ? 'rtl' : 'ltr';
+      const ui = getUiStrings(uiLanguage);
+      const tabTitleMap: Record<AppTab, string> = {
+        home: '',
+        studio: ui.navDubbing,
+        voice_editor: ui.navVoiceEditor,
+        video_editor: ui.navVideoEditor,
+        music_library: 'SFX & Music',
+        drill: ui.navDrill,
+        arena: ui.navArena,
+        progress: ui.navProgress,
+        guides: ui.navGuides,
+        settings: ui.navSettings,
+        legal: ui.footerPrivacy,
+      };
+      const tabLabel = tabTitleMap[activeTab];
+      document.title = tabLabel
+        ? tKey(uiLanguage, 'meta.appTitleTab', {tab: tabLabel})
+        : tKey(uiLanguage, 'meta.appTitle');
+    }
+  }, [uiLanguage, activeTab]);
+
   const handleSelectArchetype = useCallback((preset: ArchetypePreset) => {
     const genre = getGenreById(preset.genreId);
     const scene: DrillScene = {
@@ -228,7 +447,10 @@ export default function App() {
       mimicTarget: preset.mimicTarget,
       durationSec: 20,
       sceneSummary: preset.summary,
-      directorBrief: `Target archetype: ${preset.mimicTarget}. ${preset.summary}`,
+      directorBrief: tKey(uiLanguage, 'meta.targetArchetypePrefix', {
+        target: preset.mimicTarget,
+        summary: preset.summary,
+      }),
       targetPitchHz: preset.targetPitchHz,
       targetWpm: preset.targetWpm,
       storyboardImage: genre.storyboardImage,
@@ -245,10 +467,10 @@ export default function App() {
       ],
     };
     setActiveScene(scene);
-    setUiLanguage(preset.language);
-    saveUiLanguagePreference(preset.language);
-    setActiveTab('studio');
-  }, []);
+    setDubLanguage(preset.language);
+    saveDubLanguagePreference(preset.language);
+    navigateTab('studio');
+  }, [navigateTab]);
 
   const summary = useMemo(
     () => computeProgressSummary(progressEntries, recordings, new Date(), bonusXp),
@@ -266,30 +488,50 @@ export default function App() {
 
   const handleDismissStorageWarning = useCallback(() => setStorageWarning(''), []);
   const handleOpenSettings = useCallback(() => setIsByokModalOpen(true), []);
-  const handleOpenNewDrill = useCallback(() => setActiveTab('drill'), []);
-  const handleBackHome = useCallback(() => setActiveTab('home'), []);
+  const handleOpenNewDrill = useCallback(() => navigateTab('drill'), [navigateTab]);
+  const handleBackHome = useCallback(() => navigateTab('home'), [navigateTab]);
 
   const handleLaunchChallenge = useCallback(
     (scene: DrillScene) => {
-      const {scene: localizedScene} = localizeDefaultSceneIfKnown(scene, uiLanguage);
+      const {scene: localizedScene} = localizeDefaultSceneIfKnown(scene, dubLanguage);
       setActiveScene(localizedScene);
-      setActiveTab('studio');
+      navigateTab('studio');
     },
-    [uiLanguage],
+    [dubLanguage, navigateTab],
   );
 
   const handleDrillReady = useCallback((scene: DrillScene) => {
     setActiveScene(scene);
-    setUiLanguage(scene.language);
-    saveUiLanguagePreference(scene.language);
-    setActiveTab('studio');
-  }, []);
+    setDubLanguage(scene.language);
+    saveDubLanguagePreference(scene.language);
+    navigateTab('studio');
+  }, [navigateTab]);
 
   const handleOpenLegal = useCallback((section: LegalSectionId) => {
     setLegalSection(section);
-    setActiveTab('legal');
+    navigateTab('legal');
     window.scrollTo({top: 0, behavior: 'smooth'});
-  }, []);
+  }, [navigateTab]);
+
+  const handleSendTakeToVoiceEditor = useCallback(
+    (takeId: string) => {
+      handleSelectActiveTake(takeId);
+      navigateTab('voice_editor');
+    },
+    [handleSelectActiveTake, navigateTab],
+  );
+
+  const handleSendTakeToVideoEditor = useCallback(
+    (takeId: string) => {
+      handleSelectActiveTake(takeId);
+      navigateTab('video_editor');
+    },
+    [handleSelectActiveTake, navigateTab],
+  );
+
+  const handleOpenDubbingStudio = useCallback(() => {
+    navigateTab('studio');
+  }, [navigateTab]);
 
   const handleCloseByokModal = useCallback(() => {
     handleRefreshAiState();
@@ -297,24 +539,66 @@ export default function App() {
   }, [handleRefreshAiState]);
 
   return (
-    <div className="relative min-h-screen flex flex-col bg-[#06080E] text-slate-100 overflow-x-clip">
-      <CosmicSpaceBackdrop warpTriggerKey={activeTab} />
-      <CosmicRouteTransitionLayer activeTab={activeTab} />
-      <CosmicPointerVfxLayer />
+    <div
+      dir={isRtlLanguage(uiLanguage) ? 'rtl' : 'ltr'}
+      className="relative min-h-screen flex flex-col bg-[#05070E] text-slate-100 overflow-x-clip"
+    >
+      <CosmicSpaceBackdrop paused={isTransitioning} />
+      <CosmicRouteTransitionLayer
+        transitionSeq={navSeq}
+        onComplete={handleTransitionComplete}
+      />
+      <CosmicPointerVfxLayer paused={isTransitioning} />
 
       <Header
         activeTab={activeTab}
-        onNavigate={setActiveTab}
+        onNavigate={navigateTab}
         uiLanguage={uiLanguage}
         onChangeUiLanguage={handleChangeUiLanguage}
+        dubLanguage={dubLanguage}
+        onChangeDubLanguage={handleChangeDubLanguage}
+        currentUser={authSession?.user || null}
+        onOpenAuth={() => setIsAuthModalOpen(true)}
+        onSignOut={handleSignOut}
+        onOpenProfile={() => setIsUserProfileModalOpen(true)}
       />
+
+      <AuthModal
+        uiLanguage={uiLanguage}
+        isOpen={isAuthModalOpen}
+        onClose={() => setIsAuthModalOpen(false)}
+        onAuthenticated={handleAuthenticated}
+        onOpenLegal={handleOpenLegal}
+      />
+
+      {authSession && (
+        <UserProfileModal
+          uiLanguage={uiLanguage}
+          isOpen={isUserProfileModalOpen}
+          onClose={() => {
+            setIsUserProfileModalOpen(false);
+            setIsPasswordRecovery(false);
+          }}
+          session={authSession}
+          onSignOut={handleSignOut}
+          onAccountDeleted={() => {
+            handleSignOut();
+            setIsUserProfileModalOpen(false);
+            setIsPasswordRecovery(false);
+          }}
+          onOpenLegal={handleOpenLegal}
+          initialTab={isPasswordRecovery ? 'security' : 'profile'}
+          isPasswordRecovery={isPasswordRecovery}
+          summary={summary}
+        />
+      )}
 
       <main
         dir={isRtlLanguage(uiLanguage) ? 'rtl' : 'ltr'}
         className="relative z-10 flex-1 mx-auto w-full max-w-7xl px-4 sm:px-6 pt-6 sm:pt-8 pb-20 md:pb-10"
       >
-        <div key={activeTab} className={getRouteStageClass(activeTab)}>
-        {activeTab === 'home' && (
+        <div className={getRouteStageClass(revealSeq > 0)}>
+        {renderedTab === 'home' && (
           <HomeDashboard
             uiLanguage={uiLanguage}
             streakDays={summary.streakDays}
@@ -330,11 +614,18 @@ export default function App() {
             onLaunchChallenge={handleLaunchChallenge}
             onSelectArchetype={handleSelectArchetype}
             onOpenNewDrill={handleOpenNewDrill}
-            onNavigate={setActiveTab}
+            onNavigate={navigateTab}
           />
         )}
 
-        {activeTab === 'studio' && (
+        <Suspense
+          fallback={
+            <div className="py-16 text-center text-sm text-slate-300">
+              Loading module…
+            </div>
+          }
+        >
+        {renderedTab === 'studio' && (
           <DubStudio
             activeScene={activeScene}
             storedRecordings={recordings}
@@ -342,20 +633,30 @@ export default function App() {
             storageWarning={storageWarning}
             onDismissStorageWarning={handleDismissStorageWarning}
             onDeleteRecording={handleDeleteRecording}
+            selectedTakeId={activeTakeId}
+            onSelectTakeId={handleSelectActiveTake}
             uiLanguage={uiLanguage}
             onChangeUiLanguage={handleChangeUiLanguage}
+            dubLanguage={dubLanguage}
+            onChangeDubLanguage={handleChangeDubLanguage}
             hasByokKey={hasAiConfigured}
             onSaveByokKey={handleSaveByokKey}
             onOpenSettings={handleOpenSettings}
-            onUpdateScene={setActiveScene}
+            onUpdateScene={handleUpdateScene}
             onSaveRecording={handleSaveRecording}
             onUpdateRecordingAudio={handleUpdateRecordingAudio}
             onSaveProgress={handleSaveProgress}
             onAwardXp={handleAwardXp}
+            onSendToVoiceEditor={handleSendTakeToVoiceEditor}
+            onSendToVideoEditor={handleSendTakeToVideoEditor}
           />
         )}
 
-        {activeTab === 'drill' && (
+        {renderedTab === 'music_library' && (
+          <MusicEffectsView uiLanguage={uiLanguage} />
+        )}
+
+        {renderedTab === 'drill' && (
           <NewDrillView
             uiLanguage={uiLanguage}
             hasByokKey={hasAiConfigured}
@@ -365,7 +666,7 @@ export default function App() {
           />
         )}
 
-        {activeTab === 'arena' && (
+        {renderedTab === 'arena' && (
           <ArenaView
             uiLanguage={uiLanguage}
             storedRecordings={recordings}
@@ -375,7 +676,7 @@ export default function App() {
           />
         )}
 
-        {activeTab === 'progress' && (
+        {renderedTab === 'progress' && (
           <ProgressView
             uiLanguage={uiLanguage}
             entries={progressEntries}
@@ -384,28 +685,38 @@ export default function App() {
           />
         )}
 
-        {activeTab === 'guides' && <GuidesView uiLanguage={uiLanguage} />}
+        {renderedTab === 'guides' && <GuidesView uiLanguage={uiLanguage} />}
 
-        {activeTab === 'voice_editor' && (
+        {renderedTab === 'voice_editor' && (
           <VoiceEditorView
             uiLanguage={uiLanguage}
             storedRecordings={recordings}
+            hasAiConfigured={hasAiConfigured}
+            selectedTakeId={activeTakeId}
+            onSelectTakeId={handleSelectActiveTake}
             onSaveRecording={handleSaveRecording}
             onUpdateTakeBuffer={handleUpdateTakeBuffer}
+            onSendToVideoEditor={handleSendTakeToVideoEditor}
+            onOpenDubbing={handleOpenDubbingStudio}
             onAwardXp={handleAwardXp}
           />
         )}
 
-        {activeTab === 'video_editor' && (
+        {renderedTab === 'video_editor' && (
           <VideoEditorView
             uiLanguage={uiLanguage}
             storedRecordings={recordings}
+            selectedTakeId={activeTakeId}
+            onSelectTakeId={handleSelectActiveTake}
+            onOpenDubbing={handleOpenDubbingStudio}
+            onSendToVoiceEditor={handleSendTakeToVoiceEditor}
             byokKey={byokKey}
+            hasAiConfigured={hasAiConfigured}
             onAwardXp={handleAwardXp}
           />
         )}
 
-        {activeTab === 'settings' && (
+        {renderedTab === 'settings' && (
           <SettingsView
             uiLanguage={uiLanguage}
             storageWarning={storageWarning}
@@ -413,16 +724,22 @@ export default function App() {
             byokKey={byokKey}
             onByokKeyChange={handleRefreshAiState}
             onResetProgress={handleResetProgress}
+            onOpenLegal={handleOpenLegal}
+            currentUser={authSession?.user || null}
+            onOpenAuth={() => setIsAuthModalOpen(true)}
+            onOpenProfile={() => setIsUserProfileModalOpen(true)}
           />
         )}
 
-        {activeTab === 'legal' && (
+        {renderedTab === 'legal' && (
           <LegalView
             sectionId={legalSection}
             onSelectSection={setLegalSection}
             onBackHome={handleBackHome}
+            uiLanguage={uiLanguage}
           />
         )}
+        </Suspense>
         </div>
       </main>
 
@@ -441,9 +758,9 @@ export default function App() {
       {!isOnline && (
         <div
           role="status"
-          className="fixed bottom-16 md:bottom-4 left-4 z-50 rounded-lg border border-amber-500/40 bg-[#11151E] px-3.5 py-2 text-xs font-medium text-amber-200"
+          className="fixed bottom-16 md:bottom-4 start-4 z-50 rounded-lg border border-amber-500/40 bg-[#11151E] px-3.5 py-2 text-xs font-medium text-amber-200"
         >
-          Offline Mode — Cached guides and local audio editor remain available.
+          {tKey(uiLanguage, 'meta.offlineBanner')}
         </div>
       )}
     </div>

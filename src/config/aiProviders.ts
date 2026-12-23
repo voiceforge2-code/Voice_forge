@@ -1,4 +1,6 @@
-export type AiProviderId = 'gemini' | 'claude' | 'openai' | 'openrouter' | 'custom';
+import {tKey} from '../utils/i18n';
+
+export type AiProviderId = 'gemini' | 'claude' | 'openai' | 'openrouter' | 'groq' | 'custom';
 
 export interface AiProviderMetadata {
   id: AiProviderId;
@@ -11,6 +13,7 @@ export interface AiProviderMetadata {
   defaultModelId: string;
   presetModels: readonly string[];
   keyPlaceholder: string;
+  keyFormatHint: string;
   supportsAudioInput: boolean;
   supportsNativeTts: boolean;
   supportsModelDiscovery: boolean;
@@ -22,13 +25,14 @@ export const AI_PROVIDER_ORDER: readonly AiProviderId[] = [
   'claude',
   'openai',
   'openrouter',
+  'groq',
   'custom',
 ];
 
 export const AI_PROVIDERS: Record<AiProviderId, AiProviderMetadata> = {
   gemini: {
     id: 'gemini',
-    name: 'Google Gemini (AI Studio)',
+    name: 'Google Gemini',
     shortName: 'Gemini',
     keyPortalUrl: 'https://aistudio.google.com/app/apikey',
     keyPortalLabel: 'Get Gemini API Key',
@@ -43,10 +47,11 @@ export const AI_PROVIDERS: Record<AiProviderId, AiProviderMetadata> = {
       'gemini-2.5-pro',
     ],
     keyPlaceholder: 'AIzaSy...',
+    keyFormatHint: 'Starts with "AIza" (Google Gemini API key)',
     supportsAudioInput: true,
     supportsNativeTts: true,
     supportsModelDiscovery: true,
-    corsNote: 'Connects directly from browser to Google AI Studio (v1beta) over HTTPS.',
+    corsNote: 'Connects directly from your browser to Google Gemini over HTTPS.',
   },
   claude: {
     id: 'claude',
@@ -63,11 +68,12 @@ export const AI_PROVIDERS: Record<AiProviderId, AiProviderMetadata> = {
       'claude-3-7-sonnet-latest',
     ],
     keyPlaceholder: 'sk-ant-api03-...',
+    keyFormatHint: 'Starts with "sk-ant-" (Anthropic Console key)',
     supportsAudioInput: false,
     supportsNativeTts: false,
     supportsModelDiscovery: false,
     corsNote:
-      'Direct Anthropic browser header (or HTTPS proxy if blocked by CORS). Voice demos auto-fallback to browser Speech/DSP.',
+      'Connects to Anthropic Messages over HTTPS (or enter an HTTPS proxy address if blocked by your network).',
   },
   openai: {
     id: 'openai',
@@ -80,10 +86,11 @@ export const AI_PROVIDERS: Record<AiProviderId, AiProviderMetadata> = {
     defaultModelId: 'gpt-4o-mini',
     presetModels: ['gpt-4o-mini', 'gpt-4o', 'gpt-4.1-mini', 'o4-mini'],
     keyPlaceholder: 'sk-proj-...',
+    keyFormatHint: 'Starts with "sk-" or "sk-proj-" (OpenAI Platform key)',
     supportsAudioInput: false,
     supportsNativeTts: true,
     supportsModelDiscovery: false,
-    corsNote: 'OpenAI /v1 Chat Completions & TTS (/audio/speech), or set an HTTPS proxy Base URL if CORS is restricted.',
+    corsNote: 'Connects to OpenAI Chat & Speech endpoints, or set a custom HTTPS proxy URL.',
   },
   openrouter: {
     id: 'openrouter',
@@ -101,19 +108,20 @@ export const AI_PROVIDERS: Record<AiProviderId, AiProviderMetadata> = {
       'meta-llama/llama-3.3-70b-instruct',
     ],
     keyPlaceholder: 'sk-or-v1-...',
+    keyFormatHint: 'Starts with "sk-or-" (OpenRouter API key)',
     supportsAudioInput: false,
     supportsNativeTts: false,
     supportsModelDiscovery: false,
-    corsNote: 'Supports 100+ models via OpenRouter CORS-enabled browser /api/v1 endpoints.',
+    corsNote: 'Supports 100+ hosted models directly from the browser via OpenRouter.',
   },
-  custom: {
-    id: 'custom',
-    name: 'Custom / OpenAI-Compatible API',
-    shortName: 'Custom API',
+  groq: {
+    id: 'groq',
+    name: 'Groq',
+    shortName: 'Groq',
     keyPortalUrl: 'https://console.groq.com/keys',
-    keyPortalLabel: 'Get Groq / Custom Key',
+    keyPortalLabel: 'Get Groq API Key',
     defaultBaseUrl: 'https://api.groq.com/openai/v1',
-    endpointDisplay: 'Editable HTTPS /v1 Base URL (Groq, Proxy, Together, Local)',
+    endpointDisplay: 'https://api.groq.com/openai/v1',
     defaultModelId: 'llama-3.3-70b-versatile',
     presetModels: [
       'llama-3.3-70b-versatile',
@@ -121,17 +129,64 @@ export const AI_PROVIDERS: Record<AiProviderId, AiProviderMetadata> = {
       'mixtral-8x7b-32768',
       'qwen/qwen-2.5-72b-instruct',
     ],
-    keyPlaceholder: 'gsk_... or sk-...',
+    keyPlaceholder: 'gsk_...',
+    keyFormatHint: 'Starts with "gsk_" (Groq Console key)',
+    supportsAudioInput: false,
+    supportsNativeTts: false,
+    supportsModelDiscovery: false,
+    corsNote: 'Connects directly to Groq ultra-fast inference over HTTPS.',
+  },
+  custom: {
+    id: 'custom',
+    name: 'Custom API (OpenAI-Compatible)',
+    shortName: 'Custom API',
+    keyPortalUrl: 'https://platform.openai.com/api-keys',
+    keyPortalLabel: 'Provider Docs / Keys',
+    defaultBaseUrl: '',
+    endpointDisplay: 'Your custom HTTPS /v1 endpoint URL',
+    defaultModelId: 'gpt-4o-mini',
+    presetModels: [
+      'gpt-4o-mini',
+      'llama-3.3-70b-versatile',
+      'mistral-large-latest',
+      'qwen-2.5-72b-instruct',
+    ],
+    keyPlaceholder: 'sk-... or provider token',
+    keyFormatHint: 'Bearer token or API key issued by your custom endpoint',
     supportsAudioInput: false,
     supportsNativeTts: false,
     supportsModelDiscovery: false,
     corsNote:
-      'Works with Groq, Together, custom HTTPS CORS proxies, or any OpenAI-compatible /v1 endpoint and custom Model ID.',
+      'Works with Together, Fireworks, local Ollama/LM Studio, or any OpenAI-compatible HTTPS /v1 endpoint.',
   },
 };
 
 export function getProviderMeta(provider: AiProviderId): AiProviderMetadata {
   return AI_PROVIDERS[provider] || AI_PROVIDERS.gemini;
+}
+
+export function getLocalizedProviderMeta(
+  provider: AiProviderId,
+  uiLanguage = 'English',
+): AiProviderMetadata {
+  const base = getProviderMeta(provider);
+  const p = base.id;
+  return {
+    ...base,
+    name: tKey(uiLanguage, `settings.providers.${p}.name`, undefined, base.name),
+    shortName: tKey(uiLanguage, `settings.providers.${p}.shortName`, undefined, base.shortName),
+    keyPortalLabel: tKey(uiLanguage, `settings.providers.${p}.keyPortalLabel`, undefined, base.keyPortalLabel),
+    keyFormatHint: tKey(uiLanguage, `settings.providers.${p}.keyFormatHint`, undefined, base.keyFormatHint),
+    corsNote: tKey(uiLanguage, `settings.providers.${p}.corsNote`, undefined, base.corsNote),
+    endpointDisplay:
+      p === 'custom'
+        ? tKey(uiLanguage, 'settings.providers.custom.endpointDisplay', undefined, base.endpointDisplay)
+        : base.endpointDisplay,
+    keyPlaceholder:
+      p === 'custom'
+        ? tKey(uiLanguage, 'settings.providers.custom.keyPlaceholder', undefined, base.keyPlaceholder)
+        : base.keyPlaceholder,
+  };
 }
 
 export function normalizeBaseUrl(rawUrl: string | undefined | null, fallback = ''): string {
@@ -142,13 +197,14 @@ export function normalizeBaseUrl(rawUrl: string | undefined | null, fallback = '
 export function validateProviderBaseUrl(
   rawUrl: string,
   required = false,
+  uiLanguage = 'English',
 ): {valid: boolean; reason?: string; normalized: string} {
   const cleaned = normalizeBaseUrl(rawUrl);
   if (!cleaned) {
     if (required) {
       return {
         valid: false,
-        reason: 'Please enter a valid HTTPS API Base URL (e.g. https://api.groq.com/openai/v1).',
+        reason: tKey(uiLanguage, 'settings.providers.validation.urlRequired'),
         normalized: '',
       };
     }
@@ -161,7 +217,7 @@ export function validateProviderBaseUrl(
   } catch {
     return {
       valid: false,
-      reason: 'Base URL must be a valid URL starting with https://.',
+      reason: tKey(uiLanguage, 'settings.providers.validation.urlInvalidWeb'),
       normalized: cleaned,
     };
   }
@@ -172,7 +228,7 @@ export function validateProviderBaseUrl(
   if (parsed.protocol !== 'https:' && !isLocalHttp) {
     return {
       valid: false,
-      reason: 'API Base URL must use https:// (or http://localhost for local endpoints).',
+      reason: tKey(uiLanguage, 'settings.providers.validation.urlMustBeHttps'),
       normalized: cleaned,
     };
   }
@@ -184,67 +240,83 @@ export function validateProviderApiKey(
   provider: AiProviderId,
   apiKey: string,
   baseUrl?: string,
+  uiLanguage = 'English',
 ): {valid: boolean; reason?: string} {
   const trimmed = (apiKey || '').trim();
+  const meta = getLocalizedProviderMeta(provider, uiLanguage);
   if (!trimmed) {
     return {
       valid: false,
-      reason: `Please paste your personal ${getProviderMeta(provider).shortName} API key.`,
+      reason: tKey(uiLanguage, 'settings.providers.validation.pastePersonalKey', {provider: meta.shortName}),
     };
   }
   if (/\s/.test(trimmed)) {
-    return {valid: false, reason: 'API key cannot contain spaces or line breaks.'};
+    return {valid: false, reason: tKey(uiLanguage, 'settings.providers.validation.noWhitespace')};
   }
 
   if (provider === 'gemini') {
     if (!trimmed.startsWith('AIza')) {
       return {
         valid: false,
-        reason:
-          'Gemini API keys must start with "AIza". Copy your full key from Google AI Studio.',
+        reason: tKey(uiLanguage, 'settings.providers.validation.geminiPrefix'),
       };
     }
     if (trimmed.length < 24) {
       return {
         valid: false,
-        reason:
-          'API key appears too short. Gemini API keys are typically 39 characters starting with AIza.',
-      };
-    }
-  } else if (provider === 'claude') {
-    if (!trimmed.startsWith('sk-ant-') && trimmed.length < 20) {
-      return {
-        valid: false,
-        reason: 'Anthropic Claude API keys usually start with "sk-ant-" and are longer.',
-      };
-    }
-  } else if (provider === 'openai') {
-    if (!trimmed.startsWith('sk-') && trimmed.length < 20) {
-      return {
-        valid: false,
-        reason: 'OpenAI API keys must start with "sk-".',
-      };
-    }
-  } else if (provider === 'openrouter') {
-    if (!trimmed.startsWith('sk-or-') && trimmed.length < 16) {
-      return {
-        valid: false,
-        reason: 'OpenRouter keys usually start with "sk-or-".',
+        reason: tKey(uiLanguage, 'settings.providers.validation.geminiShort'),
       };
     }
   } else {
-    if (trimmed.length < 8) {
-      return {valid: false, reason: 'API key appears too short.'};
+    if (trimmed.startsWith('AIza')) {
+      return {
+        valid: false,
+        reason: tKey(uiLanguage, 'settings.providers.validation.geminiWrongTab', {
+          provider: meta.shortName,
+          hint: meta.keyFormatHint,
+        }),
+      };
+    }
+    if (provider === 'claude') {
+      if (!trimmed.startsWith('sk-ant-') && trimmed.length < 20) {
+        return {
+          valid: false,
+          reason: tKey(uiLanguage, 'settings.providers.validation.claudePrefix'),
+        };
+      }
+    } else if (provider === 'openai') {
+      if (!trimmed.startsWith('sk-') && trimmed.length < 20) {
+        return {
+          valid: false,
+          reason: tKey(uiLanguage, 'settings.providers.validation.openaiPrefix'),
+        };
+      }
+    } else if (provider === 'openrouter') {
+      if (!trimmed.startsWith('sk-or-') && trimmed.length < 16) {
+        return {
+          valid: false,
+          reason: tKey(uiLanguage, 'settings.providers.validation.openrouterPrefix'),
+        };
+      }
+    } else if (provider === 'groq') {
+      if (!trimmed.startsWith('gsk_') && trimmed.length < 20) {
+        return {
+          valid: false,
+          reason: tKey(uiLanguage, 'settings.providers.validation.groqPrefix'),
+        };
+      }
+    } else if (trimmed.length < 8) {
+      return {valid: false, reason: tKey(uiLanguage, 'settings.providers.validation.keyTooShort')};
     }
   }
 
   if (provider === 'custom') {
-    const urlCheck = validateProviderBaseUrl(baseUrl || '', true);
+    const urlCheck = validateProviderBaseUrl(baseUrl || '', true, uiLanguage);
     if (!urlCheck.valid) {
       return {valid: false, reason: urlCheck.reason};
     }
   } else if (baseUrl && baseUrl.trim()) {
-    const urlCheck = validateProviderBaseUrl(baseUrl, false);
+    const urlCheck = validateProviderBaseUrl(baseUrl, false, uiLanguage);
     if (!urlCheck.valid) {
       return {valid: false, reason: urlCheck.reason};
     }
@@ -270,24 +342,32 @@ export function isAudioCapableModel(provider: AiProviderId, modelId?: string): b
 export function describeProviderAcousticCapability(
   provider: AiProviderId,
   modelId?: string,
+  uiLanguage = 'English',
 ): {
   supportsRawAudio: boolean;
   modeLabel: string;
   detail: string;
 } {
-  const meta = getProviderMeta(provider);
+  const meta = getLocalizedProviderMeta(provider, uiLanguage);
   const rawAudio = isAudioCapableModel(provider, modelId);
+  const resolvedModel = modelId || meta.defaultModelId;
   if (rawAudio) {
     return {
       supportsRawAudio: true,
-      modeLabel: 'Raw Audio Listening + DSP',
-      detail: `${meta.shortName} (${modelId || meta.defaultModelId}) listens directly to raw PCM audio alongside frame-level DSP crack/breath/constancy telemetry.`,
+      modeLabel: tKey(uiLanguage, 'settings.providers.capability.rawAudioTitle'),
+      detail: tKey(uiLanguage, 'settings.providers.capability.rawAudioDetail', {
+        provider: meta.shortName,
+        model: resolvedModel,
+      }),
     };
   }
   return {
     supportsRawAudio: false,
-    modeLabel: 'Acoustic DSP-Guided',
-    detail: `${meta.shortName} (${modelId || meta.defaultModelId}) coaches from frame-by-frame WebAudio crack, dropout, breath-tail, and constancy telemetry (add a Gemini or gpt-4o-audio key for direct audio listening).`,
+    modeLabel: tKey(uiLanguage, 'settings.providers.capability.dspGuidedTitle'),
+    detail: tKey(uiLanguage, 'settings.providers.capability.dspGuidedDetail', {
+      provider: meta.shortName,
+      model: resolvedModel,
+    }),
   };
 }
 

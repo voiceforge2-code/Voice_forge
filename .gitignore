@@ -12,3 +12,4 @@ screenshot-*.png
 *.log
 .env*
 !.env.example
+.aistudio/

@@ -1,5 +1,7 @@
 import React, {Component, type ErrorInfo, type ReactNode} from 'react';
 import {AlertTriangle, RefreshCw, Home, Trash2} from 'lucide-react';
+import {loadUiLanguagePreference} from '../utils/gateAndStorage';
+import {isRtlLanguage, tKey} from '../utils/i18n';
 
 interface Props {
   children: ReactNode;
@@ -63,10 +65,14 @@ export class ErrorBoundary extends Component<Props, State> {
         return this.props.fallback;
       }
 
-      const errorMessage = this.state.error?.message || 'Unknown runtime error occurred.';
+      const lang = loadUiLanguagePreference();
+      const errorMessage = this.state.error?.message || tKey(lang, 'errorBoundary.unknownError');
 
       return (
-        <div className="min-h-screen bg-[#090C12] text-slate-100 flex items-center justify-center p-4">
+        <div
+          dir={isRtlLanguage(lang) ? 'rtl' : 'ltr'}
+          className="min-h-screen bg-[#090C12] text-slate-100 flex items-center justify-center p-4"
+        >
           <div className="w-full max-w-lg bg-[#11151E] border border-white/[0.08] rounded-xl p-6 sm:p-8">
             <div className="flex items-center gap-3 mb-4">
               <div className="p-2 rounded-lg bg-amber-500/10 border border-amber-500/25 text-amber-400">
@@ -74,10 +80,10 @@ export class ErrorBoundary extends Component<Props, State> {
               </div>
               <div>
                 <h1 className="text-lg font-bold font-display text-slate-100">
-                  Studio Recovery
+                  {tKey(lang, 'errorBoundary.title')}
                 </h1>
                 <p className="text-xs text-slate-400">
-                  Something interrupted this view. Your saved takes remain intact.
+                  {tKey(lang, 'errorBoundary.subtitle')}
                 </p>
               </div>
             </div>
@@ -93,7 +99,7 @@ export class ErrorBoundary extends Component<Props, State> {
                 className="w-full sm:flex-1 py-2.5 px-4 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer"
               >
                 <RefreshCw className="w-4 h-4" />
-                Reload App
+                {tKey(lang, 'errorBoundary.reloadBtn')}
               </button>
               <button
                 type="button"
@@ -101,7 +107,7 @@ export class ErrorBoundary extends Component<Props, State> {
                 className="w-full sm:flex-1 py-2.5 px-4 rounded-lg border border-slate-800 bg-[#090C12] hover:bg-slate-800/70 text-slate-200 font-medium text-xs sm:text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer"
               >
                 <Home className="w-4 h-4" />
-                Back to Home
+                {tKey(lang, 'errorBoundary.homeBtn')}
               </button>
             </div>
 
@@ -111,7 +117,7 @@ export class ErrorBoundary extends Component<Props, State> {
               className="mt-4 w-full text-center text-xs text-slate-500 hover:text-slate-300 flex items-center justify-center gap-1.5 transition-colors"
             >
               <Trash2 className="w-3.5 h-3.5" />
-              Clear session cache &amp; reload
+              {tKey(lang, 'errorBoundary.clearCacheBtn')}
             </button>
           </div>
         </div>
