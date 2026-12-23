@@ -54,7 +54,6 @@ const SettingsView = lazy(() => import('./components/SettingsView').then((m) => 
 const LegalView = lazy(() => import('./components/LegalView').then((m) => ({default: m.LegalView})));
 const VoiceEditorView = lazy(() => import('./components/VoiceEditorView').then((m) => ({default: m.VoiceEditorView})));
 const VideoEditorView = lazy(() => import('./components/VideoEditorView').then((m) => ({default: m.VideoEditorView})));
-const MusicEffectsView = lazy(() => import('./components/MusicEffectsView').then((m) => ({default: m.MusicEffectsView})));
 const ArenaView = lazy(() => import('./components/ArenaView').then((m) => ({default: m.ArenaView})));
 import {
   getStoredAuthSession,
@@ -421,7 +420,6 @@ export default function App() {
         studio: ui.navDubbing,
         voice_editor: ui.navVoiceEditor,
         video_editor: ui.navVideoEditor,
-        music_library: 'SFX & Music',
         drill: ui.navDrill,
         arena: ui.navArena,
         progress: ui.navProgress,
@@ -650,10 +648,6 @@ export default function App() {
             onSendToVoiceEditor={handleSendTakeToVoiceEditor}
             onSendToVideoEditor={handleSendTakeToVideoEditor}
           />
-        )}
-
-        {renderedTab === 'music_library' && (
-          <MusicEffectsView uiLanguage={uiLanguage} />
         )}
 
         {renderedTab === 'drill' && (

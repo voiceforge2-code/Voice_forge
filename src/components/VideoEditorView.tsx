@@ -88,6 +88,7 @@ import {
   type UiMessage,
 } from '../utils/i18n';
 import {getCardTypography, getPageTypography} from '../utils/cosmicTypography';
+import {MusicEffectsView} from './MusicEffectsView';
 
 export type TransitionType =
   | 'crossfade'
@@ -571,7 +572,7 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
   // Playback & Canvas Render State
   const [isPlaying, setIsPlaying] = useState(false);
   const [playheadTimeSec, setPlayheadTimeSec] = useState(0);
-  const [activeTabSection, setActiveTabSection] = useState<'timeline' | 'effects' | 'lipsync' | 'audio' | 'captions' | 'projects'>('timeline');
+  const [activeTabSection, setActiveTabSection] = useState<'timeline' | 'effects' | 'lipsync' | 'audio' | 'sfx_music' | 'captions' | 'projects'>('timeline');
 
   // Export State
   const [isExporting, setIsExporting] = useState(false);
@@ -1778,11 +1779,15 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
           originalVocalsVolume,
           isExporting: false,
         });
-        vid.muted = mixState.muteVideoElement;
-        vid.volume = mixState.nativeVideoVolume;
+        // Never leave the video silent when WebAudio backing isn't decoded yet
+        const canUseWebAudioBacking = Boolean(mixState.useWebAudioBacking && backingAudioBuffer);
+        vid.muted = canUseWebAudioBacking ? true : mixState.muteVideoElement;
+        vid.volume = canUseWebAudioBacking
+          ? 0
+          : Math.max(0, Math.min(1, mixState.nativeVideoVolume || (voiceTrackMode === 'replace' && voiceoverAudioBuffer ? 0 : 1)));
         await vid.play();
         setIsPlaying(true);
-        if (voiceoverAudioBuffer || mixState.useWebAudioBacking) {
+        if (voiceoverAudioBuffer || canUseWebAudioBacking) {
           const ctx = new AudioContext();
           audioContextRef.current = ctx;
           if (ctx.state === 'suspended') {
@@ -1791,7 +1796,7 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
           if (voiceoverAudioBuffer) {
             dubbedSourceRef.current = connectScheduledVoiceover(ctx, ctx.destination, curPlayhead);
           }
-          if (mixState.useWebAudioBacking) {
+          if (canUseWebAudioBacking) {
             backingSourceRef.current = connectBackingAudioForMix(ctx, ctx.destination, curPlayhead);
           }
         }
@@ -1941,6 +1946,25 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
       setErrorMsg('Could not finish exporting the video. Please try again.');
     } finally {
       setIsExporting(false);
+      // Restore preview video element & visible canvas frame cleanly after export finishes
+      try {
+        vid.pause();
+        vid.muted = false;
+        vid.playbackRate = 1;
+        playheadTimeRef.current = 0;
+        setPlayheadTimeSec(0);
+        const safePreviewSec = Math.min(0.12, Math.max(0, (vid.duration || videoDurationSec || 1) * 0.02));
+        const redrawOnSeek = () => {
+          const previewCanvas = previewCanvasRef.current;
+          if (previewCanvas) {
+            drawVideoFrameToCanvas(previewCanvas, vid, safePreviewSec);
+          }
+        };
+        vid.addEventListener('seeked', redrawOnSeek, {once: true});
+        vid.currentTime = safePreviewSec;
+      } catch {
+        // ignore video reset errors
+      }
     }
   };
 
@@ -2917,6 +2941,7 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
                 effects: 'plasma-fusion',
                 lipsync: 'cyan-wave',
                 audio: 'emerald-crown',
+                sfx_music: 'cyan-wave',
                 captions: 'indigo-warp',
                 projects: 'aurora-calm',
               } as Record<typeof activeTabSection, CosmicThemeName>
@@ -2958,6 +2983,17 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
               className="min-h-[36px] shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap inline-flex items-center gap-1.5"
             >
               <span>{tKey(uiLanguage, 'videoEditor.tabStemsMixer')}</span>
+            </Tactile3DButton>
+            <Tactile3DButton
+              type="button"
+              icon="audio"
+              iconSize="xs"
+              variant={activeTabSection === 'sfx_music' ? 'amber' : 'dark'}
+              vfxTone="cyan"
+              onClick={() => setActiveTabSection('sfx_music')}
+              className="min-h-[36px] shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap inline-flex items-center gap-1.5"
+            >
+              <span>SFX &amp; Music</span>
             </Tactile3DButton>
             <Tactile3DButton
               type="button"
@@ -3974,6 +4010,12 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
                   })
                 )}
               </div>
+            </div>
+          )}
+          {/* TAB 6: SFX & MUSIC FAVORITES VAULT (Inside Video Editor) */}
+          {activeTabSection === 'sfx_music' && (
+            <div className="max-h-[540px] overflow-y-auto pr-1">
+              <MusicEffectsView uiLanguage={uiLanguage} />
             </div>
           )}
           </div>

@@ -6,7 +6,7 @@ import {cosmicAudio} from '../utils/cosmicAudioEngine';
 import {PWAInstallButton} from './PWAInstallButton';
 import {Tactile3DButton, type OrbitalIconId} from './Studio3DControls';
 
-export type AppTab = 'home' | 'studio' | 'voice_editor' | 'video_editor' | 'music_library' | 'drill' | 'arena' | 'progress' | 'guides' | 'settings' | 'legal';
+export type AppTab = 'home' | 'studio' | 'voice_editor' | 'video_editor' | 'drill' | 'arena' | 'progress' | 'guides' | 'settings' | 'legal';
 
 interface HeaderProps {
   activeTab: AppTab;
@@ -45,12 +45,8 @@ export const Header: React.FC<HeaderProps> = React.memo(({
   >(
     () => [
       {id: 'home', label: t.navHome, icon: 'home', tone: 'ice'},
-      {id: 'studio', label: t.navDubbing || tKey(uiLanguage, 'header.tabStudioLabel'), icon: 'studio', tone: 'ice'},
-      {id: 'voice_editor', label: t.navVoiceEditor || tKey(uiLanguage, 'header.tabVoiceEditorLabel'), icon: 'voice', tone: 'cyan'},
       {id: 'video_editor', label: t.navVideoEditor || tKey(uiLanguage, 'header.tabVideoEditorLabel'), icon: 'video', tone: 'amber'},
-      {id: 'music_library', label: 'SFX & Music', icon: 'audio', tone: 'cyan'},
       {id: 'drill', label: t.navDrill, icon: 'drill', tone: 'amber'},
-      {id: 'arena', label: t.navArena || tKey(uiLanguage, 'header.tabArenaLabel'), icon: 'arena', tone: 'amber'},
       {id: 'progress', label: t.navProgress, icon: 'progress', tone: 'emerald'},
       {id: 'guides', label: t.navGuides, icon: 'guides', tone: 'ice'},
     ],

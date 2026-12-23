@@ -200,6 +200,15 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = React.memo(({
     [uiLanguage],
   );
   const [presetFilter, setPresetFilter] = useState<PresetFilter>('all');
+  const [creatorName, setCreatorName] = useState<string>(() => {
+    try {
+      return typeof window !== 'undefined' ? (window.localStorage.getItem('voiceforge_creator_name_v1') || '').trim() : '';
+    } catch {
+      return '';
+    }
+  });
+  const [editingCreatorName, setEditingCreatorName] = useState(false);
+  const [creatorNameDraft, setCreatorNameDraft] = useState('');
 
   const {heroTypo, boothTypo, kpiTypo0, kpiTypo1, kpiTypo2, kpiTypo3, kpiTypo4, portalTypos, cardTypos} = useMemo(() => ({
     heroTypo: getCardTypography('home', 4),
@@ -209,7 +218,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = React.memo(({
     kpiTypo2: getCardTypography('home', 8),
     kpiTypo3: getCardTypography('home', 9),
     kpiTypo4: getCardTypography('home', 0),
-    portalTypos: [0, 1, 2, 3].map((i) => getCardTypography('home', i)),
+    portalTypos: [0, 1, 2, 3, 4].map((i) => getCardTypography('home', i)),
     cardTypos: Array.from({length: 10}, (_, i) => getCardTypography('home', i)),
   }), []);
 
@@ -251,6 +260,15 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = React.memo(({
         portalKey: 'video_editor',
         cosmicTheme: 'violet-void',
       },
+      {
+        id: 'arena',
+        title: t.navArena || tKey(uiLanguage, 'header.tabArenaLabel'),
+        subtitle: '1v1–8v8 Local Practice Lobbies, Hybrid Scoring & Demo XP Ranks',
+        icon: 'arena',
+        tone: 'amber',
+        portalKey: 'drill',
+        cosmicTheme: 'crimson-duel',
+      },
     ],
     [t, uiLanguage],
   );
@@ -269,9 +287,74 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = React.memo(({
 
   return (
     <div className="space-y-8">
+      {/* Personal Creator Greeting / Name Prompt (asks the user for their own name) */}
+      <div className="rounded-xl border border-white/[0.08] bg-[#0B101C]/90 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+        {creatorName && !editingCreatorName ? (
+          <>
+            <div className="text-sm font-semibold text-slate-100">
+              Welcome, <span className="text-amber-300 font-bold">{creatorName}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setCreatorNameDraft(creatorName);
+                setEditingCreatorName(true);
+              }}
+              className="text-xs font-semibold text-sky-300 hover:text-sky-200 underline underline-offset-2"
+            >
+              Change Name
+            </button>
+          </>
+        ) : (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              const clean = creatorNameDraft.trim().slice(0, 40);
+              if (!clean) return;
+              setCreatorName(clean);
+              setEditingCreatorName(false);
+              try {
+                window.localStorage.setItem('voiceforge_creator_name_v1', clean);
+              } catch {
+                // ignore storage errors
+              }
+            }}
+            className="w-full flex flex-wrap items-center gap-2"
+          >
+            <label htmlFor="home-creator-name" className="text-xs font-semibold text-slate-200">
+              What should VoiceForge call you?
+            </label>
+            <input
+              id="home-creator-name"
+              type="text"
+              maxLength={40}
+              value={creatorNameDraft}
+              onChange={(e) => setCreatorNameDraft(e.target.value)}
+              placeholder="Enter your name..."
+              className="flex-1 min-w-[160px] max-w-[260px] rounded-lg border border-white/15 bg-[#070A12] px-3 py-1.5 text-xs text-white placeholder:text-slate-400 focus:border-amber-400 focus:outline-none"
+            />
+            <button
+              type="submit"
+              className="rounded-lg bg-amber-400 hover:bg-amber-300 px-3 py-1.5 text-xs font-bold text-[#05070E]"
+            >
+              Save
+            </button>
+            {creatorName && (
+              <button
+                type="button"
+                onClick={() => setEditingCreatorName(false)}
+                className="text-xs text-slate-400 hover:text-slate-200 px-2"
+              >
+                Cancel
+              </button>
+            )}
+          </form>
+        )}
+      </div>
+
       {/* Tactile 3D Studio Launchpad (4 Core Workspaces with Distinct Fonts & Living Celestial Interiors) */}
       {onNavigate && (
-        <section aria-label={tKey(uiLanguage, 'home.workspacesAria')} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <section aria-label={tKey(uiLanguage, 'home.workspacesAria')} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
           {portals.map((portal, idx) => (
             <WorkspacePortalCard
               key={portal.id}

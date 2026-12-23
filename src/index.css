@@ -253,24 +253,62 @@
 
 /* Localized Dark Text Backing Behind Text Blocks Only — Keeps Surrounding Image Artwork 100% Crisp, Unblurred & Line-Free */
 .vf-text-plate {
-  background: linear-gradient(155deg, rgba(4, 6, 14, 0.88) 0%, rgba(7, 11, 22, 0.72) 100%);
+  background: linear-gradient(155deg, rgba(4, 6, 14, 0.92) 0%, rgba(7, 11, 22, 0.82) 100%);
+  color: #F8FAFC;
   border-radius: 0.75rem;
   padding: 0.75rem 1rem;
-  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.62);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.68);
 }
 
 .vf-text-plate-compact {
-  background: linear-gradient(155deg, rgba(4, 6, 14, 0.84) 0%, rgba(7, 11, 22, 0.66) 100%);
+  background: linear-gradient(155deg, rgba(4, 6, 14, 0.90) 0%, rgba(7, 11, 22, 0.78) 100%);
+  color: #F8FAFC;
   border-radius: 0.55rem;
   padding: 0.45rem 0.75rem;
-  box-shadow: 0 5px 14px rgba(0, 0, 0, 0.55);
+  box-shadow: 0 5px 14px rgba(0, 0, 0, 0.62);
+}
+
+/* Light / Bright Amber Surfaces: ALWAYS enforce crisp dark text & icons */
+.vf-badge-light,
+.vf-badge-light *,
+.vf-3d-key-amber,
+.vf-3d-key-amber * {
+  color: #05070E !important;
+  -webkit-text-fill-color: #05070E !important;
+  text-shadow: none !important;
 }
 
 .vf-badge-light {
   background: linear-gradient(135deg, #FEF3C7 0%, #FDE68A 100%);
-  color: #05070E;
-  text-shadow: none;
   box-shadow: 0 3px 10px rgba(0, 0, 0, 0.55);
+}
+
+/* Dark Surfaces & Dark Buttons: ALWAYS enforce crisp light text & visible icons */
+.vf-3d-key {
+  color: #F8FAFC;
+}
+
+.vf-3d-key svg {
+  color: #E2E8F0;
+}
+
+.vf-cosmic-subcard .vf-ink-dark,
+.vf-cosmic-surface .vf-ink-dark {
+  color: #F8FAFC;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.85);
+}
+
+.vf-cosmic-subcard .vf-3d-key-amber .vf-ink-dark,
+.vf-cosmic-surface .vf-3d-key-amber .vf-ink-dark,
+.vf-cosmic-subcard .vf-badge-light .vf-ink-dark,
+.vf-cosmic-surface .vf-badge-light .vf-ink-dark,
+.bg-amber-400,
+.bg-amber-500,
+.bg-yellow-400,
+.bg-yellow-500 {
+  color: #05070E !important;
+  -webkit-text-fill-color: #05070E !important;
+  text-shadow: none !important;
 }
 
 .vf-badge-dark {
