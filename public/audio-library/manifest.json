@@ -1,0 +1,69 @@
+{
+  "version": 1,
+  "note": "Drop your .mp3/.wav/.ogg files into public/audio-library/<category>/ and add matching entries here.",
+  "items": [
+    {
+      "id": "slot-sfx-whoosh",
+      "title": "Fast Transition Whoosh (Slot)",
+      "category": "sfx",
+      "url": "",
+      "durationSec": 0.9,
+      "tags": ["whoosh", "transition", "edit"],
+      "synthPreset": "whoosh"
+    },
+    {
+      "id": "slot-sfx-pop",
+      "title": "UI Pop / Click (Slot)",
+      "category": "sfx",
+      "url": "",
+      "durationSec": 0.25,
+      "tags": ["pop", "click", "ui"],
+      "synthPreset": "pop"
+    },
+    {
+      "id": "slot-bass-drop",
+      "title": "Cinematic Sub Bass Drop (Slot)",
+      "category": "bass",
+      "url": "",
+      "durationSec": 1.8,
+      "tags": ["bass", "drop", "boom", "808"],
+      "synthPreset": "bass_drop"
+    },
+    {
+      "id": "slot-music-lofi",
+      "title": "Lo-Fi Chill Background (Slot)",
+      "category": "music",
+      "url": "",
+      "durationSec": 4.0,
+      "tags": ["music", "bgm", "lofi", "chill"],
+      "synthPreset": "chord"
+    },
+    {
+      "id": "slot-songs-intro",
+      "title": "Your Song / Vocal Track (Slot)",
+      "category": "songs",
+      "url": "",
+      "durationSec": 3.0,
+      "tags": ["song", "track", "vocal"],
+      "synthPreset": "chord"
+    },
+    {
+      "id": "slot-meme-boing",
+      "title": "Meme Reaction / Boing (Slot)",
+      "category": "memes",
+      "url": "",
+      "durationSec": 0.7,
+      "tags": ["meme", "funny", "viral"],
+      "synthPreset": "boing"
+    },
+    {
+      "id": "slot-ambience-space",
+      "title": "Cosmic Space Ambience (Slot)",
+      "category": "ambience",
+      "url": "",
+      "durationSec": 3.5,
+      "tags": ["ambience", "space", "pad", "background"],
+      "synthPreset": "pad"
+    }
+  ]
+}

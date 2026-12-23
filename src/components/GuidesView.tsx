@@ -1,7 +1,14 @@
-import React, {useDeferredValue, useMemo, useState} from 'react';
+import React, {useDeferredValue, useEffect, useMemo, useState} from 'react';
 import {ArrowLeft, BookOpen, Search} from 'lucide-react';
-import {VOICE_GUIDES, type GuideArticle} from '../data/guidesData';
-import {getUiStrings} from '../utils/i18n';
+import {
+  formatLocaleNumber,
+  getLocalizedGuideArticlesSync,
+  getUiStrings,
+  loadLocalizedGuideArticles,
+  tKey,
+  tPlural,
+  type GuideArticleLocaleItem,
+} from '../utils/i18n';
 import {getCardTypography, getPageTypography} from '../utils/cosmicTypography';
 import {Tactile3DButton} from './Studio3DControls';
 import {CosmicSceneBackdrop, type CosmicThemeName} from './CosmicFeatureScenes';
@@ -22,20 +29,49 @@ interface GuidesViewProps {
 export const GuidesView: React.FC<GuidesViewProps> = React.memo(({uiLanguage = 'English'}) => {
   const t = useMemo(() => getUiStrings(uiLanguage), [uiLanguage]);
   const pageTypo = useMemo(() => getPageTypography('guides'), []);
-  const [selectedGuide, setSelectedGuide] = useState<GuideArticle | null>(null);
+  const [articles, setArticles] = useState<GuideArticleLocaleItem[]>(() =>
+    getLocalizedGuideArticlesSync(uiLanguage),
+  );
+  const [selectedGuideId, setSelectedGuideId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const deferredSearchQuery = useDeferredValue(searchQuery);
-  const [categoryFilter, setCategoryFilter] = useState('All');
+  const [categoryFilter, setCategoryFilter] = useState('all');
+
+  useEffect(() => {
+    let cancelled = false;
+    setArticles(getLocalizedGuideArticlesSync(uiLanguage));
+    void loadLocalizedGuideArticles(uiLanguage).then((loaded) => {
+      if (!cancelled) setArticles(loaded);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [uiLanguage]);
+
+  const selectedGuide = useMemo(
+    () => articles.find((g) => g.id === selectedGuideId) || null,
+    [articles, selectedGuideId],
+  );
 
   const categories = useMemo(
-    () => ['All', ...Array.from(new Set(VOICE_GUIDES.map((g) => g.category)))],
-    [],
+    () => [
+      {id: 'all', label: tKey(uiLanguage, 'guides.allTab')},
+      {id: 'vocal_technique', label: tKey(uiLanguage, 'guides.categories.vocal_technique')},
+      {id: 'character_dubbing', label: tKey(uiLanguage, 'guides.categories.character_dubbing')},
+      {id: 'mimicry', label: tKey(uiLanguage, 'guides.categories.mimicry')},
+      {id: 'breath_stamina', label: tKey(uiLanguage, 'guides.categories.breath_stamina')},
+      {id: 'studio_acoustics', label: tKey(uiLanguage, 'guides.categories.studio_acoustics')},
+      {id: 'creator_narration', label: tKey(uiLanguage, 'guides.categories.creator_narration')},
+      {id: 'multilingual_adr', label: tKey(uiLanguage, 'guides.categories.multilingual_adr')},
+      {id: 'commercial_voice', label: tKey(uiLanguage, 'guides.categories.commercial_voice')},
+    ],
+    [uiLanguage],
   );
 
   const filtered = useMemo(
     () =>
-      VOICE_GUIDES.filter((g) => {
-        const matchesCat = categoryFilter === 'All' || g.category === categoryFilter;
+      articles.filter((g) => {
+        const matchesCat = categoryFilter === 'all' || g.categoryId === categoryFilter;
         const q = deferredSearchQuery.trim().toLowerCase();
         const matchesQuery =
           !q ||
@@ -44,11 +80,15 @@ export const GuidesView: React.FC<GuidesViewProps> = React.memo(({uiLanguage = '
           g.category.toLowerCase().includes(q);
         return matchesCat && matchesQuery;
       }),
-    [categoryFilter, deferredSearchQuery],
+    [articles, categoryFilter, deferredSearchQuery],
   );
 
   if (selectedGuide) {
-    const wordCount = selectedGuide.paragraphs.join(' ').split(/\s+/).length;
+    const wordCount = selectedGuide.paragraphs
+      .join(' ')
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean).length;
     return (
       <article className="max-w-3xl mx-auto space-y-8">
         <Tactile3DButton
@@ -56,10 +96,10 @@ export const GuidesView: React.FC<GuidesViewProps> = React.memo(({uiLanguage = '
           icon="guides"
           iconSize="xs"
           variant="dark"
-          onClick={() => setSelectedGuide(null)}
+          onClick={() => setSelectedGuideId(null)}
           className="min-h-[40px] inline-flex items-center gap-2 rounded-lg px-3.5 py-1.5 text-sm font-medium text-amber-300"
         >
-          <ArrowLeft className="w-4 h-4" />
+          <ArrowLeft className="w-4 h-4 rtl-flip" />
           <span>{t.backToGuidesBtn}</span>
         </Tactile3DButton>
 
@@ -71,7 +111,9 @@ export const GuidesView: React.FC<GuidesViewProps> = React.memo(({uiLanguage = '
             <span aria-hidden="true">·</span>
             <span className="vf-ink-ice">{selectedGuide.readTime}</span>
             <span aria-hidden="true">·</span>
-            <span className={`${pageTypo.statClass} tabular-nums`}>{wordCount} words</span>
+            <span className={`${pageTypo.statClass} tabular-nums`}>
+              {formatLocaleNumber(uiLanguage, wordCount)} {tPlural(uiLanguage, 'meta.word', wordCount)}
+            </span>
           </div>
           <h1 className={`${pageTypo.pageHeroClass} text-3xl sm:text-4xl font-bold leading-tight`}>
             {selectedGuide.title}
@@ -104,7 +146,7 @@ export const GuidesView: React.FC<GuidesViewProps> = React.memo(({uiLanguage = '
           <label htmlFor="guides-search" className="sr-only">
             {t.guidesHeading}
           </label>
-          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-slate-400 absolute start-3.5 top-1/2 -translate-y-1/2" />
           <input
             id="guides-search"
             name="guidesSearch"
@@ -113,36 +155,24 @@ export const GuidesView: React.FC<GuidesViewProps> = React.memo(({uiLanguage = '
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder={t.guidesSearchPlaceholder}
             aria-label={t.guidesHeading}
-            className="w-full min-h-[42px] rounded-lg border border-slate-700 bg-[#11151E] pl-10 pr-3 vf-font-poppins text-sm text-white placeholder:text-slate-500 focus:border-amber-400 focus:outline-none"
+            className="w-full min-h-[42px] rounded-lg border border-slate-700 bg-[#11151E] ps-10 pe-3 vf-font-poppins text-sm text-white placeholder:text-slate-500 focus:border-amber-400 focus:outline-none"
           />
         </div>
       </div>
 
       {/* Category Filter Buttons */}
       <div className="flex flex-wrap items-center gap-2">
-        {categories.map((cat) => {
-          const localizedLabel =
-            cat === 'All'
-              ? (t.allGuidesTab || 'All')
-              : cat === 'Technique'
-              ? (t.catTechnique || 'Technique')
-              : cat === 'Dubbing'
-              ? (t.catDubbing || 'Dubbing')
-              : cat === 'Gear'
-              ? (t.catGear || 'Gear')
-              : cat;
-          return (
-            <Tactile3DButton
-              key={cat}
-              type="button"
-              variant={categoryFilter === cat ? 'amber' : 'dark'}
-              onClick={() => setCategoryFilter(cat)}
-              className="min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap shrink-0"
-            >
-              {localizedLabel}
-            </Tactile3DButton>
-          );
-        })}
+        {categories.map((cat) => (
+          <Tactile3DButton
+            key={cat.id}
+            type="button"
+            variant={categoryFilter === cat.id ? 'amber' : 'dark'}
+            onClick={() => setCategoryFilter(cat.id)}
+            className="min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap shrink-0"
+          >
+            {cat.label}
+          </Tactile3DButton>
+        ))}
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
@@ -174,7 +204,7 @@ export const GuidesView: React.FC<GuidesViewProps> = React.memo(({uiLanguage = '
                   icon="guides"
                   iconSize="xs"
                   variant="dark"
-                  onClick={() => setSelectedGuide(guide)}
+                  onClick={() => setSelectedGuideId(guide.id)}
                   className="min-h-[40px] inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold"
                 >
                   <BookOpen className="w-3.5 h-3.5 text-amber-400" />

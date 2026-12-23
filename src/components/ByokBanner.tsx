@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import {
   AI_PROVIDER_ORDER,
+  getLocalizedProviderMeta,
   getProviderMeta,
   normalizeBaseUrl,
   validateProviderBaseUrl,
@@ -32,7 +33,7 @@ import {
 } from '../utils/gateAndStorage';
 import {formatCalmVerificationError} from '../services/aiProviderEngine';
 import {testAiProviderConnection} from '../services/geminiClient';
-import {getUiStrings} from '../utils/i18n';
+import {getUiStrings, msg, resolveUiMessage, tKey, type UiMessage} from '../utils/i18n';
 import {AiApiKeyGuideSection} from './AiApiKeyGuideSection';
 import {getCardTypography} from '../utils/cosmicTypography';
 
@@ -53,7 +54,7 @@ interface BannerVerificationStatus {
   status: 'verifying' | 'verified' | 'unverified' | 'saved_locally';
   providerName: string;
   modelId: string;
-  detail: string;
+  detail: UiMessage;
 }
 
 function buildInitialDrafts(store: StoredAiStudioConfig): Record<AiProviderId, BannerDraft> {
@@ -77,9 +78,10 @@ export const ByokBanner: React.FC<ByokBannerProps> = ({
   uiLanguage = 'English',
   onSaveKey,
   onOpenSettings,
-  contextLabel = 'AI features',
+  contextLabel,
 }) => {
   const t = getUiStrings(uiLanguage);
+  const resolvedContextLabel = contextLabel || tKey(uiLanguage, 'settings.vault.contextAiFeatures');
   const bannerTypo = getCardTypography('settings', 5);
   const initialStore = getStoredAiStudioConfig();
   const draftsRef = useRef<Record<AiProviderId, BannerDraft>>(buildInitialDrafts(initialStore));
@@ -107,14 +109,14 @@ export const ByokBanner: React.FC<ByokBannerProps> = ({
     const m = draftsRef.current[p]?.modelId || getProviderMeta(p).defaultModelId;
     return !getProviderMeta(p).presetModels.includes(m.trim());
   });
-  const [errorMsg, setErrorMsg] = useState('');
+  const [errorMsg, setErrorMsg] = useState<UiMessage>(null);
   const [clipboardHint, setClipboardHint] = useState('');
   const [verificationStatus, setVerificationStatus] =
     useState<BannerVerificationStatus | null>(null);
 
   const CUSTOM_MODEL_OPTION = '__custom__';
   const showCustomModelInput = customModelMode || provider === 'custom';
-  const meta = getProviderMeta(provider);
+  const meta = getLocalizedProviderMeta(provider, uiLanguage);
 
   const handleChangeProvider = (next: AiProviderId) => {
     draftsRef.current[provider] = {
@@ -144,13 +146,13 @@ export const ByokBanner: React.FC<ByokBannerProps> = ({
     setDraftModel(resolvedModel);
     setDraftBaseUrl(resolvedBaseUrl);
     setCustomModelMode(!m.presetModels.includes(resolvedModel.trim()));
-    setErrorMsg('');
+    setErrorMsg(null);
     setClipboardHint('');
     setVerificationStatus(null);
   };
 
   const handlePasteFromClipboard = async () => {
-    setErrorMsg('');
+    setErrorMsg(null);
     setClipboardHint('');
     if (typeof navigator === 'undefined' || !navigator.clipboard?.readText) {
       setClipboardHint(t.clipboardBlockedHint);
@@ -174,9 +176,10 @@ export const ByokBanner: React.FC<ByokBannerProps> = ({
     const baseCheck = validateProviderBaseUrl(
       draftBaseUrl || meta.defaultBaseUrl,
       provider === 'custom',
+      uiLanguage,
     );
     if (!baseCheck.valid) {
-      setErrorMsg(baseCheck.reason || 'Please enter a valid HTTPS endpoint URL.');
+      setErrorMsg(baseCheck.reason || msg('settings.vault.enterValidUrl'));
       return false;
     }
     const check = validateProviderConfigInput(
@@ -184,9 +187,10 @@ export const ByokBanner: React.FC<ByokBannerProps> = ({
       trimmedKey,
       draftModel,
       baseCheck.normalized || meta.defaultBaseUrl,
+      uiLanguage,
     );
     if (!check.valid) {
-      setErrorMsg(check.reason || `Please check your ${meta.shortName} API key format.`);
+      setErrorMsg(check.reason || msg('settings.vault.checkKeyFormat', {provider: meta.shortName}));
       return false;
     }
     return true;
@@ -194,7 +198,7 @@ export const ByokBanner: React.FC<ByokBannerProps> = ({
 
   const handleQuickSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    setErrorMsg('');
+    setErrorMsg(null);
     setClipboardHint('');
     const trimmed = draftKey.trim();
     if (!validateInputs(trimmed)) return;
@@ -207,7 +211,7 @@ export const ByokBanner: React.FC<ByokBannerProps> = ({
       status: 'verifying',
       providerName: meta.shortName,
       modelId: cleanModel,
-      detail: `Checking ${meta.shortName} (${cleanModel})...`,
+      detail: msg('settings.vault.checkingModel', {provider: meta.shortName, model: cleanModel}),
     });
 
     try {
@@ -224,18 +228,18 @@ export const ByokBanner: React.FC<ByokBannerProps> = ({
         baseUrl: cleanBase,
         makeActive: true,
         verificationStatus: 'verified',
-        verificationMessage: `Verified with ${verifiedModel}`,
+        verificationMessage: tKey(uiLanguage, 'settings.vault.statusVerifiedWith', {model: verifiedModel}),
       });
       setVerificationStatus({
         status: 'verified',
         providerName: meta.shortName,
         modelId: verifiedModel,
-        detail: `${meta.shortName} · ${verifiedModel} — Key verified and active.`,
+        detail: msg('settings.vault.detailVerifiedActive', {provider: meta.shortName, model: verifiedModel}),
       });
       onSaveKey(updated.providers[provider].apiKey);
     } catch (err) {
       console.error(`[VoiceForge] Quick verification failed for ${provider}:`, err);
-      const calmMessage = formatCalmVerificationError(provider, err);
+      const calmMessage = formatCalmVerificationError(provider, err, uiLanguage);
       updateAiProviderPreferences(provider, {
         modelId: cleanModel,
         baseUrl: cleanBase,
@@ -254,7 +258,7 @@ export const ByokBanner: React.FC<ByokBannerProps> = ({
   };
 
   const handleSaveWithoutVerify = () => {
-    setErrorMsg('');
+    setErrorMsg(null);
     setClipboardHint('');
     const trimmed = draftKey.trim();
     if (!validateInputs(trimmed)) return;
@@ -268,13 +272,19 @@ export const ByokBanner: React.FC<ByokBannerProps> = ({
       baseUrl: cleanBase,
       makeActive: true,
       verificationStatus: 'saved_locally',
-      verificationMessage: `Saved locally (${maskByokKey(trimmed)})`,
+      verificationMessage: tKey(uiLanguage, 'settings.vault.statusSavedMasked', {
+        masked: maskByokKey(trimmed),
+      }),
     });
     setVerificationStatus({
       status: 'saved_locally',
       providerName: meta.shortName,
       modelId: cleanModel,
-      detail: `${meta.shortName} · ${cleanModel} (${maskByokKey(trimmed)}) — Stored on this device without an online check.`,
+      detail: msg('settings.vault.detailSavedLocal', {
+        provider: meta.shortName,
+        model: cleanModel,
+        masked: maskByokKey(trimmed),
+      }),
     });
     onSaveKey(updated.providers[provider].apiKey);
   };
@@ -288,7 +298,7 @@ export const ByokBanner: React.FC<ByokBannerProps> = ({
           </div>
           <div className="space-y-1">
             <div className={`${bannerTypo.titleClass} text-white text-sm sm:text-base font-bold`}>
-              {t.byokBannerTitle} · <span className="text-amber-300">{contextLabel}</span>
+              {t.byokBannerTitle} · <span className="text-amber-300">{resolvedContextLabel}</span>
             </div>
             <p className={`${bannerTypo.bodyClass} text-slate-200 text-xs leading-relaxed`}>
               {t.byokBannerDesc}
@@ -366,19 +376,19 @@ export const ByokBanner: React.FC<ByokBannerProps> = ({
               >
                 {AI_PROVIDER_ORDER.map((id) => (
                   <option key={id} value={id}>
-                    {getProviderMeta(id).name}
+                    {getLocalizedProviderMeta(id, uiLanguage).name}
                   </option>
                 ))}
               </select>
             </div>
             <div className="space-y-1">
               <label htmlFor="byok-banner-model" className="block text-[11px] font-semibold text-slate-200">
-                {t.modelIdLabel} ({meta.shortName})
+                {tKey(uiLanguage, 'settings.vault.modelIdWithProvider', {label: t.modelIdLabel, provider: meta.shortName})}
               </label>
               <select
                 id="byok-banner-model"
                 name="modelId"
-                aria-label={`${t.modelIdLabel} (${meta.shortName})`}
+                aria-label={tKey(uiLanguage, 'settings.vault.modelIdWithProvider', {label: t.modelIdLabel, provider: meta.shortName})}
                 value={
                   customModelMode
                     ? CUSTOM_MODEL_OPTION
@@ -404,7 +414,7 @@ export const ByokBanner: React.FC<ByokBannerProps> = ({
                     {preset}
                   </option>
                 ))}
-                <option value={CUSTOM_MODEL_OPTION}>Custom Model...</option>
+                <option value={CUSTOM_MODEL_OPTION}>{tKey(uiLanguage, 'settings.vault.customModelOption')}</option>
               </select>
               {showCustomModelInput && (
                 <input
@@ -418,8 +428,8 @@ export const ByokBanner: React.FC<ByokBannerProps> = ({
                     draftsRef.current[provider] = {...draftsRef.current[provider], modelId: val};
                   }}
                   onBlur={() => updateAiProviderPreferences(provider, {modelId: draftModel})}
-                  placeholder={`Enter custom ${meta.shortName} model ID`}
-                  aria-label={`Custom ${meta.shortName} ${t.modelIdLabel}`}
+                  placeholder={tKey(uiLanguage, 'settings.vault.enterCustomModelPlaceholder', {provider: meta.shortName})}
+                  aria-label={tKey(uiLanguage, 'settings.vault.customModelAria', {provider: meta.shortName, label: t.modelIdLabel})}
                   className="w-full min-h-[38px] rounded-lg border border-amber-400/60 bg-[#05080F] px-3 text-xs font-mono text-white placeholder:text-slate-400 focus:border-amber-300 focus:outline-none"
                 />
               )}
@@ -485,17 +495,17 @@ export const ByokBanner: React.FC<ByokBannerProps> = ({
                   const val = e.target.value;
                   setDraftKey(val);
                   draftsRef.current[provider] = {...draftsRef.current[provider], apiKey: val};
-                  setErrorMsg('');
+                  setErrorMsg(null);
                 }}
                 placeholder={meta.keyPlaceholder}
                 aria-label={t.byokInputLabel}
-                className="w-full min-h-[40px] rounded-lg border border-slate-600 bg-[#05080F] pl-3 pr-10 text-xs font-mono text-white placeholder:text-slate-400 focus:border-amber-400 focus:outline-none"
+                className="w-full min-h-[40px] rounded-lg border border-slate-600 bg-[#05080F] ps-3 pe-10 text-xs font-mono text-white placeholder:text-slate-400 focus:border-amber-400 focus:outline-none"
               />
               <button
                 type="button"
                 onClick={() => setShowKey((s) => !s)}
                 aria-label={showKey ? t.hideKeyLbl : t.showKeyLbl}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-300 hover:text-white"
+                className="absolute end-2.5 top-1/2 -translate-y-1/2 text-slate-300 hover:text-white"
               >
                 {showKey ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
@@ -538,14 +548,15 @@ export const ByokBanner: React.FC<ByokBannerProps> = ({
           <div className="inline-flex items-center gap-1.5 text-xs text-slate-200">
             <Info className="w-3.5 h-3.5 text-amber-300 shrink-0" />
             <span>
-              Expected format: <strong className="text-amber-200">{meta.keyFormatHint}</strong>
+              {tKey(uiLanguage, 'settings.vault.expectedFormat')}{' '}
+              <strong className="text-amber-200">{meta.keyFormatHint}</strong>
             </span>
           </div>
 
           {clipboardHint && <p className="text-xs text-amber-200">{clipboardHint}</p>}
           {errorMsg && (
             <p role="alert" className="rounded-lg border border-rose-400/60 bg-rose-950/90 px-3 py-2 text-xs text-rose-100">
-              {errorMsg}
+              {resolveUiMessage(uiLanguage, errorMsg)}
             </p>
           )}
 
@@ -573,18 +584,18 @@ export const ByokBanner: React.FC<ByokBannerProps> = ({
                 <div className="flex flex-wrap items-center gap-2 font-bold">
                   <span className="uppercase tracking-wide">
                     {verificationStatus.status === 'verifying'
-                      ? 'Verifying key...'
+                      ? tKey(uiLanguage, 'settings.vault.verifyingKey')
                       : verificationStatus.status === 'verified'
-                        ? 'Verified & Saved'
+                        ? tKey(uiLanguage, 'settings.vault.statusVerifiedSaved')
                         : verificationStatus.status === 'unverified'
-                          ? 'Not Verified / Check Key'
-                          : 'Saved Locally'}
+                          ? tKey(uiLanguage, 'settings.vault.statusNotVerified')
+                          : tKey(uiLanguage, 'settings.vault.statusSavedLocally')}
                   </span>
                   <span className="rounded bg-black/30 px-2 py-0.5 text-[11px] font-mono">
                     {verificationStatus.providerName} · {verificationStatus.modelId}
                   </span>
                 </div>
-                <p className="opacity-95">{verificationStatus.detail}</p>
+                <p className="opacity-95">{resolveUiMessage(uiLanguage, verificationStatus.detail)}</p>
               </div>
             </div>
           )}

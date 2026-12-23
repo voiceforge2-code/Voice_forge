@@ -1,3053 +1,771 @@
-export interface UiStrings {
-  navHome: string;
-  navDubbing: string;
-  navVoiceEditor: string;
-  navVideoEditor: string;
-  navStudio: string;
-  navDrill: string;
-  navArena: string;
-  navProgress: string;
-  navGuides: string;
-  navSettings: string;
-  uiLanguageLabel: string;
-  heroBadge: string;
-  heroPracticeCta: string;
-  heroCustomDrillCta: string;
-  heroBoothBadge: string;
-  heroBoothDesc: string;
-  kpiStreak: string;
-  kpiXp: string;
-  kpiRecordings: string;
-  kpiScore: string;
-  kpiPace: string;
-  presetsHeading: string;
-  presetsSubheading: string;
-  loadPreset: string;
-  studioHeading: string;
-  studioSubheading: string;
-  headphonesTitle: string;
-  headphonesBody: string;
-  optionAScene: string;
-  optionBVideo: string;
-  newStoryboardScene: string;
-  uploadVideoBtn: string;
-  replaceVideoBtn: string;
-  uploadVideoPrompt: string;
-  uploadVideoHint: string;
-  origAudioMixer: string;
-  muteVoiceLbl: string;
-  keepBgLbl: string;
-  detectCuesBtn: string;
-  transcribeCuesBtn: string;
-  previewCueTimeline: string;
-  pauseCueTimeline: string;
-  scriptCuesHeading: string;
-  pasteEditScript: string;
-  closeEditorBtn: string;
-  pasteCustomLinesLabel: string;
-  cancelBtn: string;
-  applyScriptBtn: string;
-  cuePrefix: string;
-  recordVocalTake: string;
-  stopRecording: string;
-  pauseRecording: string;
-  resumeRecording: string;
-  discardRecording: string;
-  recordingLiveBadge: string;
-  recordingPausedBadge: string;
-  micCheckHeading: string;
-  testMicBtn: string;
-  stopMicTestBtn: string;
-  rawPlaybackBtn: string;
-  micDeviceLbl: string;
-  micSignalDetectedLbl: string;
-  micWaitingForSpeechLbl: string;
-  micNoSpeechWarning: string;
-  playTakeBtn: string;
-  pauseTakeBtn: string;
-  useTakeBtn: string;
-  activeTakeBadge: string;
-  exportAudioBtn: string;
-  sendToVoiceEditorBtn: string;
-  sendToVideoEditorBtn: string;
-  loadedTakeLbl: string;
-  activeVoiceLbl: string;
-  noTakeSelectedHint: string;
-  goToDubbingBtn: string;
-  applyFxToTakeBtn: string;
-  replaceVideoAudioMode: string;
-  layerVideoAudioMode: string;
-  noTakesYetHint: string;
-  importAudioFile: string;
-  translatingLabel: string;
-  savedTakesLbl: string;
-  deleteBtn: string;
-  dismissBtn: string;
-  addByokKeyBtn: string;
-  retryBtn: string;
-  loadingTakesLbl: string;
-  byokScriptTranslateNotice: string;
-  byokOfflineBuiltInApplied: string;
-  telemetryTitle: string;
-  telemetrySubtitle: string;
-  pitchLbl: string;
-  energyLbl: string;
-  stabilityLbl: string;
-  readyLbl: string;
-  steadyLbl: string;
-  driftLbl: string;
-  unstableLbl: string;
-  proEditorHeading: string;
-  proEditorEmptyHint: string;
-  stemSeparatorHeading: string;
-  stemSeparatorDesc: string;
-  stemSeparateBtn: string;
-  stemActiveBtn: string;
-  vocalsStemLbl: string;
-  musicStemLbl: string;
-  muteBtn: string;
-  soloBtn: string;
-  exportInstrumentalBtn: string;
-  exportVocalsBtn: string;
-  previewEditedMix: string;
-  stopPreview: string;
-  renderExportBtn: string;
-  renderingBtn: string;
-  trimSectionTitle: string;
-  undoBtn: string;
-  redoBtn: string;
-  applyTrimBtn: string;
-  cutRedZoneBtn: string;
-  resetFxBtn: string;
-  fxRackTitle: string;
-  coachTitle: string;
-  coachSubtitle: string;
-  runAnalysisBtn: string;
-  analyzingBtn: string;
-  aiDemoTitle: string;
-  aiDemoSubtitle: string;
-  listenDemoBtn: string;
-  stopDemoBtn: string;
-  synthesizingDemoBtn: string;
-  demoCompareTitle: string;
-  compareAbBtn: string;
-  stopAbBtn: string;
-  aiRefVoiceLbl: string;
-  yourVocalTakeLbl: string;
-  coachEmptyPrompt: string;
-  coachMissingTitle: string;
-  byokBannerTitle: string;
-  byokBannerDesc: string;
-  apiSettingsBtn: string;
-  getAiApiKeyBtn: string;
-  howToGetKeyToggle: string;
-  byokTutorialTitle: string;
-  byokStep1: string;
-  byokStep2: string;
-  byokStep3: string;
-  byokStep4: string;
-  pasteFromClipboardBtn: string;
-  clipboardBlockedHint: string;
-  showKeyLbl: string;
-  hideKeyLbl: string;
-  testAndSaveKeyBtn: string;
-  testingKeyBtn: string;
-  saveOfflineBtn: string;
-  removeKeyBtn: string;
-  byokPrivacyNote: string;
-  byokModalTitle: string;
-  byokModalSubtitle: string;
-  byokInputLabel: string;
-  byokStatusActive: string;
-  byokStatusMissing: string;
-  newDrillHeading: string;
-  newDrillSubtitle: string;
-  drillModeLabel: string;
-  randomDrillBtn: string;
-  generateGeminiBtn: string;
-  pasteScriptBtn: string;
-  practiceInStudioBtn: string;
-  guidesHeading: string;
-  guidesSubtitle: string;
-  guidesSearchPlaceholder: string;
-  readFullGuideBtn: string;
-  backToGuidesBtn: string;
-  progressHeading: string;
-  progressSubtitle: string;
-  settingsHeading: string;
-  settingsSubtitle: string;
-  resetProgressBtn: string;
-  footerFraming: string;
-  footerPrivacy: string;
-  footerTerms: string;
-  footerDisclaimer: string;
-  footerAbout: string;
-  footerContact: string;
-  voiceEditorTitle: string;
-  voiceEditorSubtitle: string;
-  importAudioBtn: string;
-  videoEditorTitle: string;
-  videoEditorSubtitle: string;
-  aiProviderLabel: string;
-  modelIdLabel: string;
-  baseUrlLabel: string;
-  apiGuideSectionTitle: string;
-  getApiShortBtn: string;
-  endpointLabel: string;
-  customCompatibleSummary: string;
-  corsProxyNote: string;
-  arenaTitle: string;
-  arenaSubtitle: string;
-  arenaRoomsTab: string;
-  arenaStageTab: string;
-  arenaLeaderboardTab: string;
-  installAppBtn: string;
-  installIosBtn: string;
-  installModalTitle: string;
-  installModalSubtitle: string;
-  targetPrefix: string;
-  sampleLineLabel: string;
-  portalStudioDesc: string;
-  portalDrillDesc: string;
-  portalVoiceDesc: string;
-  portalVideoDesc: string;
-  targetPitchLbl: string;
-  targetPaceLbl: string;
-  runtimeLbl: string;
-  activeStreakLbl: string;
-  recordTodayLbl: string;
-  savedLocallyLbl: string;
-  noRecordingsLbl: string;
-  scorePillarsLbl: string;
-  analyzeTakePrompt: string;
-  acrossTakesLbl: string;
-  noAnalyzedTakesLbl: string;
-  allPresetsTab: string;
-  favoritesTab: string;
-  categoryCharDub: string;
-  categoryBroadcast: string;
-  categoryGaming: string;
-  noFavoritesYet: string;
-  sfxActiveLbl: string;
-  sfxMutedLbl: string;
-  shortSceneLbl: string;
-  extendedSceneLbl: string;
-  customPromptPlaceholder: string;
-  launchDrillBtn: string;
-  freestyleTitle: string;
-  freestyleDesc: string;
-  freestyleClearBtn: string;
-  chartScoreTitle: string;
-  chartWpmTitle: string;
-  sessionLogTitle: string;
-  arenaLobbiesTitle: string;
-  arenaNewRoomBtn: string;
-  arenaCloseFormBtn: string;
-  arenaSubmitTitle: string;
-  arenaSubmitDesc: string;
-  arenaAttachVideoBtn: string;
-  arenaRecordLiveBtn: string;
-  arenaStopScoreBtn: string;
-  arenaSubmitTakeBtn: string;
-  arenaGlobalLadder: string;
-  arenaSeason4: string;
-  arena1v1Solo: string;
-  arenaSquads: string;
-  settingsOfflineTitle: string;
-  settingsOfflineDesc: string;
-  settingsPwaTitle: string;
-  settingsPwaDesc: string;
-  settingsStorageTitle: string;
-  settingsStorageSavedTakes: string;
-  allGuidesTab: string;
-  catTechnique: string;
-  catDubbing: string;
-  catGear: string;
-  doneBtn: string;
+import enLocale from '../locales/en.json';
+import hiLocale from '../locales/hi.json';
+import hiEnLocale from '../locales/hi-en.json';
+import jaLocale from '../locales/ja.json';
+import koLocale from '../locales/ko.json';
+import esLocale from '../locales/es.json';
+import frLocale from '../locales/fr.json';
+import deLocale from '../locales/de.json';
+import arLocale from '../locales/ar.json';
+import ptLocale from '../locales/pt.json';
+import ruLocale from '../locales/ru.json';
+import zhLocale from '../locales/zh.json';
+import taLocale from '../locales/ta.json';
+import teLocale from '../locales/te.json';
+import bnLocale from '../locales/bn.json';
+import mrLocale from '../locales/mr.json';
+import guLocale from '../locales/gu.json';
+import paLocale from '../locales/pa.json';
+import urLocale from '../locales/ur.json';
+import knLocale from '../locales/kn.json';
+import mlLocale from '../locales/ml.json';
+import orLocale from '../locales/or.json';
+import asLocale from '../locales/as.json';
+import itLocale from '../locales/it.json';
+import trLocale from '../locales/tr.json';
+import idLocale from '../locales/id.json';
+import viLocale from '../locales/vi.json';
+import thLocale from '../locales/th.json';
+import nlLocale from '../locales/nl.json';
+import plLocale from '../locales/pl.json';
+import svLocale from '../locales/sv.json';
+import noLocale from '../locales/no.json';
+import elLocale from '../locales/el.json';
+import heLocale from '../locales/he.json';
+import faLocale from '../locales/fa.json';
+import ukLocale from '../locales/uk.json';
+import csLocale from '../locales/cs.json';
+import roLocale from '../locales/ro.json';
+import huLocale from '../locales/hu.json';
+import fiLocale from '../locales/fi.json';
+import swLocale from '../locales/sw.json';
+import tlLocale from '../locales/tl.json';
+import msLocale from '../locales/ms.json';
+import neLocale from '../locales/ne.json';
+import siLocale from '../locales/si.json';
+import enGuidesLocale from '../locales/guides/en.json';
+
+export type LocaleBundle = typeof enLocale;
+export type UiStrings = LocaleBundle['ui'];
+
+export interface GuideArticleLocaleItem {
+  id: string;
+  categoryId: string;
+  title: string;
+  category: string;
+  readTime: string;
+  publishedDate: string;
+  summary: string;
+  paragraphs: string[];
 }
 
-const EN_STRINGS: UiStrings = {
-  navHome: 'Home',
-  navDubbing: 'Dubbing',
-  navVoiceEditor: 'Voice Editor',
-  navVideoEditor: 'Video Editor',
-  navStudio: 'Booth',
-  navDrill: 'Drills',
-  navArena: 'Arena',
-  navProgress: 'Progress',
-  navGuides: 'Guides',
-  navSettings: 'Settings',
-  uiLanguageLabel: 'App & Script Language',
-  heroBadge: 'Daily Warmup',
-  heroPracticeCta: 'Start Session',
-  heroCustomDrillCta: 'New Script Drill',
-  heroBoothBadge: 'Voice & Dubbing Booth',
-  heroBoothDesc: 'Live pitch tracking, stem isolation, and studio effects in one workspace.',
-  kpiStreak: 'Daily Streak',
-  kpiXp: 'Rank & XP',
-  kpiRecordings: 'Saved Takes',
-  kpiScore: 'Average Score',
-  kpiPace: 'Speaking Pace',
-  presetsHeading: 'Voice Presets',
-  presetsSubheading:
-    'Ready-to-record character scripts with pitch targets and studio effects.',
-  loadPreset: 'Load Preset',
-  studioHeading: 'Dubbing Booth',
-  studioSubheading: 'Voice Practice',
-  headphonesTitle: 'Headphones recommended:',
-  headphonesBody:
-    'Monitor playback on wired headphones while recording to keep backing audio out of your mic.',
-  optionAScene: 'Storyboard Scene',
-  optionBVideo: 'Upload Video',
-  newStoryboardScene: 'New Scene',
-  uploadVideoBtn: 'Choose Video',
-  replaceVideoBtn: 'Replace Video',
-  uploadVideoPrompt: 'Select an MP4, WebM, or MOV clip to dub',
-  uploadVideoHint:
-    'Record over the video, isolate vocals from music, and match dialogue cues.',
-  origAudioMixer: 'Clip Volume',
-  muteVoiceLbl: 'Muted',
-  keepBgLbl: 'Full',
-  detectCuesBtn: 'Detect Dialogue Cues',
-  transcribeCuesBtn: 'Extract & Translate Cues',
-  previewCueTimeline: 'Play Timeline',
-  pauseCueTimeline: 'Pause Timeline',
-  scriptCuesHeading: 'Timed Script',
-  pasteEditScript: 'Edit Script',
-  closeEditorBtn: 'Close',
-  pasteCustomLinesLabel: 'Paste dialogue lines (optional "SPEAKER: line" per row)',
-  cancelBtn: 'Cancel',
-  applyScriptBtn: 'Apply Script',
-  cuePrefix: 'Cue',
-  recordVocalTake: 'Record Take',
-  stopRecording: 'Stop & Save',
-  pauseRecording: 'Pause',
-  resumeRecording: 'Resume',
-  discardRecording: 'Discard',
-  recordingLiveBadge: 'Recording',
-  recordingPausedBadge: 'Paused',
-  micCheckHeading: 'Mic Level & Raw Playback',
-  testMicBtn: 'Test Mic',
-  stopMicTestBtn: 'Stop Mic Test',
-  rawPlaybackBtn: 'Raw Playback',
-  micDeviceLbl: 'Mic',
-  micSignalDetectedLbl: 'Voice detected',
-  micWaitingForSpeechLbl: 'Speak into mic...',
-  micNoSpeechWarning: 'No speech detected yet — check that your mic is not muted or move closer.',
-  playTakeBtn: 'Play',
-  pauseTakeBtn: 'Pause',
-  useTakeBtn: 'Use Take',
-  activeTakeBadge: 'Active',
-  exportAudioBtn: 'Export Audio',
-  sendToVoiceEditorBtn: 'Send to Voice Editor',
-  sendToVideoEditorBtn: 'Send to Video Editor',
-  loadedTakeLbl: 'Loaded Take',
-  activeVoiceLbl: 'Active Voice',
-  noTakeSelectedHint: 'No voice take selected yet. Record a take in Dubbing or pick/import an audio clip below.',
-  goToDubbingBtn: 'Go to Dubbing',
-  applyFxToTakeBtn: 'Save Processed Take',
-  replaceVideoAudioMode: 'Replace Video Audio',
-  layerVideoAudioMode: 'Mix with Video',
-  noTakesYetHint: 'Record a vocal take or import audio to preview, export, and coach.',
-  importAudioFile: 'Import Audio',
-  translatingLabel: 'Translating script...',
-  savedTakesLbl: 'Saved Takes',
-  deleteBtn: 'Delete',
-  dismissBtn: 'Dismiss',
-  addByokKeyBtn: 'Connect Key',
-  retryBtn: 'Retry',
-  loadingTakesLbl: 'Loading saved takes...',
-  byokScriptTranslateNotice:
-    'Language updated locally. Connect an AI key in Settings to translate custom scripts.',
-  byokOfflineBuiltInApplied:
-    'Language and built-in scene updated offline. Connect an AI key anytime for custom scripts.',
-  telemetryTitle: 'Live Voice Monitor',
-  telemetrySubtitle:
-    'Green band: target pitch · Amber: voice (Hz) · Blue: level (dB)',
-  pitchLbl: 'Pitch',
-  energyLbl: 'Level',
-  stabilityLbl: 'Stability',
-  readyLbl: 'Ready',
-  steadyLbl: 'Steady',
-  driftLbl: 'Slight Drift',
-  unstableLbl: 'Unstable',
-  proEditorHeading: 'Audio Editor & Stems',
-  proEditorEmptyHint:
-    'Record or import a take above to trim audio, split stems, and shape tone.',
-  stemSeparatorHeading: 'Vocal & Music Stems',
-  stemSeparatorDesc:
-    'Separate dialogue vocals from background music cleanly.',
-  stemSeparateBtn: 'Split Stems',
-  stemActiveBtn: 'Stems Active',
-  vocalsStemLbl: 'Vocals',
-  musicStemLbl: 'Music / Backing',
-  muteBtn: 'Mute',
-  soloBtn: 'Solo',
-  exportInstrumentalBtn: 'Export Instrumental (.WAV)',
-  exportVocalsBtn: 'Export Vocals (.WAV)',
-  previewEditedMix: 'Preview / Test Voice',
-  stopPreview: 'Stop Preview',
-  renderExportBtn: 'Export Audio',
-  renderingBtn: 'Exporting...',
-  trimSectionTitle: 'Trim & Cut',
-  undoBtn: 'Undo',
-  redoBtn: 'Redo',
-  applyTrimBtn: 'Apply Trim',
-  cutRedZoneBtn: 'Cut Selection',
-  resetFxBtn: 'Reset Effects',
-  fxRackTitle: 'Voice Effects',
-  coachTitle: 'Voice Coach & Reference',
-  coachSubtitle:
-    'Analyze pitch steadiness, breath support, and vocal breaks directly from your audio.',
-  runAnalysisBtn: 'Analyze Take',
-  analyzingBtn: 'Analyzing...',
-  aiDemoTitle: 'Reference Delivery',
-  aiDemoSubtitle: 'Hear target pacing and tone before your next take.',
-  listenDemoBtn: 'Play Reference',
-  stopDemoBtn: 'Stop',
-  synthesizingDemoBtn: 'Generating...',
-  demoCompareTitle: 'Side-by-Side Playback',
-  compareAbBtn: 'Compare Reference → Take',
-  stopAbBtn: 'Stop Comparison',
-  aiRefVoiceLbl: 'Reference Voice',
-  yourVocalTakeLbl: 'Your Take',
-  coachEmptyPrompt:
-    'Record or select a take above to analyze your vocal delivery.',
-  coachMissingTitle: 'Vocal Fixes & Notes',
-  byokBannerTitle: 'Connect an AI Provider',
-  byokBannerDesc:
-    'VoiceForge stores no server keys. Add your own Gemini, Claude, OpenAI, OpenRouter, or custom key locally.',
-  apiSettingsBtn: 'Provider Settings',
-  getAiApiKeyBtn: 'Get API Key',
-  howToGetKeyToggle: 'Setup guide',
-  byokTutorialTitle: 'API Key Setup',
-  byokStep1:
-    'Open your provider link below, sign in, and copy an API key.',
-  byokStep2:
-    'Choose the provider and Model ID (plus Base URL for custom proxies).',
-  byokStep3: 'Paste your key into VoiceForge and run a quick check.',
-  byokStep4:
-    'Keys stay in browser storage and call your chosen endpoint directly.',
-  pasteFromClipboardBtn: 'Paste Key',
-  clipboardBlockedHint:
-    'Clipboard access was blocked—paste manually into the field.',
-  showKeyLbl: 'Show API key',
-  hideKeyLbl: 'Hide API key',
-  testAndSaveKeyBtn: 'Verify & Save',
-  testingKeyBtn: 'Verifying key...',
-  saveOfflineBtn: 'Save Without Test',
-  removeKeyBtn: 'Remove Key',
-  byokPrivacyNote:
-    'Keys stay in your browser localStorage and are sent only to your chosen HTTPS endpoint.',
-  byokModalTitle: 'AI Provider Setup',
-  byokModalSubtitle:
-    'Connect Gemini, Claude, OpenAI, OpenRouter, Groq, or an OpenAI-compatible endpoint.',
-  byokInputLabel: 'API Key',
-  byokStatusActive: 'Connected',
-  byokStatusMissing: 'Not Connected',
-  newDrillHeading: 'Create a Voice Drill',
-  newDrillSubtitle:
-    'Generate a timed script in 44 languages or paste your own lines offline.',
-  drillModeLabel: 'Source',
-  randomDrillBtn: 'Random Scene',
-  generateGeminiBtn: 'Custom Prompt',
-  pasteScriptBtn: 'Paste Script',
-  practiceInStudioBtn: 'Open in Booth',
-  guidesHeading: 'Voice & Dubbing Guides',
-  guidesSubtitle:
-    'Practical notes on chest resonance, ADR timing, breath support, and mic placement.',
-  guidesSearchPlaceholder: 'Search guides...',
-  readFullGuideBtn: 'Read Guide',
-  backToGuidesBtn: 'All Guides',
-  progressHeading: 'Progress',
-  progressSubtitle:
-    'Session scores, pitch consistency, and speaking pace saved on this device.',
-  settingsHeading: 'Settings & Providers',
-  settingsSubtitle:
-    'Manage local AI keys, verify connections, and inspect local storage.',
-  resetProgressBtn: 'Reset Progress',
-  footerFraming: 'voice-forge.in · Voice & Dubbing Studio',
-  footerPrivacy: 'Privacy Policy',
-  footerTerms: 'Terms & Conditions',
-  footerDisclaimer: 'Disclaimer',
-  footerAbout: 'About',
-  footerContact: 'Contact',
-  voiceEditorTitle: 'Voice Changer & Effects',
-  voiceEditorSubtitle: 'Audio Effects Studio',
-  importAudioBtn: 'Import Audio',
-  videoEditorTitle: 'Video Editor',
-  videoEditorSubtitle: 'Composite, Lip-Sync & Mix',
-  aiProviderLabel: 'Provider',
-  modelIdLabel: 'Model ID',
-  baseUrlLabel: 'Base URL',
-  apiGuideSectionTitle: 'Provider Links & Setup',
-  getApiShortBtn: 'Get Key',
-  endpointLabel: 'Endpoint',
-  customCompatibleSummary:
-    'OpenAI-compatible custom endpoints supported with any Model ID.',
-  corsProxyNote:
-    'Direct browser calls require CORS. Use an HTTPS proxy URL if your endpoint blocks browser requests.',
-  arenaTitle: 'Arena',
-  arenaSubtitle: '1v1 to 8v8 voice battles · AI audio scoring & peer voting',
-  arenaRoomsTab: 'Lobbies',
-  arenaStageTab: 'Stage & Vote',
-  arenaLeaderboardTab: 'Leaderboard',
-  installAppBtn: 'Install App',
-  installIosBtn: 'Install',
-  installModalTitle: 'Install VoiceForge',
-  installModalSubtitle: 'Run VoiceForge as a standalone app on desktop or mobile.',
-  targetPrefix: 'Target',
-  sampleLineLabel: 'Sample Line',
-  portalStudioDesc: 'Live dubbing booth, pitch tracker & AI coach',
-  portalDrillDesc: 'Random scenes, custom prompts & script parser',
-  portalVoiceDesc: 'OLA pitch, voice changer, stems & studio EQ',
-  portalVideoDesc: 'Full-length cuts, live FX, lip-sync & 3-bus mix',
-  targetPitchLbl: 'Target Pitch',
-  targetPaceLbl: 'Target Pace',
-  runtimeLbl: 'Runtime',
-  activeStreakLbl: 'Active daily streak',
-  recordTodayLbl: 'Record today to begin',
-  savedLocallyLbl: 'Saved locally',
-  noRecordingsLbl: 'No recordings yet',
-  scorePillarsLbl: 'Delivery, clarity & pitch',
-  analyzeTakePrompt: 'Analyze a take',
-  acrossTakesLbl: 'Across analyzed takes',
-  noAnalyzedTakesLbl: 'No analyzed takes yet',
-  allPresetsTab: 'All Presets',
-  favoritesTab: 'Favorites',
-  categoryCharDub: 'Character & Dub',
-  categoryBroadcast: 'Broadcast & Narration',
-  categoryGaming: 'Gaming & Social',
-  noFavoritesYet: 'No favorites yet. Star any preset card to pin it here.',
-  sfxActiveLbl: 'SFX',
-  sfxMutedLbl: 'Muted',
-  shortSceneLbl: 'Short Scene',
-  extendedSceneLbl: 'Extended Scene',
-  customPromptPlaceholder: 'Describe your custom scene, character dialogue, or audition prompt...',
-  launchDrillBtn: 'Launch Vocal Session',
-  freestyleTitle: 'Freestyle Audio Mode Active',
-  freestyleDesc: 'No script required. Record freestyle acting, projection, or dialogue — VoiceForge measures pitch stability, cracks, throat strain, breath support, and dynamic range directly from your voice.',
-  freestyleClearBtn: 'Freestyle Mode (Clear Script)',
-  chartScoreTitle: 'Score Growth & Pitch Consistency',
-  chartWpmTitle: 'Delivery Speed (Words Per Minute)',
-  sessionLogTitle: 'Recent Drill & Dubbing Log',
-  arenaLobbiesTitle: 'Match Lobbies',
-  arenaNewRoomBtn: 'New Room',
-  arenaCloseFormBtn: 'Close Form',
-  arenaSubmitTitle: 'Submit Performance',
-  arenaSubmitDesc: 'Perform the challenge prompt below via live mic or select a saved Studio take to compute your AI Voice Recognition score.',
-  arenaAttachVideoBtn: 'Attach Stage Video (.MP4/.WebM)',
-  arenaRecordLiveBtn: 'Record Live Arena Take',
-  arenaStopScoreBtn: 'Stop & Score Take',
-  arenaSubmitTakeBtn: 'Submit Take',
-  arenaGlobalLadder: 'Global Ladder',
-  arenaSeason4: 'Season 4',
-  arena1v1Solo: '1v1 Solo',
-  arenaSquads: 'Squads (2v2–8v8)',
-  settingsOfflineTitle: 'Works 100% Offline (No Key Required)',
-  settingsOfflineDesc: 'Mic recording, live pitch/dB telemetry, character presets, Voice FX rack, multi-track Video Editor, Vocal Stem Splitter, WAV/MP3/WebM export, and speech synthesis work offline without any API key.',
-  settingsPwaTitle: 'Cross-Platform App Installation (PWA)',
-  settingsPwaDesc: 'Install VoiceForge on Windows, macOS, Android, and iOS for full-screen standalone studio access and offline guide caching.',
-  settingsStorageTitle: 'Local Storage',
-  settingsStorageSavedTakes: 'saved vocal takes',
-  allGuidesTab: 'All Guides',
-  catTechnique: 'Vocal Technique',
-  catDubbing: 'Character Dubbing',
-  catGear: 'Mimicry & Impressions',
-  doneBtn: 'Done',
+export interface GuideLocaleBundle {
+  articles: Record<string, GuideArticleLocaleItem>;
+}
+
+type PartialLocaleData = Record<string, unknown>;
+
+const LOCALE_BUNDLES: Record<string, PartialLocaleData> = {
+  en: enLocale,
+  hi: hiLocale,
+  'hi-en': hiEnLocale,
+  ja: jaLocale,
+  ko: koLocale,
+  es: esLocale,
+  fr: frLocale,
+  de: deLocale,
+  ar: arLocale,
+  pt: ptLocale,
+  ru: ruLocale,
+  zh: zhLocale,
+  ta: taLocale,
+  te: teLocale,
+  bn: bnLocale,
+  mr: mrLocale,
+  gu: guLocale,
+  pa: paLocale,
+  ur: urLocale,
+  kn: knLocale,
+  ml: mlLocale,
+  or: orLocale,
+  as: asLocale,
+  it: itLocale,
+  tr: trLocale,
+  id: idLocale,
+  vi: viLocale,
+  th: thLocale,
+  nl: nlLocale,
+  pl: plLocale,
+  sv: svLocale,
+  no: noLocale,
+  el: elLocale,
+  he: heLocale,
+  fa: faLocale,
+  uk: ukLocale,
+  cs: csLocale,
+  ro: roLocale,
+  hu: huLocale,
+  fi: fiLocale,
+  sw: swLocale,
+  tl: tlLocale,
+  ms: msLocale,
+  ne: neLocale,
+  si: siLocale,
 };
 
-const TRANSLATIONS: Record<string, Partial<UiStrings>> = {
-  russian: {
-    navHome: 'Главная',
-    navStudio: 'Студия озвучки',
-    navDrill: 'ИИ-тренажёр',
-    navArena: 'Арена',
-    navProgress: 'Прогресс',
-    navGuides: 'Гайды',
-    navSettings: 'Настройки',
-    uiLanguageLabel: 'Язык интерфейса и сценария',
-    heroBadge: 'Персональное задание дня',
-    heroPracticeCta: 'Начать задание дня',
-    heroCustomDrillCta: 'Создать ИИ-сценарий',
-    heroBoothBadge: 'Студия практики озвучки и дубляжа',
-    heroBoothDesc: 'Живая телеметрия тона, ИИ-режиссёр, разделитель вокала и про-FX стойка.',
-    kpiStreak: 'Серия тренировок',
-    kpiXp: 'Опыт и уровень',
-    kpiRecordings: 'Записи',
-    kpiScore: 'Средний балл ИИ',
-    kpiPace: 'Средний темп речи',
-    presetsHeading: 'Библиотека голосовых пресетов и персонажей',
-    presetsSubheading:
-      'Загружайте калиброванные реплики, целевую высоту голоса и студийные эффекты или сохраняйте в избранное офлайн.',
-    loadPreset: 'Загрузить пресет',
-    studioHeading: 'Рабочая станция озвучки и дубляжа',
-    studioSubheading: 'Практика озвучки и дубляжа',
-    headphonesTitle: 'Рекомендуются наушники:',
-    headphonesBody:
-      'Надевайте проводные наушники при записи поверх музыки или видеоклипа, чтобы избежать эха в микрофоне.',
-    optionAScene: 'Вариант A: ИИ-сцена',
-    optionBVideo: 'Вариант B: Загрузить видео',
-    newStoryboardScene: 'Новая ИИ-сцена',
-    uploadVideoBtn: 'Загрузить MP4 / WebM / MOV',
-    replaceVideoBtn: 'Заменить видео',
-    uploadVideoPrompt: 'Загрузите локальный видеофайл MP4, WebM или MOV для практики дубляжа',
-    uploadVideoHint:
-      'Смотрите ролик во время записи голоса, разделяйте стемы и распознавайте таймкоды реплик.',
-    origAudioMixer: 'Микшер исходного звука',
-    muteVoiceLbl: '0% Без звука',
-    keepBgLbl: '100% Фон',
-    detectCuesBtn: 'Определить субтитры и таймкоды ИИ',
-    transcribeCuesBtn: 'Расшифровать и перевести реплики',
-    previewCueTimeline: 'Просмотр таймлайна реплик',
-    pauseCueTimeline: 'Пауза таймлайна',
-    scriptCuesHeading: 'Таймированный сценарий и реплики',
-    pasteEditScript: 'Вставить / Изменить текст',
-    closeEditorBtn: 'Закрыть редактор',
-    pasteCustomLinesLabel: 'Вставьте свои реплики (при желании «СПИКЕР: текст» на строке)',
-    cancelBtn: 'Отмена',
-    applyScriptBtn: 'Применить реплики',
-    cuePrefix: 'Подача',
-    recordVocalTake: 'Записать голос',
-    stopRecording: 'Остановить запись',
-    importAudioFile: 'Импорт аудиофайла',
-    translatingLabel: 'Перевод интерфейса и сценария...',
-    savedTakesLbl: 'Сохранённые дубли студии',
-    deleteBtn: 'Удалить',
-    dismissBtn: 'Скрыть',
-    addByokKeyBtn: 'Добавить BYOK-ключ',
-    retryBtn: 'Повторить',
-    loadingTakesLbl: 'Загрузка записей из IndexedDB...',
-    byokScriptTranslateNotice:
-      'Интерфейс переключён локально. Добавьте личный ключ Gemini (BYOK) в Настройках для ИИ-перевода своих реплик или тренируйтесь офлайн.',
-    byokOfflineBuiltInApplied:
-      'Интерфейс и встроенный сценарий переключены на русский язык офлайн. Для ИИ-перевода своих текстов добавьте ключ Gemini (BYOK).',
-    telemetryTitle: 'Телеметрия голоса в реальном времени (Тон, дБ и волна)',
-    telemetrySubtitle:
-      'Зелёная зона — целевой диапазон · Жёлтая линия — высота тона (Гц) · Синяя — энергия дыхания (дБ)',
-    pitchLbl: 'Тон',
-    energyLbl: 'Энергия',
-    stabilityLbl: 'Стабильность',
-    readyLbl: 'Готово',
-    steadyLbl: 'Ровно',
-    driftLbl: 'Умеренный сдвиг',
-    unstableLbl: 'Нестабильно',
-    proEditorHeading: 'Встроенный Про-редактор голоса и аудио',
-    proEditorEmptyHint:
-      'Запишите голос (или импортируйте аудио/видео) в Студии, чтобы открыть Про-редактор и разделитель стемов.',
-    stemSeparatorHeading: 'Удаление вокала и разделитель стемов (Вокал / Музыка)',
-    stemSeparatorDesc:
-      'Разделяйте вокал и фоновую музыку независимо от голосовых эффектов — идеально для дубляжа и караоке.',
-    stemSeparateBtn: 'Разделить вокал и музыку',
-    stemActiveBtn: 'Разделитель активен (Выкл)',
-    vocalsStemLbl: 'Дорожка вокала',
-    musicStemLbl: 'Музыка / Инструментал',
-    muteBtn: 'Тихо',
-    soloBtn: 'Соло',
-    exportInstrumentalBtn: 'Экспорт музыки (.WAV)',
-    exportVocalsBtn: 'Экспорт вокала (.WAV)',
-    previewEditedMix: 'Прослушать микс',
-    stopPreview: 'Остановить прослушивание',
-    renderExportBtn: 'Свести и экспортировать',
-    renderingBtn: 'Рендеринг...',
-    trimSectionTitle: 'Обрезка волны и удаление оговорок',
-    undoBtn: 'Отменить',
-    redoBtn: 'Повторить',
-    applyTrimBtn: 'Применить обрезку краёв',
-    cutRedZoneBtn: 'Вырезать красную зону (кроссфейд 15 мс)',
-    resetFxBtn: 'Сбросить FX',
-    fxRackTitle: 'Стойка эффектов речи (Независимые тон и темп OLA + лимитер -1.5 дБ)',
-    coachTitle: 'Персональный ИИ-режиссёр и демо голоса',
-    coachSubtitle:
-      'Отправьте дубль в Gemini AI для детального разбора ошибок и прослушайте эталонную подачу.',
-    runAnalysisBtn: 'Запустить ИИ-разбор',
-    analyzingBtn: 'Анализ аудио...',
-    aiDemoTitle: 'Демонстрация голоса ИИ (эталонная подача)',
-    aiDemoSubtitle: 'Прослушайте целевой ритм, высоту тона и драматические паузы перед новой записью.',
-    listenDemoBtn: 'Прослушать ИИ-демо',
-    stopDemoBtn: 'Остановить демо',
-    synthesizingDemoBtn: 'Синтез демо...',
-    demoCompareTitle: 'Сравнение дублей (Эталон ИИ и Ваш голос)',
-    compareAbBtn: 'Сравнить A/B (ИИ → Вы)',
-    stopAbBtn: 'Остановить сравнение',
-    aiRefVoiceLbl: 'Эталонный голос ИИ',
-    yourVocalTakeLbl: 'Ваш дубль',
-    coachEmptyPrompt:
-      'Запишите или выберите дубль выше, чтобы разблокировать диагностику ИИ-режиссёра.',
-    coachMissingTitle: 'Разбор недостающих элементов',
-    byokBannerTitle: 'Свой ключ Gemini API (BYOK)',
-    byokBannerDesc:
-      'VoiceForge не вшивает чужие ключи. Добавьте личный ключ Gemini локально для ИИ-перевода, разбора и озвучки.',
-    apiSettingsBtn: 'Настройки API',
-    getAiApiKeyBtn: 'Получить AI API-ключ',
-    howToGetKeyToggle: 'Руководство и настройка API',
-    apiGuideSectionTitle: 'Руководство по AI API-ключам и настройке',
-    getApiShortBtn: 'Получить API',
-    endpointLabel: 'Эндпоинт',
-    customCompatibleSummary:
-      'Поддержка Custom / OpenAI-совместимых API с редактируемым Base URL и любым Model ID.',
-    corsProxyNote:
-      'Примечание о CORS/прокси: прямые запросы из браузера требуют поддержки CORS; при блокировке укажите собственный HTTPS-прокси в Base URL.',
-    byokTutorialTitle: 'Руководство по AI API-ключам и настройке (4 шага)',
-    byokStep1:
-      'Откройте ссылку «Получить API» нужного провайдера (Gemini, Claude, OpenAI, OpenRouter), войдите и создайте/скопируйте ключ.',
-    byokStep2:
-      'Выберите провайдера и укажите Model ID (а также Base URL для OpenRouter или custom/прокси-эндпоинта).',
-    byokStep3: 'Вставьте ключ в VoiceForge и запустите быструю проверку соединения.',
-    byokStep4:
-      'Сохраните локально на устройстве — ключи остаются в браузере (при блокировке CORS используйте HTTPS-прокси в Base URL).',
-    pasteFromClipboardBtn: 'Вставить из буфера',
-    clipboardBlockedHint:
-      'Доступ к буферу ограничен браузером/WebView — вставьте ключ вручную в поле ввода.',
-    showKeyLbl: 'Показать ключ',
-    hideKeyLbl: 'Скрыть ключ',
-    testAndSaveKeyBtn: 'Проверить и сохранить',
-    testingKeyBtn: 'Проверка ключа...',
-    saveOfflineBtn: 'Сохранить без проверки',
-    removeKeyBtn: 'Удалить ключ',
-    byokPrivacyNote:
-      'Конфиденциальность: ключи хранятся исключительно локально на вашем устройстве (localStorage) и отправляются только на выбранный HTTPS-эндпоинт.',
-    byokModalTitle: 'Универсальные настройки AI-провайдера (BYOK)',
-    byokModalSubtitle:
-      'Подключите личный ключ Google Gemini, Anthropic Claude, OpenAI, OpenRouter или Custom OpenAI-совместимого API.',
-    byokInputLabel: 'Ваш личный API-ключ',
-    byokStatusActive: 'Ключ активен',
-    byokStatusMissing: 'Ключ не задан',
-    newDrillHeading: 'Новый ИИ-тренажёр озвучки',
-    newDrillSubtitle:
-      'Сгенерируйте таймированный сценарий через Gemini (BYOK) или вставьте свой текст офлайн на 44 языках.',
-    drillModeLabel: 'Режим сценария',
-    randomDrillBtn: 'Случайный ИИ-сценарий',
-    generateGeminiBtn: 'Создать с Gemini',
-    pasteScriptBtn: 'Вставить свой текст',
-    practiceInStudioBtn: 'Перейти в студию',
-    guidesHeading: 'Гайды по озвучке, мимикрии и дубляжу',
-    guidesSubtitle:
-      'Восемь подробных руководств по грудному резонансу, аниме-дубляжу, дыханию и акустике.',
-    guidesSearchPlaceholder: 'Поиск по гайдам...',
-    readFullGuideBtn: 'Читать полностью',
-    backToGuidesBtn: 'Ко всем руководствам',
-    progressHeading: 'Трекер вокального прогресса и стабильности',
-    progressSubtitle:
-      'Отслеживайте рост оценок, стабильность тона, уровень XP и темп речи (WPM), сохранённые офлайн.',
-    settingsHeading: 'Настройки студии и ключа API',
-    settingsSubtitle:
-      'Подключите личный ключ Gemini (BYOK), проверьте соединение и управляйте хранилищем IndexedDB.',
-    resetProgressBtn: 'Сбросить прогресс',
-    footerFraming: 'voice-forge.in · Студия практики озвучки и дубляжа',
-    footerPrivacy: 'Конфиденциальность',
-    footerTerms: 'Условия',
-    footerDisclaimer: 'Отказ от ответственности',
-    footerAbout: 'О проекте',
-    footerContact: 'Контакты',
-  },
-  hindi: {
-    navHome: 'होम',
-    navDubbing: 'डबिंग',
-    navVoiceEditor: 'वॉइस एडिटर',
-    navVideoEditor: 'वीडियो एडिटर',
-    navStudio: 'डब स्टूडियो',
-    navDrill: 'AI अभ्यास',
-    navArena: 'अरीना',
-    navProgress: 'प्रगति',
-    navGuides: 'गाइड्स',
-    navSettings: 'सेटिंग्स',
-    uiLanguageLabel: 'ऐप और स्क्रिप्ट भाषा',
-    heroBadge: 'आज की विशेष चुनौती',
-    heroPracticeCta: 'आज की चुनौती का अभ्यास करें',
-    heroCustomDrillCta: 'कस्टम AI स्क्रिप्ट बनाएं',
-    heroBoothBadge: 'वॉइस-ओवर और डबिंग प्रैक्टिस स्टूडियो',
-    heroBoothDesc: 'रियल-टाइम पिच टेलीमेट्री, AI कोचिंग, वोकल स्टेम स्प्लिटर और प्रो FX रैक।',
-    kpiStreak: 'अभ्यास स्ट्रीक',
-    kpiXp: 'स्टूडियो XP और स्तर',
-    kpiRecordings: 'सहेजी गई रिकॉर्डिंग',
-    kpiScore: 'औसत AI स्कोर',
-    kpiPace: 'औसत बोलने की गति',
-    presetsHeading: 'कैरेक्टर वॉइस और मिमिक्री लाइब्रेरी',
-    presetsSubheading:
-      'तैयार कैरेक्टर स्क्रिप्ट, पिच लक्ष्य और स्टूडियो FX लोड करें या ऑफ़लाइन सहेजें।',
-    loadPreset: 'प्रीसेट लोड करें',
-    studioHeading: 'वॉइस-ओवर और डबिंग स्टूडियो',
-    studioSubheading: 'डबिंग बूथ',
-    headphonesTitle: 'वायर्ड हेडफ़ोन पहनें:',
-    headphonesBody:
-      'बैकग्राउंड म्यूज़िक या वीडियो पर रिकॉर्ड करते समय माइक ईको रोकने के लिए हेडफ़ोन पहनें।',
-    optionAScene: 'विकल्प A: AI स्टोरीबोर्ड',
-    optionBVideo: 'विकल्प B: वीडियो अपलोड',
-    newStoryboardScene: 'नया स्टोरीबोर्ड दृश्य',
-    uploadVideoBtn: 'MP4 / WebM / MOV अपलोड करें',
-    replaceVideoBtn: 'वीडियो बदलें',
-    previewCueTimeline: 'टाइमलाइन चलाएं',
-    pauseCueTimeline: 'टाइमलाइन रोकें',
-    scriptCuesHeading: 'समयबद्ध स्क्रिप्ट और संकेत',
-    pasteEditScript: 'स्क्रिप्ट पेस्ट / संपादित करें',
-    closeEditorBtn: 'एडिटर बंद करें',
-    cancelBtn: 'रद्द करें',
-    applyScriptBtn: 'स्क्रिप्ट लागू करें',
-    cuePrefix: 'भाव संकेत',
-    recordVocalTake: 'वोकल टेक रिकॉर्ड करें',
-    stopRecording: 'रोकें और सेव करें',
-    pauseRecording: 'रोकें',
-    resumeRecording: 'फिर शुरू करें',
-    discardRecording: 'रद्द करें',
-    recordingLiveBadge: 'रिकॉर्डिंग चालू',
-    recordingPausedBadge: 'रुका हुआ',
-    micCheckHeading: 'माइक लेवल और रॉ प्लेबैक',
-    testMicBtn: 'माइक जांचें',
-    stopMicTestBtn: 'जांच रोकें',
-    rawPlaybackBtn: 'रॉ प्लेबैक',
-    micDeviceLbl: 'माइक',
-    micSignalDetectedLbl: 'आवाज़ मिल रही है',
-    micWaitingForSpeechLbl: 'माइक में बोलें...',
-    micNoSpeechWarning: 'अभी कोई आवाज़ नहीं मिली — जांचें कि माइक म्यूट तो नहीं है या थोड़ा पास बोलें।',
-    playTakeBtn: 'सुनें',
-    pauseTakeBtn: 'रोकें',
-    useTakeBtn: 'टेक चुनें',
-    activeTakeBadge: 'सक्रिय',
-    exportAudioBtn: 'ऑडियो एक्सपोर्ट',
-    sendToVoiceEditorBtn: 'वॉइस एडिटर में भेजें',
-    sendToVideoEditorBtn: 'वीडियो एडिटर में भेजें',
-    loadedTakeLbl: 'लोड किया गया टेक',
-    activeVoiceLbl: 'सक्रिय आवाज़',
-    noTakeSelectedHint: 'अभी कोई वॉइस टेक चयनित नहीं है। पहले डबिंग में रिकॉर्ड करें या ऑडियो चुनें।',
-    goToDubbingBtn: 'डबिंग में जाएं',
-    applyFxToTakeBtn: 'प्रोसेस्ड टेक सेव करें',
-    replaceVideoAudioMode: 'वीडियो ऑडियो बदलें',
-    layerVideoAudioMode: 'वीडियो के साथ मिलाएं',
-    noTakesYetHint: 'सुनने, एक्सपोर्ट करने और कोचिंग के लिए वोकल टेक रिकॉर्ड या इम्पोर्ट करें।',
-    importAudioFile: 'ऑडियो फ़ाइल इम्पोर्ट करें',
-    translatingLabel: 'स्क्रिप्ट अनुवाद हो रहा है...',
-    savedTakesLbl: 'सहेजे गए टेक',
-    deleteBtn: 'हटाएं',
-    dismissBtn: 'बंद करें',
-    addByokKeyBtn: 'BYOK कुंजी जोड़ें',
-    retryBtn: 'पुनः प्रयास करें',
-    byokScriptTranslateNotice:
-      'भाषा स्थानीय रूप से बदल गई है। कस्टम स्क्रिप्ट के AI अनुवाद के लिए सेटिंग्स में अपनी AI कुंजी जोड़ें।',
-    byokOfflineBuiltInApplied:
-      'इंटरफ़ेस और बिल्ट-इन स्क्रिप्ट ऑफ़लाइन अपडेट हो गई हैं। कस्टम स्क्रिप्ट अनुवाद के लिए अपनी AI कुंजी जोड़ें।',
-    telemetryTitle: 'लाइव वोकल टेलीमेट्री',
-    pitchLbl: 'पिच',
-    energyLbl: 'ऊर्जा',
-    stabilityLbl: 'स्थिरता',
-    readyLbl: 'तैयार',
-    steadyLbl: 'स्थिर',
-    proEditorHeading: 'प्रो वॉइस और ऑडियो एडिटर',
-    stemSeparatorHeading: 'वोकल और म्यूज़िक स्टेम स्प्लिटर',
-    stemSeparateBtn: 'वोकल्स और म्यूज़िक अलग करें',
-    stemActiveBtn: 'स्टेम स्प्लिटर सक्रिय (बायपास)',
-    previewEditedMix: 'मिक्स सुनें',
-    stopPreview: 'प्रीव्यू रोकें',
-    renderExportBtn: 'रेंडर और एक्सपोर्ट',
-    coachTitle: 'AI वॉइस कोच और रेफरेंस डेमो',
-    runAnalysisBtn: 'AI कोच विश्लेषण चलाएं',
-    analyzingBtn: 'ऑडियो विश्लेषण हो रहा है...',
-    listenDemoBtn: 'AI डेमो सुनें',
-    stopDemoBtn: 'डेमो रोकें',
-    byokBannerTitle: 'अपनी AI API Key जोड़ें',
-    byokBannerDesc:
-      'VoiceForge में कोई छुपी हुई कुंजी नहीं है। AI अभ्यास, अनुवाद और कोचिंग के लिए अपनी Gemini, Claude, OpenAI या OpenRouter कुंजी लोकल सेव करें।',
-    apiSettingsBtn: 'प्रोवाइडर सेटिंग्स',
-    getAiApiKeyBtn: 'AI API Key प्राप्त करें',
-    howToGetKeyToggle: 'सेटअप गाइड (4 स्टेप्स)',
-    apiGuideSectionTitle: 'AI API Key गाइड और सेटअप',
-    getApiShortBtn: 'API लें',
-    endpointLabel: 'एंडपॉइंट',
-    customCompatibleSummary:
-      'एडिटेबल Base URL और कस्टम Model ID के साथ Custom / OpenAI-Compatible एंडपॉइंट सपोर्ट।',
-    corsProxyNote:
-      'CORS नोट: सीधे ब्राउज़र कॉल के लिए प्रोवाइडर CORS आवश्यक है; ब्लॉक होने पर Base URL में HTTPS प्रॉक्सी डालें।',
-    byokTutorialTitle: 'AI API Key गाइड और सेटअप (4 स्टेप्स)',
-    byokStep1:
-      'नीचे दिए गए "API लें" लिंक को खोलें, साइन इन करें और अपनी API key कॉपी करें।',
-    byokStep2:
-      'प्रोवाइडर और Model ID चुनें (OpenRouter या कस्टम प्रॉक्सी के लिए Base URL भरें)।',
-    byokStep3: 'VoiceForge में कुंजी पेस्ट करें और कनेक्शन जाँच चलाएं।',
-    byokStep4:
-      'अपने डिवाइस पर लोकल सेव करें—कुंजी केवल आपके ब्राउज़र में रहती है।',
-    pasteFromClipboardBtn: 'क्लिपबोर्ड से पेस्ट करें',
-    clipboardBlockedHint:
-      'ब्राउज़र ने क्लिपबोर्ड रोक दिया है—कृपया बॉक्स में मैन्युअल रूप से पेस्ट करें।',
-    showKeyLbl: 'API key दिखाएं',
-    hideKeyLbl: 'API key छुपाएं',
-    testAndSaveKeyBtn: 'जाँचें और सेव करें',
-    testingKeyBtn: 'जाँच हो रही है...',
-    saveOfflineBtn: 'बिना जाँच सेव करें',
-    removeKeyBtn: 'कुंजी हटाएं',
-    byokPrivacyNote:
-      'प्राइवेसी: आपकी API key केवल आपके ब्राउज़र (localStorage) में सुरक्षित रहती है और केवल चुने हुए HTTPS एंडपॉइंट पर जाती है।',
-    byokModalTitle: 'AI प्रोवाइडर और API Key सेटअप',
-    byokModalSubtitle:
-      'Google Gemini, Anthropic Claude, OpenAI, OpenRouter, Groq, या कोई कस्टम OpenAI-compatible API जोड़ें।',
-    byokInputLabel: 'आपकी पर्सनल API Key',
-    byokStatusActive: 'AI Key सक्रिय',
-    byokStatusMissing: 'कोई Key सेव नहीं',
-    newDrillHeading: 'नया AI वॉइस अभ्यास',
-    guidesHeading: 'वॉइस एक्टिंग और डबिंग गाइड्स',
-    progressHeading: 'वोकल प्रगति',
-    settingsHeading: 'स्टूडियो सेटिंग्स और AI कुंजी',
-    resetProgressBtn: 'प्रगति रीसेट करें',
-    footerFraming: 'voice-forge.in · वॉइस-ओवर और डबिंग स्टूडियो',
-    footerPrivacy: 'गोपनीयता नीति',
-    footerTerms: 'नियम व शर्तें',
-    footerDisclaimer: 'अस्वीकरण',
-    footerAbout: 'हमारे बारे में',
-    footerContact: 'संपर्क करें',
-    arenaTitle: 'VoiceForge अरीना',
-    arenaSubtitle: '1v1 से 8v8 स्क्वॉड वॉइस बैटल · 60% AI स्कोर + 40% वोट · सीज़न इनाम',
-    arenaRoomsTab: 'स्क्वॉड रूम (1v1–8v8)',
-    arenaStageTab: 'स्टेज और वोटिंग',
-    arenaLeaderboardTab: 'लीडरबोर्ड और इनाम',
-    installAppBtn: 'ऐप इंस्टॉल करें',
-    installIosBtn: 'इंस्टॉल करें',
-    installModalTitle: 'VoiceForge ऐप इंस्टॉल करें',
-    installModalSubtitle: 'डेस्कटॉप या मोबाइल पर स्वतंत्र ऐप के रूप में चलाएं।',
-    targetPrefix: 'लक्ष्य',
-    sampleLineLabel: 'नमूना संवाद',
-    portalStudioDesc: 'लाइव डबिंग बूथ, पिच ट्रैकर और AI वॉइस कोच',
-    portalDrillDesc: 'रैंडम दृश्य, कस्टम प्रॉम्प्ट और स्क्रिप्ट पार्सर',
-    portalVoiceDesc: 'OLA पिच, वॉइस चेंजर, स्टेम्स और स्टूडियो EQ',
-    portalVideoDesc: 'फुल-लेंथ कट्स, लाइव FX, लिप-सिंक और 3-बस मिक्स',
-    targetPitchLbl: 'लक्ष्य पिच',
-    targetPaceLbl: 'लक्ष्य गति',
-    runtimeLbl: 'अवधि',
-    activeStreakLbl: 'सक्रिय दैनिक स्ट्रीक',
-    recordTodayLbl: 'शुरू करने के लिए आज रिकॉर्ड करें',
-    savedLocallyLbl: 'लोकल सुरक्षित',
-    noRecordingsLbl: 'अभी कोई रिकॉर्डिंग नहीं',
-    scorePillarsLbl: 'डिलीवरी, स्पष्टता और पिच',
-    analyzeTakePrompt: 'टेक का विश्लेषण करें',
-    acrossTakesLbl: 'विश्लेषित टेक के आधार पर',
-    noAnalyzedTakesLbl: 'अभी कोई विश्लेषित टेक नहीं',
-    allPresetsTab: 'सभी प्रीसेट',
-    favoritesTab: 'पसंदीदा',
-    categoryCharDub: 'कैरेक्टर और डब',
-    categoryBroadcast: 'प्रसारण और वाचन',
-    categoryGaming: 'गेमिंग और सोशल',
-    noFavoritesYet: 'अभी कोई पसंदीदा नहीं। किसी भी कार्ड को स्टार करके यहाँ पिन करें।',
-    sfxActiveLbl: 'ध्वनि',
-    sfxMutedLbl: 'म्यूट',
-    shortSceneLbl: 'छोटा दृश्य',
-    extendedSceneLbl: 'विस्तृत दृश्य',
-    customPromptPlaceholder: 'कस्टम दृश्य, संवाद या ऑडिशन विवरण लिखें...',
-    launchDrillBtn: 'अभ्यास शुरू करें',
-    freestyleTitle: 'फ्रीस्टाइल ऑडियो मोड सक्रिय',
-    freestyleDesc: 'स्क्रिप्ट की आवश्यकता नहीं। खुलकर बोलें या अभिनय करें — VoiceForge सीधे आपकी आवाज़ से पिच स्थिरता और ऊर्जा मापता है।',
-    freestyleClearBtn: 'फ्रीस्टाइल मोड (स्क्रिप्ट हटाएं)',
-    chartScoreTitle: 'स्कोर वृद्धि और पिच निरंतरता',
-    chartWpmTitle: 'बोलने की गति (शब्द प्रति मिनट)',
-    sessionLogTitle: 'हालिया अभ्यास और डबिंग लॉग',
-    arenaLobbiesTitle: 'मैच लॉबी',
-    arenaNewRoomBtn: 'नया रूम',
-    arenaCloseFormBtn: 'फॉर्म बंद करें',
-    arenaSubmitTitle: 'परफॉर्मेंस सबमिट करें',
-    arenaSubmitDesc: 'नीचे दिए गए चैलेंज को लाइव माइक से बोलें या सहेजा हुआ स्टूडियो टेक चुनें।',
-    arenaAttachVideoBtn: 'स्टेज वीडियो (.MP4/.WebM) जोड़ें',
-    arenaRecordLiveBtn: 'लाइव अरीना टेक रिकॉर्ड करें',
-    arenaStopScoreBtn: 'रोकें और स्कोर करें',
-    arenaSubmitTakeBtn: 'टेक सबमिट करें',
-    arenaGlobalLadder: 'ग्लोबल लैडर',
-    arenaSeason4: 'सीज़न 4',
-    arena1v1Solo: '1v1 सोलो',
-    arenaSquads: 'स्क्वॉड (2v2–8v8)',
-    settingsOfflineTitle: '100% ऑफ़लाइन काम करता है (कुंजी जरूरी नहीं)',
-    settingsOfflineDesc: 'माइक रिकॉर्डिंग, पिच ग्राफ, प्रीसेट, FX रैक, वीडियो एडिटर, स्टेम स्प्लिटर और ऑडियो एक्सपोर्ट बिना किसी कुंजी के काम करते हैं।',
-    settingsPwaTitle: 'ऐप इंस्टॉलेशन (PWA)',
-    settingsPwaDesc: 'फुल-स्क्रीन स्टूडियो अनुभव के लिए VoiceForge को Windows, Mac, Android या iOS पर इंस्टॉल करें।',
-    settingsStorageTitle: 'लोकल स्टोरेज',
-    settingsStorageSavedTakes: 'सहेजे गए वोकल टेक',
-    allGuidesTab: 'सभी गाइड्स',
-    catTechnique: 'वोकल तकनीक',
-    catDubbing: 'कैरेक्टर डबिंग',
-    catGear: 'मिमिक्री और अंदाज़',
-    doneBtn: 'संपन्न',
-  },
-  hinglish: {
-    navHome: 'Home',
-    navDubbing: 'Dubbing',
-    navVoiceEditor: 'Voice Editor',
-    navVideoEditor: 'Video Editor',
-    navStudio: 'Dubbing Booth',
-    navDrill: 'AI Drill',
-    navArena: 'Arena',
-    navProgress: 'Progress',
-    navGuides: 'Guides',
-    navSettings: 'Settings',
-    uiLanguageLabel: 'App & Script Language',
-    heroBadge: 'Today ka Special Challenge',
-    heroPracticeCta: 'Today Challenge Practice Karein',
-    heroCustomDrillCta: 'Custom AI Script Banayein',
-    heroBoothBadge: 'Voice-Over & Dubbing Booth',
-    heroBoothDesc: 'Real-time pitch tracking, AI voice coach, stem isolation aur pro studio effects.',
-    kpiStreak: 'Practice Streak',
-    kpiXp: 'Studio XP & Rank',
-    kpiRecordings: 'Saved Takes',
-    kpiScore: 'Average AI Score',
-    kpiPace: 'Speaking Pace',
-    presetsHeading: 'Character Voice & Mimicry Presets',
-    presetsSubheading:
-      'Calibrated character scripts, pitch targets aur studio effects load karein ya offline save karein.',
-    loadPreset: 'Preset Load Karein',
-    studioHeading: 'Dubbing Practice Workstation',
-    studioSubheading: 'Voice Practice Booth',
-    headphonesTitle: 'Headphones Recommended:',
-    headphonesBody:
-      'Wired headphones pehan kar record karein taaki mic mein background music ka echo na aaye.',
-    optionAScene: 'Option A: AI Storyboard',
-    optionBVideo: 'Option B: Video Upload',
-    newStoryboardScene: 'New Storyboard Scene',
-    uploadVideoBtn: 'Video Upload Karein',
-    replaceVideoBtn: 'Video Replace Karein',
-    uploadVideoPrompt: 'Dubbing ke liye MP4, WebM ya MOV video select karein',
-    uploadVideoHint: 'Video dekhte hue vocal track record karein, stems separate karein aur cues match karein.',
-    origAudioMixer: 'Original Video Volume',
-    muteVoiceLbl: '0% Mute',
-    keepBgLbl: '100% Background',
-    detectCuesBtn: 'AI Subtitle Cues Detect Karein',
-    transcribeCuesBtn: 'Cues Extract & Translate Karein',
-    previewCueTimeline: 'Cue Timeline Play Karein',
-    pauseCueTimeline: 'Timeline Pause Karein',
-    scriptCuesHeading: 'Timed Dialogue Script & Cues',
-    pasteEditScript: 'Script Paste / Edit Karein',
-    closeEditorBtn: 'Editor Close Karein',
-    pasteCustomLinesLabel: 'Apni dialogue lines paste karein (optional "SPEAKER: dialogue")',
-    cancelBtn: 'Cancel',
-    applyScriptBtn: 'Script Apply Karein',
-    cuePrefix: 'Emotion Cue',
-    recordVocalTake: 'Vocal Take Record Karein',
-    stopRecording: 'Stop & Save',
-    pauseRecording: 'Pause',
-    resumeRecording: 'Resume',
-    discardRecording: 'Discard',
-    recordingLiveBadge: 'Recording',
-    recordingPausedBadge: 'Paused',
-    micCheckHeading: 'Mic Level & Raw Playback',
-    testMicBtn: 'Test Mic',
-    stopMicTestBtn: 'Stop Mic Test',
-    rawPlaybackBtn: 'Raw Playback',
-    micDeviceLbl: 'Mic',
-    micSignalDetectedLbl: 'Aawaz aa rahi hai',
-    micWaitingForSpeechLbl: 'Mic mein bolein...',
-    micNoSpeechWarning: 'Abhi koi aawaz nahi mili — check karein mic mute toh nahi hai ya paas aakar bolein.',
-    playTakeBtn: 'Play',
-    pauseTakeBtn: 'Pause',
-    useTakeBtn: 'Use Take',
-    activeTakeBadge: 'Active',
-    exportAudioBtn: 'Export Audio',
-    sendToVoiceEditorBtn: 'Voice Editor Mein Bhejein',
-    sendToVideoEditorBtn: 'Video Editor Mein Bhejein',
-    loadedTakeLbl: 'Loaded Take',
-    activeVoiceLbl: 'Active Voice',
-    noTakeSelectedHint: 'Abhi koi voice take selected nahi hai. Pehle Dubbing mein record karein ya audio select karein.',
-    goToDubbingBtn: 'Dubbing Par Jayein',
-    applyFxToTakeBtn: 'Processed Take Save Karein',
-    replaceVideoAudioMode: 'Video Audio Replace Karein',
-    layerVideoAudioMode: 'Video Ke Saath Mix Karein',
-    noTakesYetHint: 'Preview, export aur coaching ke liye take record ya import karein.',
-    importAudioFile: 'Audio File Import Karein',
-    translatingLabel: 'Script translate ho rahi hai...',
-    savedTakesLbl: 'Saved Takes',
-    deleteBtn: 'Delete',
-    dismissBtn: 'Dismiss',
-    addByokKeyBtn: 'AI Key Add Karein',
-    retryBtn: 'Retry',
-    loadingTakesLbl: 'Saved takes load ho rahe hain...',
-    byokScriptTranslateNotice: 'Language update ho gayi hai. Custom script translation ke liye Settings mein AI key add karein.',
-    byokOfflineBuiltInApplied: 'Language aur offline scene switch ho gaye hain. Custom translation ke liye AI key add karein.',
-    telemetryTitle: 'Live Voice Telemetry (Pitch, dB & Wave)',
-    telemetrySubtitle: 'Green band: target pitch corridor · Amber: vocal pitch (Hz) · Blue: energy (dB)',
-    pitchLbl: 'Pitch',
-    energyLbl: 'Energy',
-    stabilityLbl: 'Stability',
-    readyLbl: 'Ready',
-    steadyLbl: 'Steady',
-    driftLbl: 'Slight Drift',
-    unstableLbl: 'Unstable',
-    proEditorHeading: 'Pro Audio Editor & Stems',
-    proEditorEmptyHint: 'Take record ya import karein audio trim karne, stems split karne aur tone shape karne ke liye.',
-    stemSeparatorHeading: 'Vocal Remover & Stem Splitter',
-    stemSeparatorDesc: 'Dialogue vocals ko background music se cleanly separate karein.',
-    stemSeparateBtn: 'Vocals & Music Separate Karein',
-    stemActiveBtn: 'Stem Splitter Active (Bypass)',
-    vocalsStemLbl: 'Isolated Vocals',
-    musicStemLbl: 'Backing Music',
-    muteBtn: 'Mute',
-    soloBtn: 'Solo',
-    exportInstrumentalBtn: 'Music Export Karein (.WAV)',
-    exportVocalsBtn: 'Vocals Export Karein (.WAV)',
-    previewEditedMix: 'Edited Mix Play Karein',
-    stopPreview: 'Preview Stop Karein',
-    renderExportBtn: 'Master & Export',
-    renderingBtn: 'Rendering...',
-    trimSectionTitle: 'Waveform Trim & Retakes Cut',
-    undoBtn: 'Undo',
-    redoBtn: 'Redo',
-    applyTrimBtn: 'Trim Apply Karein',
-    cutRedZoneBtn: 'Red Zone Cut Karein (15ms Crossfade)',
-    resetFxBtn: 'Reset FX',
-    fxRackTitle: 'Vocal FX Rack (Pitch Shift, EQ & -1.5 dB Limiter)',
-    coachTitle: 'AI Director & Reference Voice Demo',
-    coachSubtitle: 'Gemini AI se take ka feedback paayein aur reference demo sunein.',
-    runAnalysisBtn: 'AI Analysis Run Karein',
-    analyzingBtn: 'Audio Analyze Ho Raha Hai...',
-    aiDemoTitle: 'AI Reference Voice Demo',
-    aiDemoSubtitle: 'Target cadence, pitch curves aur pauses record karne se pehle sunein.',
-    listenDemoBtn: 'AI Demo Sunein',
-    stopDemoBtn: 'Demo Stop Karein',
-    synthesizingDemoBtn: 'Synthesizing Demo...',
-    demoCompareTitle: 'A/B Comparison (AI vs Your Take)',
-    compareAbBtn: 'A/B Compare Karein',
-    stopAbBtn: 'Comparison Stop Karein',
-    aiRefVoiceLbl: 'AI Reference Voice',
-    yourVocalTakeLbl: 'Aapka Vocal Take',
-    coachEmptyPrompt: 'AI Coach review unlock karne ke liye upar take record ya select karein.',
-    coachMissingTitle: 'Fixes & Suggestions',
-    byokBannerTitle: 'Apna AI API Key Connect Karein',
-    byokBannerDesc: 'VoiceForge mein koi hidden keys nahi hain. Gemini, Claude, OpenAI ya OpenRouter key add karein.',
-    apiSettingsBtn: 'Provider Settings',
-    getAiApiKeyBtn: 'API Key Paayein',
-    howToGetKeyToggle: 'Setup Guide (4 Steps)',
-    apiGuideSectionTitle: 'AI API Key Guide & Setup',
-    getApiShortBtn: 'Key Lein',
-    endpointLabel: 'Endpoint',
-    customCompatibleSummary: 'Custom / OpenAI-Compatible endpoints with editable Base URL & Model ID.',
-    corsProxyNote: 'Direct browser calls require CORS; proxy use karein agar endpoint browser requests block karta hai.',
-    byokTutorialTitle: 'API Key Setup Guide (4 Steps)',
-    byokStep1: 'Provider link open karein, sign in karein aur API key copy karein.',
-    byokStep2: 'Provider aur Model ID select karein (custom proxy ke liye Base URL dalein).',
-    byokStep3: 'Key paste karein aur quick test run karein.',
-    byokStep4: 'Device par locally save karein—key aapke browser mein rehti hai.',
-    pasteFromClipboardBtn: 'Clipboard Se Paste Karein',
-    clipboardBlockedHint: 'Clipboard access blocked—manually paste karein.',
-    showKeyLbl: 'API Key Dikhayein',
-    hideKeyLbl: 'API Key Chhupayein',
-    testAndSaveKeyBtn: 'Verify & Save Karein',
-    testingKeyBtn: 'Verifying key...',
-    saveOfflineBtn: 'Bina Test Save Karein',
-    removeKeyBtn: 'Key Remove Karein',
-    byokPrivacyNote: 'Keys aapke browser storage mein rehti hain aur direct HTTPS endpoint ko call karti hain.',
-    byokModalTitle: 'AI Provider & Key Setup',
-    byokModalSubtitle: 'Gemini, Claude, OpenAI, OpenRouter, Groq ya custom endpoint connect karein.',
-    byokInputLabel: 'Personal API Key',
-    byokStatusActive: 'Connected',
-    byokStatusMissing: 'Not Connected',
-    newDrillHeading: 'New AI Voice Drill',
-    newDrillSubtitle: '44 languages mein timed scripts generate karein ya offline paste karein.',
-    drillModeLabel: 'Source',
-    randomDrillBtn: 'Random Scene',
-    generateGeminiBtn: 'Custom Prompt',
-    pasteScriptBtn: 'Paste Script',
-    practiceInStudioBtn: 'Booth Mein Open Karein',
-    guidesHeading: 'Voice Acting & Dubbing Guides',
-    guidesSubtitle: 'Chest resonance, ADR timing aur breath support par practical guides.',
-    guidesSearchPlaceholder: 'Guides search karein...',
-    readFullGuideBtn: 'Full Guide Padhein',
-    backToGuidesBtn: 'All Guides',
-    progressHeading: 'Vocal Progress',
-    progressSubtitle: 'Scores, pitch stability aur speaking pace locally saved on this device.',
-    settingsHeading: 'Studio Settings & AI Keys',
-    settingsSubtitle: 'Local AI keys manage karein, connections verify karein aur storage inspect karein.',
-    resetProgressBtn: 'Reset All Progress',
-    footerFraming: 'voice-forge.in · Voice & Dubbing Studio',
-    footerPrivacy: 'Privacy Policy',
-    footerTerms: 'Terms & Conditions',
-    footerDisclaimer: 'Disclaimer',
-    footerAbout: 'About Us',
-    footerContact: 'Contact Us',
-    arenaTitle: 'VoiceForge Arena',
-    arenaSubtitle: '1v1 se 8v8 squad voice battles · 60% AI score + 40% peer votes · Season rewards',
-    arenaRoomsTab: 'Squad Rooms (1v1–8v8)',
-    arenaStageTab: 'Stage & Voting',
-    arenaLeaderboardTab: 'Leaderboard & Rewards',
-    installAppBtn: 'App Install Karein',
-    installIosBtn: 'Install',
-    installModalTitle: 'VoiceForge App Install Karein',
-    installModalSubtitle: 'Desktop ya mobile par standalone app ki tarah use karein.',
-    targetPrefix: 'Target',
-    sampleLineLabel: 'Sample Line',
-    portalStudioDesc: 'Live dubbing booth, pitch tracker & AI coach',
-    portalDrillDesc: 'Random scenes, custom prompts & script parser',
-    portalVoiceDesc: 'OLA pitch, voice changer, stems & studio EQ',
-    portalVideoDesc: 'Full-length cuts, live FX, lip-sync & 3-bus mix',
-    targetPitchLbl: 'Target Pitch',
-    targetPaceLbl: 'Target Pace',
-    runtimeLbl: 'Runtime',
-    activeStreakLbl: 'Active Daily Streak',
-    recordTodayLbl: 'Start karne ke liye aaj record karein',
-    savedLocallyLbl: 'Saved Locally',
-    noRecordingsLbl: 'Abhi koi recordings nahi',
-    scorePillarsLbl: 'Delivery, clarity & pitch',
-    analyzeTakePrompt: 'Take analyze karein',
-    acrossTakesLbl: 'Analyzed takes ke mutaabiq',
-    noAnalyzedTakesLbl: 'Abhi koi analyzed take nahi',
-    allPresetsTab: 'All Presets',
-    favoritesTab: 'Favorites',
-    categoryCharDub: 'Character & Dub',
-    categoryBroadcast: 'Broadcast & Narration',
-    categoryGaming: 'Gaming & Social',
-    noFavoritesYet: 'Abhi koi favorites nahi. Kisi card ko star karke pin karein.',
-    sfxActiveLbl: 'SFX',
-    sfxMutedLbl: 'Muted',
-    shortSceneLbl: 'Short Scene',
-    extendedSceneLbl: 'Extended Scene',
-    customPromptPlaceholder: 'Custom scene, character dialogue ya audition prompt describe karein...',
-    launchDrillBtn: 'Vocal Session Launch Karein',
-    freestyleTitle: 'Freestyle Audio Mode Active',
-    freestyleDesc: 'No script needed. Freestyle bolein ya emote karein — VoiceForge pitch stability aur energy measure karega.',
-    freestyleClearBtn: 'Freestyle Mode (Clear Script)',
-    chartScoreTitle: 'Score Growth & Pitch Stability',
-    chartWpmTitle: 'Delivery Pace (Words Per Minute)',
-    sessionLogTitle: 'Recent Drill & Dubbing Log',
-    arenaLobbiesTitle: 'Match Lobbies',
-    arenaNewRoomBtn: 'New Room',
-    arenaCloseFormBtn: 'Close Form',
-    arenaSubmitTitle: 'Submit Performance',
-    arenaSubmitDesc: 'Prompt perform karein via live mic ya saved Studio take select karein.',
-    arenaAttachVideoBtn: 'Stage Video Attach Karein (.MP4/.WebM)',
-    arenaRecordLiveBtn: 'Live Arena Take Record Karein',
-    arenaStopScoreBtn: 'Stop & Score Take',
-    arenaSubmitTakeBtn: 'Take Submit Karein',
-    arenaGlobalLadder: 'Global Ladder',
-    arenaSeason4: 'Season 4',
-    arena1v1Solo: '1v1 Solo',
-    arenaSquads: 'Squads (2v2–8v8)',
-    settingsOfflineTitle: 'Works 100% Offline (No Key Required)',
-    settingsOfflineDesc: 'Mic recording, live pitch/dB telemetry, character presets, Voice FX rack, multi-track Video Editor, Vocal Stem Splitter, WAV/MP3/WebM export aur speech synthesis offline chalte hain bina kisi API key ke.',
-    settingsPwaTitle: 'Cross-Platform App Installation (PWA)',
-    settingsPwaDesc: 'VoiceForge ko Windows, macOS, Android aur iOS par standalone studio access ke liye install karein.',
-    settingsStorageTitle: 'Local Storage',
-    settingsStorageSavedTakes: 'saved vocal takes',
-    allGuidesTab: 'All Guides',
-    catTechnique: 'Vocal Technique',
-    catDubbing: 'Character Dubbing',
-    catGear: 'Mimicry & Impressions',
-    doneBtn: 'Done',
-  },
-  spanish: {
-    navHome: 'Inicio',
-    navDubbing: 'Doblaje',
-    navVoiceEditor: 'Editor de Voz',
-    navVideoEditor: 'Editor de Video',
-    navStudio: 'Estudio Dub',
-    navDrill: 'Práctica IA',
-    navArena: 'Arena',
-    portalStudioDesc: 'Cabina de doblaje en vivo, tono y coach IA',
-    portalDrillDesc: 'Escenas aleatorias, prompts y guiones',
-    portalVoiceDesc: 'Cambio de tono, voz, pistas y EQ de estudio',
-    portalVideoDesc: 'Cortes, efectos en vivo, lip-sync y mezcla',
-    navProgress: 'Progreso',
-    navGuides: 'Guías',
-    navSettings: 'Ajustes',
-    uiLanguageLabel: 'Idioma de App y Guion',
-    heroBadge: 'Desafío Personalizado de Hoy',
-    heroPracticeCta: 'Practicar Desafío de Hoy',
-    heroCustomDrillCta: 'Crear Escena con IA',
-    heroBoothBadge: 'Estudio de Práctica de Locución y Doblaje',
-    kpiStreak: 'Racha de Práctica',
-    kpiXp: 'XP y Nivel',
-    kpiRecordings: 'Grabaciones Guardadas',
-    kpiScore: 'Puntuación IA Media',
-    kpiPace: 'Ritmo Promedio',
-    presetsHeading: 'Biblioteca de Voces y Personajes',
-    presetsSubheading:
-      'Carga guiones calibrados, rangos de tono y cadenas FX de estudio o guárdalos en favoritos.',
-    loadPreset: 'Cargar Preset',
-    studioHeading: 'Estación de Práctica de Locución y Doblaje',
-    studioSubheading: 'Práctica de Locución y Doblaje',
-    headphonesTitle: 'Auriculares Recomendados:',
-    headphonesBody:
-      'Usa auriculares con cable al grabar voz sobre música de fondo o video para evitar eco en el micrófono.',
-    optionAScene: 'Opción A: Escena IA',
-    optionBVideo: 'Opción B: Subir Video',
-    newStoryboardScene: 'Nueva Escena IA',
-    uploadVideoBtn: 'Subir MP4 / WebM / MOV',
-    replaceVideoBtn: 'Cambiar Video',
-    previewCueTimeline: 'Reproducir Línea de Tiempo',
-    pauseCueTimeline: 'Pausar Línea de Tiempo',
-    scriptCuesHeading: 'Guion Cronometrado y Señales',
-    pasteEditScript: 'Pegar / Editar Guion',
-    closeEditorBtn: 'Cerrar Editor',
-    cancelBtn: 'Cancelar',
-    applyScriptBtn: 'Aplicar Guion',
-    cuePrefix: 'Tono',
-    recordVocalTake: 'Grabar Toma Vocal',
-    stopRecording: 'Detener Grabación',
-    importAudioFile: 'Importar Audio',
-    translatingLabel: 'Traduciendo interfaz y guion...',
-    savedTakesLbl: 'Tomas Guardadas del Estudio',
-    deleteBtn: 'Eliminar',
-    dismissBtn: 'Ocultar',
-    addByokKeyBtn: 'Añadir Clave BYOK',
-    retryBtn: 'Reintentar',
-    byokScriptTranslateNotice:
-      'Interfaz actualizada localmente. Añade tu clave Gemini (BYOK) en Ajustes para traducir guiones personalizados con IA.',
-    byokOfflineBuiltInApplied:
-      'Interfaz y escena integrada actualizadas sin conexión. Añade una clave Gemini (BYOK) cuando quieras para guiones propios.',
-    telemetryTitle: 'Telemetría Vocal en Tiempo Real (Tono, dB y Onda)',
-    proEditorHeading: 'Editor Pro de Voz y Audio Integrado',
-    stemSeparatorHeading: 'Eliminador de Voz y Separador Musical',
-    stemSeparateBtn: 'Separar Pistas de Voz y Música',
-    stemActiveBtn: 'Separador Activo (Desactivar)',
-    previewEditedMix: 'Escuchar Mezcla Editada',
-    stopPreview: 'Detener Vista Previa',
-    renderExportBtn: 'Renderizar y Exportar',
-    coachTitle: 'Director IA Personal y Demo de Voz',
-    runAnalysisBtn: 'Analizar Toma con IA',
-    listenDemoBtn: 'Escuchar Demo de IA',
-    stopDemoBtn: 'Detener Demo',
-    apiSettingsBtn: 'Ajustes de API',
-    getAiApiKeyBtn: 'Obtener Clave API de IA',
-    howToGetKeyToggle: 'Guía y configuración de clave API',
-    apiGuideSectionTitle: 'Guía y Configuración de Clave API de IA',
-    getApiShortBtn: 'Obtener API',
-    endpointLabel: 'Endpoint',
-    customCompatibleSummary:
-      'Soporte Custom / OpenAI-Compatible con Base URL editable y cualquier Model ID.',
-    corsProxyNote:
-      'Nota de CORS y Proxy: las llamadas directas requieren CORS del proveedor; si se bloquean, usa tu proxy HTTPS en Base URL.',
-    byokTutorialTitle: 'Guía y Configuración de Clave API (4 pasos)',
-    byokStep1:
-      'Abre el enlace «Obtener API» de tu proveedor (Gemini, Claude, OpenAI, OpenRouter), inicia sesión y copia tu clave.',
-    byokStep2:
-      'Selecciona el proveedor e introduce el Model ID (y Base URL si usas OpenRouter o un endpoint personalizado/proxy).',
-    byokStep3: 'Pega la clave en VoiceForge y ejecuta la prueba rápida de conexión.',
-    byokStep4:
-      'Guárdala localmente en tu dispositivo (si el navegador bloquea CORS, apunta Base URL a tu proxy HTTPS).',
-    pasteFromClipboardBtn: 'Pegar del Portapapeles',
-    testAndSaveKeyBtn: 'Probar y Guardar Clave',
-    testingKeyBtn: 'Verificando...',
-    removeKeyBtn: 'Eliminar Clave',
-    byokPrivacyNote:
-      'Privacidad: Tus claves API permanecen estrictamente en tu propio dispositivo (localStorage) y solo se envían por HTTPS al endpoint elegido.',
-    byokModalTitle: 'Configuración Universal de Proveedor IA (BYOK)',
-    newDrillHeading: 'Nuevo Ejercicio de Voz IA',
-    guidesHeading: 'Guías de Actuación de Voz y Doblaje',
-    progressHeading: 'Seguimiento de Progreso Vocal',
-    settingsHeading: 'Configuración de Estudio y Clave API',
-    resetProgressBtn: 'Reiniciar Mi Progreso',
-    footerFraming: 'voice-forge.in · Estudio de Práctica de Locución y Doblaje',
-    footerPrivacy: 'Privacidad',
-    footerTerms: 'Términos',
-    footerDisclaimer: 'Aviso Legal',
-    footerAbout: 'Nosotros',
-    footerContact: 'Contacto',
-  },
-  japanese: {
-    navHome: 'ホーム',
-    navStudio: '録音スタジオ',
-    navDrill: 'AI台本',
-    navProgress: '進捗',
-    navGuides: 'ガイド',
-    navSettings: '設定',
-    uiLanguageLabel: '画面・台本の言語',
-    heroBadge: '本日のチャレンジ',
-    heroPracticeCta: '今日のチャレンジを練習',
-    heroCustomDrillCta: 'カスタムAI台本を作成',
-    heroBoothBadge: 'アフレコ・吹き替え練習スタジオ',
-    kpiStreak: '連続練習日数',
-    kpiXp: 'スタジオXP・レベル',
-    kpiRecordings: '保存済み録音',
-    kpiScore: '平均AIスコア',
-    kpiPace: '平均話速',
-    presetsHeading: 'キャラクターボイス＆演技プリセット',
-    presetsSubheading:
-      'ターゲット音程・話速・FXチェーンを即座に読み込み、お気に入りをオフライン保存できます。',
-    loadPreset: 'プリセット読込',
-    studioHeading: 'アフレコ・吹き替え練習ワークステーション',
-    studioSubheading: 'アフレコ・吹き替え練習',
-    headphonesTitle: 'ヘッドホン推奨:',
-    headphonesBody:
-      'BGMや動画に合わせて録音する際は、マイクへの音漏れを防ぐため有線ヘッドホンをご使用ください。',
-    optionAScene: 'A: AIストーリーボード',
-    optionBVideo: 'B: 動画クリップ読込',
-    newStoryboardScene: '新しいシーン生成',
-    uploadVideoBtn: 'MP4 / WebM / MOV 読込',
-    replaceVideoBtn: '動画を変更',
-    previewCueTimeline: 'キュー再生',
-    pauseCueTimeline: '一時停止',
-    scriptCuesHeading: 'タイム付き台本・キュー',
-    pasteEditScript: '台本を編集・貼付',
-    closeEditorBtn: '閉じる',
-    cancelBtn: 'キャンセル',
-    applyScriptBtn: '台本を適用',
-    cuePrefix: '演出',
-    recordVocalTake: 'ボイス録音開始',
-    stopRecording: '録音停止',
-    importAudioFile: '音声ファイル読込',
-    translatingLabel: '画面と台本を翻訳中...',
-    savedTakesLbl: '保存済みテイク',
-    deleteBtn: '削除',
-    dismissBtn: '閉じる',
-    addByokKeyBtn: 'BYOKキーを追加',
-    retryBtn: '再試行',
-    byokScriptTranslateNotice:
-      'UI言語を切り替えました。カスタム台本のAI翻訳には設定でGemini BYOKキーを追加してください。',
-    byokOfflineBuiltInApplied:
-      'UIと標準シーンをオフライン翻訳しました。カスタム台本のAI翻訳にはGemini BYOKキーをご使用ください。',
-    telemetryTitle: 'リアルタイム音声テレメトリ（音程・dB・波形）',
-    proEditorHeading: '内蔵プロ音声・音響編集スタジオ',
-    stemSeparatorHeading: 'ボーカル除去・BGM分離セパレーター',
-    stemSeparateBtn: 'ボーカルとBGMを分離',
-    stemActiveBtn: 'ステム分離 有効（解除）',
-    previewEditedMix: '編集ミックス試聴',
-    stopPreview: '試聴停止',
-    renderExportBtn: '書き出し・保存',
-    coachTitle: 'パーソナルAIディレクター＆お手本ボイス',
-    runAnalysisBtn: 'AIコーチ分析を実行',
-    listenDemoBtn: 'AIデモを試聴',
-    stopDemoBtn: 'デモ停止',
-    apiSettingsBtn: 'API設定',
-    getAiApiKeyBtn: 'AI APIキーを取得',
-    howToGetKeyToggle: 'APIキーガイド・設定手順',
-    apiGuideSectionTitle: 'AI APIキー ガイド・セットアップ',
-    getApiShortBtn: 'API取得',
-    endpointLabel: 'エンドポイント',
-    customCompatibleSummary:
-      '編集可能なBase URLと任意のModel IDによるCustom / OpenAI互換エンドポイントに対応。',
-    corsProxyNote:
-      'CORS・プロキシ注記: 直接通信にはCORS許可が必要です。制限される場合はBase URLにHTTPSプロキシを指定してください。',
-    byokTutorialTitle: 'AI APIキー ガイド・セットアップ（4ステップ）',
-    byokStep1:
-      '下の「API取得 (Get API)」リンクから各プロバイダーにログインし、APIキーを作成・コピーします。',
-    byokStep2:
-      'プロバイダーを選択し、Model ID（OpenRouterやカスタム/プロキシ利用時はBase URLも）を入力します。',
-    byokStep3: 'VoiceForgeにキーを貼り付け、接続テストを実行します。',
-    byokStep4:
-      '端末にローカル保存します（CORSでブロックされる場合はHTTPSプロキシをBase URLに設定）。',
-    pasteFromClipboardBtn: 'クリップボードから貼付',
-    testAndSaveKeyBtn: 'テストして保存',
-    testingKeyBtn: '確認中...',
-    removeKeyBtn: 'キーを削除',
-    byokPrivacyNote:
-      'プライバシー保証: APIキーはお客様の端末（localStorage）にのみ保存され、選択したHTTPSエンドポイント以外へ送信されません。',
-    byokModalTitle: 'ユニバーサルAIプロバイダー設定 (BYOK)',
-    newDrillHeading: '新規AIボイス練習台本',
-    guidesHeading: '声優・アフレコ・発声ガイド',
-    progressHeading: 'ボイス上達・練習トラッカー',
-    settingsHeading: 'スタジオ設定とAPIキー管理',
-    resetProgressBtn: '進捗データをリセット',
-    footerFraming: 'voice-forge.in · アフレコ・吹き替え練習スタジオ',
-    footerPrivacy: 'プライバシー',
-    footerTerms: '利用規約',
-    footerDisclaimer: '免責事項',
-    footerAbout: '概要',
-    footerContact: 'お問い合わせ',
-  },
-  korean: {
-    navHome: '홈',
-    navStudio: '더빙 스튜디오',
-    navDrill: 'AI 대본',
-    navProgress: '기록',
-    navGuides: '가이드',
-    navSettings: '설정',
-    uiLanguageLabel: '앱 및 대본 언어',
-    heroBadge: '오늘의 맞춤 챌린지',
-    heroPracticeCta: '오늘의 챌린지 연습하기',
-    heroCustomDrillCta: '커스텀 AI 대본 만들기',
-    heroBoothBadge: '보이스오버 & 더빙 연습 스튜디오',
-    kpiStreak: '연속 연습일',
-    kpiXp: '스튜디오 XP & 레벨',
-    kpiRecordings: '저장된 녹음',
-    kpiScore: '평균 AI 점수',
-    kpiPace: '평균 발화 속도',
-    presetsHeading: '캐릭터 보이스 프리셋 라이브러리',
-    loadPreset: '프리셋 불러오기',
-    studioHeading: '보이스오버 & 더빙 연습 워크스테이션',
-    studioSubheading: '보이스오버 & 더빙 연습',
-    headphonesTitle: '헤드폰 착용 권장:',
-    headphonesBody:
-      '배경 음악이나 영상과 함께 녹음할 때는 마이크 에코 유입을 막기 위해 유선 헤드폰을 착용하세요.',
-    optionAScene: '옵션 A: AI 스토리보드',
-    optionBVideo: '옵션 B: 비디오 업로드',
-    newStoryboardScene: '새 장면 생성',
-    uploadVideoBtn: 'MP4 / WebM / MOV 업로드',
-    replaceVideoBtn: '비디오 변경',
-    previewCueTimeline: '큐 타임라인 미리보기',
-    pauseCueTimeline: '타임라인 일시정지',
-    scriptCuesHeading: '타임코드 대본 및 큐',
-    pasteEditScript: '대본 붙여넣기 / 편집',
-    recordVocalTake: '음성 녹음 시작',
-    stopRecording: '녹음 중지',
-    importAudioFile: '오디오 가져오기',
-    translatingLabel: 'UI 및 대본 번역 중...',
-    savedTakesLbl: '저장된 스튜디오 테이크',
-    deleteBtn: '삭제',
-    addByokKeyBtn: 'BYOK 키 추가',
-    retryBtn: '다시 시도',
-    byokScriptTranslateNotice:
-      '화면 언어가 전환되었습니다. 사용자 대본을 AI로 번역하려면 설정에서 Gemini BYOK 키를 추가하세요.',
-    telemetryTitle: '실시간 음성 텔레메트리 (음정, dB 에너지, 파형)',
-    proEditorHeading: '내장 프로 보이스 & 오디오 에디터',
-    stemSeparatorHeading: '보컬 제거 & 반주(MR) 스템 분리기',
-    stemSeparateBtn: '보컬 및 반주 분리',
-    stemActiveBtn: '스템 분리 활성 (끄기)',
-    previewEditedMix: '편집 믹스 미리듣기',
-    stopPreview: '미리듣기 중지',
-    renderExportBtn: '렌더링 및 내보내기',
-    coachTitle: '퍼스널 AI 디렉터 & 보이스 데모',
-    runAnalysisBtn: 'AI 코치 분석 실행',
-    listenDemoBtn: 'AI 데모 듣기',
-    apiSettingsBtn: 'API 설정',
-    getAiApiKeyBtn: 'AI API 키 받기',
-    howToGetKeyToggle: 'AI API 키 가이드 및 설정',
-    apiGuideSectionTitle: 'AI API 키 가이드 및 설정',
-    getApiShortBtn: 'API 받기',
-    endpointLabel: '엔드포인트',
-    byokTutorialTitle: 'AI API 키 가이드 및 설정 (4단계)',
-    byokStep1:
-      '아래 제공사의 "API 받기 (Get API)" 링크를 열어 로그인하고 API 키를 생성·복사하세요.',
-    byokStep2:
-      '제공사를 선택하고 Model ID를 입력/선택하세요(OpenRouter 또는 커스텀/프록시 사용 시 Base URL 포함).',
-    byokStep3: 'VoiceForge에 키를 붙여넣고 빠른 연결 확인을 실행하세요.',
-    byokStep4:
-      '기기에 로컬 저장하세요—키는 브라우저에만 보관됩니다(CORS 차단 시 Base URL에 HTTPS 프록시 입력).',
-    pasteFromClipboardBtn: '클립보드에서 붙여넣기',
-    testAndSaveKeyBtn: '확인 후 저장',
-    byokPrivacyNote:
-      '개인정보 안내: API 키는 사용자 기기(localStorage)에만 저장되며 선택한 HTTPS 엔드포인트로만 전송됩니다.',
-    progressHeading: '보컬 성장 및 연습 트래커',
-    settingsHeading: '스튜디오 설정 및 API 키 관리',
-    resetProgressBtn: '내 기록 초기화',
-  },
-  french: {
-    navHome: 'Accueil',
-    navDubbing: 'Doublage',
-    navVoiceEditor: 'Éditeur Vocal',
-    navVideoEditor: 'Éditeur Vidéo',
-    navStudio: 'Studio Doublage',
-    navDrill: 'Exercice IA',
-    navArena: 'Arène',
-    portalStudioDesc: 'Cabine de doublage, suivi vocal et coach IA',
-    portalDrillDesc: 'Scènes aléatoires, prompts et analyseur',
-    portalVoiceDesc: 'Pitch OLA, modulateur, pistes et EQ studio',
-    portalVideoDesc: 'Montage, effets en direct, lip-sync et mix',
-    navProgress: 'Progrès',
-    navGuides: 'Guides',
-    navSettings: 'Paramètres',
-    uiLanguageLabel: 'Langue de l’app & script',
-    heroBadge: 'Défi Personnalisé du Jour',
-    heroPracticeCta: 'Pratiquer le Défi',
-    heroCustomDrillCta: 'Créer un Script IA',
-    heroBoothBadge: 'Studio d’Entraînement Voix-Off & Doublage',
-    kpiStreak: 'Série de Pratique',
-    kpiXp: 'XP & Niveau',
-    kpiRecordings: 'Enregistrements',
-    kpiScore: 'Score IA Moyen',
-    kpiPace: 'Débit Moyen',
-    presetsHeading: 'Bibliothèque de Voix & Personnages',
-    loadPreset: 'Charger',
-    studioHeading: 'Station d’Entraînement Voix-Off & Doublage',
-    studioSubheading: 'Pratique Voix-Off & Doublage',
-    headphonesTitle: 'Casque Recommandé :',
-    headphonesBody:
-      'Portez un casque filaire lors de l’enregistrement sur une musique ou vidéo pour éviter la repisse micro.',
-    optionAScene: 'Option A : Scène IA',
-    optionBVideo: 'Option B : Importer Vidéo',
-    newStoryboardScene: 'Nouvelle Scène IA',
-    scriptCuesHeading: 'Script Synchronisé & Repères',
-    pasteEditScript: 'Coller / Éditer Script',
-    recordVocalTake: 'Enregistrer la Voix',
-    stopRecording: 'Arrêter',
-    importAudioFile: 'Importer Audio',
-    translatingLabel: 'Traduction en cours...',
-    addByokKeyBtn: 'Ajouter clé BYOK',
-    retryBtn: 'Réessayer',
-    byokScriptTranslateNotice:
-      'Interface traduite localement. Ajoutez votre clé Gemini (BYOK) dans Paramètres pour traduire vos scripts par IA.',
-    telemetryTitle: 'Télémétrie Vocale en Temps Réel',
-    proEditorHeading: 'Éditeur Audio & Voix Pro Intégré',
-    stemSeparatorHeading: 'Séparateur Voix & Instrumental',
-    stemSeparateBtn: 'Séparer Voix & Musique',
-    stemActiveBtn: 'Séparateur Actif (Désactiver)',
-    previewEditedMix: 'Écouter le Mix',
-    stopPreview: 'Arrêter',
-    renderExportBtn: 'Exporter le Mix',
-    coachTitle: 'Directeur IA Personnel & Démo Vocale',
-    runAnalysisBtn: 'Lancer l’Analyse IA',
-    apiSettingsBtn: 'Paramètres API',
-    getAiApiKeyBtn: 'Obtenir une clé API IA',
-    howToGetKeyToggle: 'Guide et configuration clé API',
-    apiGuideSectionTitle: 'Guide & Configuration Clé API IA',
-    getApiShortBtn: 'Obtenir API',
-    endpointLabel: 'Endpoint',
-    byokTutorialTitle: 'Guide & Configuration Clé API IA (4 étapes)',
-    byokStep1:
-      'Ouvrez le lien « Obtenir API » du fournisseur ci-dessous, connectez-vous et copiez votre clé API.',
-    byokStep2:
-      'Sélectionnez le fournisseur et saisissez le Model ID (plus la Base URL pour OpenRouter ou un proxy/endpoint personnalisé).',
-    byokStep3: 'Collez la clé dans VoiceForge et lancez un test rapide de connexion.',
-    byokStep4:
-      'Enregistrez localement sur votre appareil (en cas de blocage CORS, indiquez un proxy HTTPS dans Base URL).',
-    pasteFromClipboardBtn: 'Coller du presse-papiers',
-    testAndSaveKeyBtn: 'Tester et enregistrer',
-    byokPrivacyNote:
-      'Confidentialité : Vos clés API restent strictement sur votre appareil (localStorage) et sont envoyées uniquement à votre endpoint HTTPS.',
-    progressHeading: 'Suivi Vocal & Régularité',
-    settingsHeading: 'Paramètres du Studio & Clé API',
-    resetProgressBtn: 'Réinitialiser mes données',
-  },
-  german: {
-    navHome: 'Start',
-    navDubbing: 'Synchron',
-    navVoiceEditor: 'Stimm-Editor',
-    navVideoEditor: 'Video-Editor',
-    navStudio: 'Synchro-Studio',
-    navDrill: 'KI-Übung',
-    navArena: 'Arena',
-    portalStudioDesc: 'Live-Synchronkabine, Pitch-Tracker & KI-Coach',
-    portalDrillDesc: 'Zufallsszenen, eigene Prompts & Skript-Parser',
-    portalVoiceDesc: 'OLA-Pitch, Stimmenverzerrer, Stems & Studio-EQ',
-    portalVideoDesc: 'Schnitte, Live-FX, Lip-Sync & 3-Bus-Mix',
-    navProgress: 'Fortschritt',
-    navGuides: 'Leitfäden',
-    navSettings: 'Einstellungen',
-    uiLanguageLabel: 'App- & Skriptsprache',
-    heroBadge: 'Heutige Empfehlung',
-    heroPracticeCta: 'Heutige Übung starten',
-    heroCustomDrillCta: 'Eigenes KI-Skript',
-    heroBoothBadge: 'Voice-Over & Synchron-Übungsstudio',
-    studioHeading: 'Voice-Over & Synchron-Übungsstation',
-    studioSubheading: 'Voice-Over & Synchron-Übung',
-    headphonesTitle: 'Kopfhörer empfohlen:',
-    headphonesBody:
-      'Tragen Sie kabelgebundene Kopfhörer bei Aufnahmen zu Musik oder Video, um Mikrofon-Echo zu vermeiden.',
-    optionAScene: 'Option A: KI-Szene',
-    optionBVideo: 'Option B: Video hochladen',
-    newStoryboardScene: 'Neue KI-Szene',
-    scriptCuesHeading: 'Zeitgesteuertes Skript & Cues',
-    pasteEditScript: 'Skript einfügen / bearbeiten',
-    recordVocalTake: 'Stimme aufnehmen',
-    stopRecording: 'Aufnahme stoppen',
-    importAudioFile: 'Audio importieren',
-    translatingLabel: 'Übersetze UI & Skript...',
-    addByokKeyBtn: 'BYOK-Schlüssel hinzufügen',
-    retryBtn: 'Wiederholen',
-    byokScriptTranslateNotice:
-      'Oberfläche lokal umgestellt. Fügen Sie Ihren Gemini-BYOK-Schlüssel für KI-Skriptübersetzung hinzu.',
-    telemetryTitle: 'Echtzeit-Stimmtelemetrie (Tonhöhe, dB & Wellenform)',
-    proEditorHeading: 'Integrierter Pro-Audio-Editor',
-    stemSeparatorHeading: 'Gesangsentferner & Musik-Stem-Separator',
-    stemSeparateBtn: 'Stimme & Musik trennen',
-    previewEditedMix: 'Mix anhören',
-    stopPreview: 'Wiedergabe stoppen',
-    renderExportBtn: 'Rendern & Exportieren',
-    coachTitle: 'Persönlicher KI-Regisseur & Stimm-Demo',
-    runAnalysisBtn: 'KI-Analyse starten',
-    apiSettingsBtn: 'API-Einstellungen',
-    getAiApiKeyBtn: 'KI-API-Schlüssel holen',
-    howToGetKeyToggle: 'API-Leitfaden & Einrichtung',
-    apiGuideSectionTitle: 'KI-API-Schlüssel Leitfaden & Einrichtung',
-    getApiShortBtn: 'API holen',
-    endpointLabel: 'Endpunkt',
-    byokTutorialTitle: 'KI-API-Schlüssel Leitfaden & Einrichtung (4 Schritte)',
-    byokStep1:
-      'Öffnen Sie den „API holen“-Link Ihres Anbieters, melden Sie sich an und kopieren Sie Ihren API-Schlüssel.',
-    byokStep2:
-      'Anbieter wählen und Model ID eingeben/auswählen (plus Base URL bei OpenRouter oder Custom/Proxy-Endpunkt).',
-    byokStep3: 'Schlüssel in VoiceForge einfügen und Verbindung kurz prüfen.',
-    byokStep4:
-      'Lokal auf dem Gerät speichern (bei Browser-CORS-Blockade einen HTTPS-Proxy als Base URL nutzen).',
-    pasteFromClipboardBtn: 'Aus Zwischenablage einfügen',
-    testAndSaveKeyBtn: 'Prüfen & Speichern',
-    byokPrivacyNote:
-      'Datenschutz: Ihre API-Schlüssel bleiben lokal auf Ihrem Gerät (localStorage) und gehen nur per HTTPS an Ihren gewählten Endpunkt.',
-    progressHeading: 'Stimmfortschritt & Konstanz',
-    settingsHeading: 'Studio-Einstellungen & API-Schlüssel',
-    resetProgressBtn: 'Fortschritt zurücksetzen',
-  },
-  portuguese: {
-    navHome: 'Início',
-    navDubbing: 'Dublagem',
-    navVoiceEditor: 'Editor de Voz',
-    navVideoEditor: 'Editor de Vídeo',
-    navStudio: 'Estúdio Dub',
-    navDrill: 'Treino IA',
-    navArena: 'Arena',
-    portalStudioDesc: 'Cabine de dublagem, pitch e coach IA',
-    portalDrillDesc: 'Cenas aleatórias, prompts e leitor de roteiro',
-    portalVoiceDesc: 'Pitch OLA, modulador, stems e EQ de estúdio',
-    portalVideoDesc: 'Cortes, efeitos ao vivo, lip-sync e mixagem',
-    navProgress: 'Progresso',
-    navGuides: 'Guias',
-    navSettings: 'Ajustes',
-    uiLanguageLabel: 'Idioma do App e Roteiro',
-    heroPracticeCta: 'Praticar Desafio de Hoje',
-    heroCustomDrillCta: 'Criar Roteiro IA',
-    heroBoothBadge: 'Estúdio de Prática de Locução e Dublagem',
-    studioHeading: 'Estação de Prática de Locução e Dublagem',
-    studioSubheading: 'Prática de Locução e Dublagem',
-    headphonesTitle: 'Fones Recomendados:',
-    optionAScene: 'Opção A: Cena IA',
-    optionBVideo: 'Opção B: Enviar Vídeo',
-    newStoryboardScene: 'Nova Cena IA',
-    scriptCuesHeading: 'Roteiro Cronometrado e Deixas',
-    recordVocalTake: 'Gravar Voz',
-    stopRecording: 'Parar Gravação',
-    importAudioFile: 'Importar Áudio',
-    translatingLabel: 'Traduzindo interface e roteiro...',
-    addByokKeyBtn: 'Adicionar Chave BYOK',
-    retryBtn: 'Tentar novamente',
-    proEditorHeading: 'Editor Pro de Voz e Áudio Integrado',
-    stemSeparatorHeading: 'Removedor de Voz e Separador Instrumental',
-    stemSeparateBtn: 'Separar Voz e Música',
-    coachTitle: 'Diretor IA Pessoal e Demo de Voz',
-    apiSettingsBtn: 'Configurações de API',
-    getAiApiKeyBtn: 'Obter Chave API de IA',
-    howToGetKeyToggle: 'Guia e configuração da chave API',
-    apiGuideSectionTitle: 'Guia e Configuração de Chave API de IA',
-    getApiShortBtn: 'Obter API',
-    endpointLabel: 'Endpoint',
-    byokTutorialTitle: 'Guia e Configuração de Chave API (4 passos)',
-    byokStep1:
-      'Abra o link "Obter API" do provedor abaixo, faça login e crie/copie uma chave API.',
-    byokStep2:
-      'Selecione o provedor e digite/escolha o Model ID (mais a Base URL para OpenRouter ou endpoint customizado/proxy).',
-    byokStep3: 'Cole a chave no VoiceForge e faça uma verificação rápida de conexão.',
-    byokStep4:
-      'Salve localmente no dispositivo (se o navegador bloquear CORS, use um proxy HTTPS em Base URL).',
-    pasteFromClipboardBtn: 'Colar da Área de Transferência',
-    testAndSaveKeyBtn: 'Testar e Salvar Chave',
-    byokPrivacyNote:
-      'Privacidade: Suas chaves permanecem apenas no seu dispositivo (localStorage) e são enviadas somente via HTTPS ao endpoint escolhido.',
-    progressHeading: 'Progresso Vocal e Consistência',
-    settingsHeading: 'Configurações do Estúdio e Chave API',
-    resetProgressBtn: 'Redefinir Meu Progresso',
-  },
-  arabic: {
-    navHome: 'الرئيسية',
-    navStudio: 'استوديو الدبلجة',
-    navDrill: 'تدريب ذكي',
-    navProgress: 'التقدم',
-    navGuides: 'الأدلة',
-    navSettings: 'الإعدادات',
-    uiLanguageLabel: 'لغة التطبيق والنص',
-    heroBadge: 'تحدي اليوم المخصص',
-    heroPracticeCta: 'ابدأ تحدي اليوم',
-    heroCustomDrillCta: 'أنشئ نصاً مخصصاً',
-    heroBoothBadge: 'استوديو التدريب على التعليق الصوتي والدبلجة',
-    studioHeading: 'محطة التدريب على التعليق الصوتي والدبلجة',
-    studioSubheading: 'التدريب على التعليق الصوتي والدبلجة',
-    headphonesTitle: 'يوصى باستخدام سماعات الرأس:',
-    optionAScene: 'الخيار أ: مشهد ذكي',
-    optionBVideo: 'الخيار ب: رفع فيديو',
-    newStoryboardScene: 'مشهد جديد بالذكاء الاصطناعي',
-    scriptCuesHeading: 'النص الموقوت وإشارات الأداء',
-    recordVocalTake: 'تسجيل الصوت',
-    stopRecording: 'إيقاف التسجيل',
-    importAudioFile: 'استيراد ملف صوتي',
-    translatingLabel: 'جارٍ ترجمة الواجهة والنص...',
-    addByokKeyBtn: 'إضافة مفتاح BYOK',
-    retryBtn: 'إعادة المحاولة',
-    proEditorHeading: 'محرر الصوت الاحترافي المدمج',
-    stemSeparatorHeading: 'فاصل الصوت عن الموسيقى والآلات',
-    stemSeparateBtn: 'فصل الصوت والموسيقى',
-    coachTitle: 'المخرج الذكي الشخصي وعرض الصوت',
-    apiSettingsBtn: 'إعدادات API',
-    getAiApiKeyBtn: 'احصل على مفتاح AI API',
-    howToGetKeyToggle: 'دليل وإعداد مفتاح API',
-    apiGuideSectionTitle: 'دليل وإعداد مفاتيح AI API',
-    getApiShortBtn: 'احصل على API',
-    endpointLabel: 'نقطة النهاية',
-    byokTutorialTitle: 'دليل وإعداد مفاتيح AI API (4 خطوات)',
-    byokStep1:
-      'افتح رابط "احصل على API" الخاص بالمزود أدناه، وسجّل الدخول وأنشئ/انسخ مفتاح API.',
-    byokStep2:
-      'اختر المزود وأدخل Model ID (مع Base URL إذا كنت تستخدم OpenRouter أو خادم وكيل/مخصص).',
-    byokStep3: 'الصق المفتاح في VoiceForge وأجرِ فحصاً سريعاً للاتصال.',
-    byokStep4:
-      'احفظ محلياً على جهازك — تبقى المفاتيح في متصفحك (استخدم وكيل HTTPS إذا منع المتصفح CORS).',
-    pasteFromClipboardBtn: 'لصق من الحافظة',
-    testAndSaveKeyBtn: 'اختبار وحفظ المفتاح',
-    byokPrivacyNote:
-      'الخصوصية: تبقى مفاتيحك محلياً فقط على جهازك (localStorage) وتُرسل عبر HTTPS إلى نقطة النهاية التي اخترتها فقط.',
-    progressHeading: 'متابعة التقدم الصوتي',
-    settingsHeading: 'إعدادات الاستوديو ومفتاح API',
-    resetProgressBtn: 'إعادة ضبط التقدم',
-  },
-  'mandarin chinese': {
-    navHome: '主页',
-    navDubbing: '配音室',
-    navVoiceEditor: '语音编辑',
-    navVideoEditor: '视频编辑',
-    navStudio: '配音工作室',
-    navDrill: 'AI 剧本',
-    navArena: '竞技场',
-    portalStudioDesc: '实时配音棚、音高追踪与 AI 教练',
-    portalDrillDesc: '随机场景、自定义提示词与脚本解析',
-    portalVoiceDesc: '变调、变声、分轨与专业均衡器',
-    portalVideoDesc: '视频剪辑、实时特效、口型同步与混音',
-    kpiXp: '等级与 XP',
-    allPresetsTab: '全部预设',
-    favoritesTab: '收藏',
-    categoryCharDub: '角色与配音',
-    categoryBroadcast: '播音与解说',
-    categoryGaming: '游戏与社交',
-    freestyleTitle: '自由录音模式已启用',
-    freestyleClearBtn: '自由模式（清空脚本）',
-    navProgress: '进度',
-    navGuides: '指南',
-    navSettings: '设置',
-    uiLanguageLabel: '应用与台词语言',
-    heroBadge: '今日专属挑战',
-    heroPracticeCta: '开始今日练习',
-    heroCustomDrillCta: '创建自定义 AI 剧本',
-    heroBoothBadge: '配音与旁白练习工作室',
-    kpiStreak: '连续练习',
-    kpiRecordings: '已保存录音',
-    kpiScore: '平均 AI 评分',
-    kpiPace: '平均语速',
-    presetsHeading: '角色配音预设库',
-    loadPreset: '加载预设',
-    studioHeading: '配音与旁白练习工作站',
-    studioSubheading: '配音与旁白练习',
-    headphonesTitle: '建议佩戴耳机：',
-    optionAScene: '选项 A：AI 分镜场景',
-    optionBVideo: '选项 B：上传视频片段',
-    newStoryboardScene: '生成新场景',
-    scriptCuesHeading: '时间轴台词与提示',
-    recordVocalTake: '录制人声',
-    stopRecording: '停止录制',
-    importAudioFile: '导入音频文件',
-    translatingLabel: '正在翻译界面与台词...',
-    addByokKeyBtn: '添加 BYOK 密钥',
-    retryBtn: '重试',
-    proEditorHeading: '内置专业音频与人声编辑器',
-    stemSeparatorHeading: '人声消除与伴奏分轨器',
-    stemSeparateBtn: '分离人声与伴奏',
-    coachTitle: '个人 AI 配音导演与声音示范',
-    apiSettingsBtn: 'API 设置',
-    getAiApiKeyBtn: '获取 AI API 密钥',
-    howToGetKeyToggle: 'API 密钥指南与设置',
-    apiGuideSectionTitle: 'AI API 密钥指南与设置',
-    getApiShortBtn: '获取 API',
-    endpointLabel: '接口端点',
-    byokTutorialTitle: 'AI API 密钥指南与设置（4 步）',
-    byokStep1: '打开下方服务商的“获取 API”链接并登录，创建并复制您的 API 密钥。',
-    byokStep2: '选择服务商并输入/选择 Model ID（使用 OpenRouter 或自定义/代理接口时可修改 Base URL）。',
-    byokStep3: '将密钥粘贴到 VoiceForge 并运行快速连接检测。',
-    byokStep4: '保存在本地设备中——密钥仅保留在浏览器存储（若浏览器 CORS 受限，请在 Base URL 填入 HTTPS 代理）。',
-    pasteFromClipboardBtn: '从剪贴板粘贴',
-    testAndSaveKeyBtn: '验证并保存',
-    byokPrivacyNote:
-      '隐私声明：您的 API 密钥仅保存在本地设备（localStorage），并仅通过 HTTPS 发送至所选服务商接口。',
-    progressHeading: '配音进度与稳定性追踪',
-    settingsHeading: '工作室设置与 API 密钥',
-    resetProgressBtn: '重置我的进度',
-  },
-  tamil: {
-    navHome: 'முகப்பு',
-    navStudio: 'டப் ஸ்டுடியோ',
-    navDrill: 'AI பயிற்சி',
-    navProgress: 'முன்னேற்றம்',
-    navGuides: 'வழிகாட்டி',
-    navSettings: 'அமைப்புகள்',
-    uiLanguageLabel: 'ஆப் & உரை மொழி',
-    heroBadge: 'இன்றைய தனிப்பட்ட சவால்',
-    heroPracticeCta: 'இன்றைய பயிற்சியை தொடங்கு',
-    heroCustomDrillCta: 'AI ஸ்கிரிப்ட் உருவாக்கு',
-    heroBoothBadge: 'வாய்ஸ்-ஓவர் மற்றும் டப்பிங் பயிற்சி ஸ்டுடியோ',
-    presetsHeading: 'குரல் மற்றும் கதாபாத்திர பிரீசெட் நூலகம்',
-    loadPreset: 'பிரீசெட் ஏற்று',
-    studioHeading: 'வாய்ஸ்-ஓவர் மற்றும் டப்பிங் பயிற்சி மையம்',
-    studioSubheading: 'வாய்ஸ்-ஓவர் மற்றும் டப்பிங் பயிற்சி',
-    headphonesTitle: 'ஹெட்போன் பரிந்துரைக்கப்படுகிறது:',
-    headphonesBody: 'பின்னணி இசை அல்லது வீடியோவுடன் பதிவு செய்யும்போது எதிரொலியைத் தவிர்க்க வயர்டு ஹெட்போன் அணியவும்.',
-    optionAScene: 'விருப்பம் A: AI காட்சி',
-    optionBVideo: 'விருப்பம் B: வீடியோ பதிவேற்று',
-    newStoryboardScene: 'புதிய AI காட்சி',
-    uploadVideoBtn: 'MP4 / WebM / MOV பதிவேற்று',
-    replaceVideoBtn: 'வீடியோவை மாற்று',
-    previewCueTimeline: 'க்யூ டைம்லைனை இயக்கு',
-    pauseCueTimeline: 'டைம்லைனை நிறுத்து',
-    scriptCuesHeading: 'நேரக் குறிப்பு ஸ்கிரிப்ட் & க்யூஸ்',
-    pasteEditScript: 'ஸ்கிரிப்ட் ஒட்டு / திருத்து',
-    closeEditorBtn: 'மூடு',
-    cancelBtn: 'ரத்து செய்',
-    applyScriptBtn: 'ஸ்கிரிப்டை பொருத்து',
-    cuePrefix: 'உணர்வு',
-    recordVocalTake: 'குரல் பதிவு செய்',
-    stopRecording: 'பதிவை நிறுத்து',
-    importAudioFile: 'ஆடியோ சேர்க்க',
-    translatingLabel: 'திரை மற்றும் ஸ்கிரிப்ட் மொழிபெயர்க்கிறது...',
-    savedTakesLbl: 'சேமிக்கப்பட்ட பதிவுகள்',
-    deleteBtn: 'நீக்கு',
-    dismissBtn: 'மறை',
-    addByokKeyBtn: 'BYOK விசை சேர்',
-    retryBtn: 'மீண்டும் முயற்சி',
-    byokScriptTranslateNotice:
-      'உள்ளூர் UI மொழி மாற்றப்பட்டது. தனிப்பயன் ஸ்கிரிப்ட் AI மொழிபெயர்ப்புக்கு அமைப்புகளில் உங்கள் Gemini BYOK விசையைச் சேர்க்கவும்.',
-    byokOfflineBuiltInApplied:
-      'UI மற்றும் உள்ளமைக்கப்பட்ட காட்சி ஸ்கிரிப்ட் ஆஃப்லைனில் புதுப்பிக்கப்பட்டது. தனிப்பயன் ஸ்கிரிப்டுக்கு BYOK விசை சேர்க்கவும்.',
-    telemetryTitle: 'நிகழ்நேர குரல் டெலிமெட்ரி (சுருதி, dB & அலைவடிவம்)',
-    proEditorHeading: 'உள்ளமைக்கப்பட்ட ப்ரோ ஆடியோ எடிட்டர்',
-    stemSeparatorHeading: 'குரல் மற்றும் இசை பிரிப்பான்',
-    stemSeparateBtn: 'குரல் & இசையை பிரி',
-    stemActiveBtn: 'பிரிப்பான் செயலில் (நிறுத்து)',
-    previewEditedMix: 'மிக்ஸ் கேளுங்கள்',
-    stopPreview: 'நிறுத்து',
-    renderExportBtn: 'எக்ஸ்போர்ட் செய்',
-    coachTitle: 'தனிப்பட்ட AI இயக்குநர் & குரல் டெமோ',
-    runAnalysisBtn: 'AI பகுப்பாய்வு இயக்கு',
-    analyzingBtn: 'ஆடியோ பகுப்பாய்வு...',
-    listenDemoBtn: 'AI டெமோ கேளுங்கள்',
-    stopDemoBtn: 'டெமோ நிறுத்து',
-    byokBannerTitle: 'உங்கள் சொந்த Gemini API விசை (BYOK)',
-    apiSettingsBtn: 'API அமைப்புகள்',
-    getAiApiKeyBtn: 'Get AI API Key',
-    howToGetKeyToggle: 'விசை பெறுவது எப்படி?',
-    byokTutorialTitle: 'இலவச Gemini API விசை பெறும் 4 படிகள்',
-    byokStep1: '"Get AI API Key" அழுத்தி Google AI Studio-வில் உள்நுழையவும்.',
-    byokStep2: '"Create API Key" அழுத்தி Google Cloud திட்டத்தைத் தேர்ந்தெடுக்கவும்.',
-    byokStep3: 'உருவாக்கப்பட்ட AIza... விசையை நகலெடுக்கவும்.',
-    byokStep4: 'VoiceForge-ல் ஒட்டி "Test & Save Key" அழுத்திச் சேமிக்கவும்.',
-    pasteFromClipboardBtn: 'கிளிப்போர்டில் இருந்து ஒட்டு',
-    testAndSaveKeyBtn: 'Test & Save Key',
-    byokPrivacyNote: 'தனியுரிமை: உங்கள் BYOK விசை உங்கள் சாதனத்தில் மட்டுமே உள்ளூரில் சேமிக்கப்படும்.',
-    progressHeading: 'குரல் முன்னேற்ற கண்காணிப்பு',
-    settingsHeading: 'ஸ்டுடியோ அமைப்புகள் & API விசை',
-    resetProgressBtn: 'முன்னேற்றத்தை மீட்டமை',
-  },
-  telugu: {
-    navHome: 'హోమ్',
-    navStudio: 'డబ్ స్టూడియో',
-    navDrill: 'AI సాధన',
-    navProgress: 'పురోగతి',
-    navGuides: 'గైడ్స్',
-    navSettings: 'సెట్టింగ్స్',
-    uiLanguageLabel: 'యాప్ & స్క్రిప్ట్ భాష',
-    heroBadge: 'నేటి ప్రత్యేక ఛాలెంజ్',
-    heroPracticeCta: 'నేటి ఛాలెంజ్ సాధన చేయండి',
-    heroCustomDrillCta: 'కస్టమ్ AI స్క్రిప్ట్ చేయండి',
-    heroBoothBadge: 'వాయిస్-ఓవర్ & డబ్బింగ్ ప్రాక్టీస్ స్టూడియో',
-    presetsHeading: 'క్యారెక్టర్ వాయిస్ ప్రీసెట్ లైబ్రరీ',
-    loadPreset: 'ప్రీసెట్ లోడ్ చేయి',
-    studioHeading: 'వాయిస్-ఓవర్ & డబ్బింగ్ ప్రాక్టీస్ వర్క్‌స్టేషన్',
-    studioSubheading: 'వాయిస్-ఓవర్ & డబ్బింగ్ సాధన',
-    headphonesTitle: 'హెడ్‌ఫోన్స్ సిఫార్సు చేయబడ్డాయి:',
-    headphonesBody: 'బ్యాక్‌గ్రౌండ్ మ్యూజిక్ లేదా వీడియోతో రికార్డ్ చేసేటప్పుడు మైక్ ఎకో రాకుండా వైర్డ్ హెడ్‌ఫోన్స్ వాడండి.',
-    optionAScene: 'ఎంపిక A: AI స్టోరీబోర్డ్',
-    optionBVideo: 'ఎంపిక B: వీడియో అప్‌లోడ్',
-    newStoryboardScene: 'కొత్త AI సన్నివేశం',
-    uploadVideoBtn: 'MP4 / WebM / MOV అప్‌లోడ్',
-    replaceVideoBtn: 'వీడియో మార్చు',
-    previewCueTimeline: 'క్యూ టైమ్‌లైన్ ప్లే చేయి',
-    pauseCueTimeline: 'టైమ్‌లైన్ ఆపు',
-    scriptCuesHeading: 'సమయబద్ధ స్క్రిప్ట్ & క్యూస్',
-    pasteEditScript: 'స్క్రిప్ట్ అతికించు / మార్చు',
-    closeEditorBtn: 'మూసివేయి',
-    cancelBtn: 'రద్దు',
-    applyScriptBtn: 'స్క్రిప్ట్ వర్తింపజేయి',
-    cuePrefix: 'భావం',
-    recordVocalTake: 'వాయిస్ రికార్డ్ చేయండి',
-    stopRecording: 'రికార్డింగ్ ఆపండి',
-    importAudioFile: 'ఆడియో ఫైల్ దిగుమతి',
-    translatingLabel: 'UI & స్క్రిప్ట్ అనువదిస్తోంది...',
-    savedTakesLbl: 'సేవ్ చేసిన టేక్స్',
-    deleteBtn: 'తొలగించు',
-    dismissBtn: 'మూసివేయి',
-    addByokKeyBtn: 'BYOK కీ జోడించు',
-    retryBtn: 'మళ్లీ ప్రయత్నించు',
-    byokScriptTranslateNotice:
-      'స్థానిక UI భాష మారింది. కస్టమ్ స్క్రిప్ట్ AI అనువాదం కోసం సెట్టింగ్స్‌లో మీ Gemini BYOK కీ జోడించండి.',
-    byokOfflineBuiltInApplied:
-      'UI మరియు బిల్ట్-ఇన్ స్క్రిప్ట్ ఆఫ్‌లైన్‌లో అప్‌డేట్ అయ్యాయి. కస్టమ్ స్క్రిప్ట్ AI అనువాదం కోసం BYOK కీ జోడించండి.',
-    telemetryTitle: 'రియల్-టైమ్ వోకల్ టెలిమెట్రీ (పిచ్, dB & వేవ్‌ఫార్మ్)',
-    proEditorHeading: 'బిల్ట్-ఇన్ ప్రో ఆడియో ఎడిటింగ్ స్టూడియో',
-    stemSeparatorHeading: 'వోకల్ రిమూవర్ & మ్యూజిక్ స్టెమ్ సెపరేటర్',
-    stemSeparateBtn: 'వోకల్స్ & మ్యూజిక్ వేరు చేయి',
-    stemActiveBtn: 'సెపరేటర్ యాక్టివ్ (ఆఫ్)',
-    previewEditedMix: 'మిక్స్ వినండి',
-    stopPreview: 'ఆపు',
-    renderExportBtn: 'రెండర్ & ఎక్స్‌పోర్ట్',
-    coachTitle: 'వ్యక్తిగత AI డైరెక్టర్ & వాయిస్ డెమో',
-    runAnalysisBtn: 'AI కోచ్ విశ్లేషణ రన్ చేయి',
-    analyzingBtn: 'విశ్లేషిస్తోంది...',
-    listenDemoBtn: 'AI డెమో వినండి',
-    stopDemoBtn: 'డెమో ఆపు',
-    byokBannerTitle: 'మీ స్వంత Gemini API కీ (BYOK)',
-    apiSettingsBtn: 'API సెట్టింగ్స్',
-    getAiApiKeyBtn: 'Get AI API Key',
-    howToGetKeyToggle: 'కీ ఎలా పొందాలి?',
-    byokTutorialTitle: 'ఉచిత Gemini API కీ పొందే 4 దశలు',
-    byokStep1: '"Get AI API Key" క్లిక్ చేసి Google AI Studio లో సైన్ ఇన్ చేయండి.',
-    byokStep2: '"Create API Key" క్లిక్ చేసి Google Cloud ప్రాజెక్ట్ ఎంచుకోండి.',
-    byokStep3: 'రూపొందించిన AIza... కీని కాపీ చేయండి.',
-    byokStep4: 'VoiceForge లో పేస్ట్ చేసి "Test & Save Key" క్లిక్ చేయండి.',
-    pasteFromClipboardBtn: 'క్లిప్‌బోర్డ్ నుండి పేస్ట్',
-    testAndSaveKeyBtn: 'Test & Save Key',
-    byokPrivacyNote: 'గోప్యత: మీ BYOK కీ మీ పరికరం/బ్రౌజర్‌లో మాత్రమే స్థానికంగా నిల్వ చేయబడుతుంది.',
-    progressHeading: 'వాయిస్ పురోగతి ట్రాకర్',
-    settingsHeading: 'స్టూడియో సెట్టింగ్స్ & API కీ',
-    resetProgressBtn: 'నా పురోగతిని రీసెట్ చేయండి',
-  },
-  bengali: {
-    navHome: 'হোম',
-    navStudio: 'ডাব স্টুডিও',
-    navDrill: 'AI অনুশীলন',
-    navProgress: 'অগ্রগতি',
-    navGuides: 'গাইড',
-    navSettings: 'সেটিংস',
-    uiLanguageLabel: 'অ্যাপ ও স্ক্রিপ্টের ভাষা',
-    heroBadge: 'আজকের বিশেষ চ্যালেঞ্জ',
-    heroPracticeCta: 'আজকের চ্যালেঞ্জ অনুশীলন করুন',
-    heroCustomDrillCta: 'কাস্টম AI স্ক্রিপ্ট তৈরি করুন',
-    heroBoothBadge: 'ভয়েস-ওভার ও ডাবিং প্র্যাকটিস স্টুডিও',
-    presetsHeading: 'ক্যারেক্টার ভয়েস প্রিসেট লাইব্রেরি',
-    loadPreset: 'প্রিসেট লোড করুন',
-    studioHeading: 'ভয়েস-ওভার ও ডাবিং অনুশীলন ওয়ার্কস্টেশন',
-    studioSubheading: 'ভয়েস-ওভার ও ডাবিং অনুশীলন',
-    headphonesTitle: 'হেডফোন ব্যবহারের পরামর্শ:',
-    headphonesBody: 'ব্যাকগ্রাউন্ড মিউজিক বা ভিডিওর সাথে রেকর্ড করার সময় ইকো এড়াতে তারযুক্ত হেডফোন পরুন।',
-    optionAScene: 'বিকল্প A: AI দৃশ্য',
-    optionBVideo: 'বিকল্প B: ভিডিও আপলোড',
-    newStoryboardScene: 'নতুন AI দৃশ্য',
-    uploadVideoBtn: 'MP4 / WebM / MOV আপলোড',
-    replaceVideoBtn: 'ভিডিও পরিবর্তন',
-    previewCueTimeline: 'কিউ টাইমলাইন চালান',
-    pauseCueTimeline: 'টাইমলাইন থামান',
-    scriptCuesHeading: 'সময়বদ্ধ স্ক্রিপ্ট ও কিউ',
-    pasteEditScript: 'স্ক্রিপ্ট পেস্ট / সম্পাদনা',
-    closeEditorBtn: 'বন্ধ করুন',
-    cancelBtn: 'বাতিল',
-    applyScriptBtn: 'স্ক্রিপ্ট প্রয়োগ করুন',
-    cuePrefix: 'আবেগ',
-    recordVocalTake: 'ভোকাল রেকর্ড করুন',
-    stopRecording: 'রেকর্ডিং থামান',
-    importAudioFile: 'অডিও ফাইল আমদানি',
-    translatingLabel: 'ইন্টারফেস ও স্ক্রিপ্ট অনুবাদ হচ্ছে...',
-    savedTakesLbl: 'সংরক্ষিত টেক',
-    deleteBtn: 'মুছুন',
-    dismissBtn: 'বন্ধ',
-    addByokKeyBtn: 'BYOK কী যোগ করুন',
-    retryBtn: 'আবার চেষ্টা করুন',
-    byokScriptTranslateNotice:
-      'স্থানীয় UI ভাষা পরিবর্তিত হয়েছে। কাস্টম স্ক্রিপ্ট AI অনুবাদের জন্য সেটিংসে আপনার Gemini BYOK কী যোগ করুন।',
-    byokOfflineBuiltInApplied:
-      'UI এবং বিল্ট-ইন দৃশ্য অফলাইনে আপডেট হয়েছে। কাস্টম স্ক্রিপ্ট AI অনুবাদের জন্য BYOK কী যোগ করুন।',
-    telemetryTitle: 'রিয়েল-টাইম ভোকাল টেলিমেট্রি (পিচ, dB ও ওয়েভফর্ম)',
-    proEditorHeading: 'বিল্ট-ইন প্রো অডিও এডিটিং স্টুডিও',
-    stemSeparatorHeading: 'ভোকাল রিমুভার ও মিউজিক সেপারেটর',
-    stemSeparateBtn: 'ভোকাল ও মিউজিক আলাদা করুন',
-    stemActiveBtn: 'সেপারেটর সক্রিয় (বন্ধ)',
-    previewEditedMix: 'মিক্স শুনুন',
-    stopPreview: 'থামান',
-    renderExportBtn: 'রেন্ডার ও এক্সপোর্ট',
-    coachTitle: 'ব্যক্তিগত AI ডিরেক্টর ও ভয়েস ডেমো',
-    runAnalysisBtn: 'AI কোচ বিশ্লেষণ চালান',
-    analyzingBtn: 'অডিও বিশ্লেষণ হচ্ছে...',
-    listenDemoBtn: 'AI ডেমো শুনুন',
-    stopDemoBtn: 'ডেমো থামান',
-    byokBannerTitle: 'আপনার নিজস্ব Gemini API কী (BYOK)',
-    apiSettingsBtn: 'API সেটিংস',
-    getAiApiKeyBtn: 'Get AI API Key',
-    howToGetKeyToggle: 'কীভাবে কী পাবেন?',
-    byokTutorialTitle: 'বিনামূল্যে Gemini API কী পাওয়ার ৪টি ধাপ',
-    byokStep1: '"Get AI API Key"-তে ক্লিক করে Google AI Studio খুলুন ও সাইন ইন করুন।',
-    byokStep2: '"Create API Key"-তে ক্লিক করে Google Cloud প্রজেক্ট নির্বাচন বা তৈরি করুন।',
-    byokStep3: 'তৈরি হওয়া AIza... কীটি কপি করুন।',
-    byokStep4: 'VoiceForge-এ ফিরে এসে কী পেস্ট করে "Test & Save Key" ক্লিক করুন।',
-    pasteFromClipboardBtn: 'ক্লিপবোর্ড থেকে পেস্ট',
-    testAndSaveKeyBtn: 'Test & Save Key',
-    byokPrivacyNote: 'গোপনীয়তা: আপনার BYOK কী শুধুমাত্র আপনার ডিভাইস/ব্রাউজারে স্থানীয়ভাবে সংরক্ষিত হয়।',
-    progressHeading: 'ভয়েস অগ্রগতি ট্র্যাকার',
-    settingsHeading: 'স্টুডিও সেটিংস ও API কী',
-    resetProgressBtn: 'আমার অগ্রগতি রিসেট করুন',
-  },
-  marathi: {
-    navHome: 'होम',
-    navStudio: 'डब स्टुडिओ',
-    navDrill: 'AI सराव',
-    navProgress: 'प्रगती',
-    navGuides: 'मार्गदर्शक',
-    navSettings: 'सेटिंग्ज',
-    uiLanguageLabel: 'अ‍ॅप आणि स्क्रिप्ट भाषा',
-    heroBadge: 'आजचे विशेष आव्हान',
-    heroPracticeCta: 'आजचे आव्हान सराव करा',
-    heroCustomDrillCta: 'कस्टम AI स्क्रिप्ट बनवा',
-    heroBoothBadge: 'व्हॉइस-ओव्हर आणि डबिंग सराव स्टुडिओ',
-    presetsHeading: 'कॅरेक्टर व्हॉइस प्रीसेट लायब्ररी',
-    loadPreset: 'प्रीसेट लोड करा',
-    studioHeading: 'व्हॉइस-ओव्हर आणि डबिंग सराव कार्यस्थळ',
-    studioSubheading: 'व्हॉइस-ओव्हर आणि डबिंग सराव',
-    headphonesTitle: 'हेडफोन्स वापरण्याची शिफारस:',
-    headphonesBody: 'बॅकग्राउंड संगीत किंवा व्हिडिओवर रेकॉर्ड करताना इको टाळण्यासाठी वायर्ड हेडफोन्स वापरा.',
-    optionAScene: 'पर्याय A: AI दृश्य',
-    optionBVideo: 'पर्याय B: व्हिडिओ अपलोड',
-    newStoryboardScene: 'नवीन AI दृश्य',
-    uploadVideoBtn: 'MP4 / WebM / MOV अपलोड',
-    replaceVideoBtn: 'व्हिडिओ बदला',
-    previewCueTimeline: 'क्यू टाइमलाइन चालवा',
-    pauseCueTimeline: 'टाइमलाइन थांबवा',
-    scriptCuesHeading: 'वेळेनुसार स्क्रिप्ट आणि क्यूज',
-    pasteEditScript: 'स्क्रिप्ट पेस्ट / संपादित करा',
-    closeEditorBtn: 'बंद करा',
-    cancelBtn: 'रद्द करा',
-    applyScriptBtn: 'स्क्रिप्ट लागू करा',
-    cuePrefix: 'भाव',
-    recordVocalTake: 'व्होकल टेक रेकॉर्ड करा',
-    stopRecording: 'रेकॉर्डिंग थांबवा',
-    importAudioFile: 'ऑडिओ फाईल आयात करा',
-    translatingLabel: 'इंटरफेस आणि स्क्रिप्ट भाषांतर सुरू आहे...',
-    savedTakesLbl: 'जतन केलेले टेक्स',
-    deleteBtn: 'हटवा',
-    dismissBtn: 'लपवा',
-    addByokKeyBtn: 'BYOK की जोडा',
-    retryBtn: 'पुन्हा प्रयत्न करा',
-    byokScriptTranslateNotice:
-      'स्थानिक UI भाषा बदलली आहे. कस्टम स्क्रिप्ट AI भाषांतरासाठी सेटिंग्जमध्ये तुमची Gemini BYOK की जोडा.',
-    byokOfflineBuiltInApplied:
-      'UI आणि अंगभूत दृश्य ऑफलाइन अद्यतनित झाले आहे. कस्टम स्क्रिप्ट AI भाषांतरासाठी BYOK की जोडा.',
-    telemetryTitle: 'रिअल-टाइम व्होकल टेलीमेट्री (पिच, dB आणि वेव्हफॉर्म)',
-    proEditorHeading: 'बिल्ट-इन प्रो ऑडिओ एडिटिंग स्टुडिओ',
-    stemSeparatorHeading: 'व्होकल रिमूव्हर आणि म्युझिक सेपरेटर',
-    stemSeparateBtn: 'व्होकल आणि संगीत वेगळे करा',
-    stemActiveBtn: 'सेपरेटर सक्रिय (बंद)',
-    previewEditedMix: 'मिक्स ऐका',
-    stopPreview: 'थांबवा',
-    renderExportBtn: 'रेंडर आणि एक्सपोर्ट',
-    coachTitle: 'वैयक्तिक AI दिग्दर्शक आणि व्हॉइस डेमो',
-    runAnalysisBtn: 'AI कोच विश्लेषण चालवा',
-    analyzingBtn: 'विश्लेषण सुरू आहे...',
-    listenDemoBtn: 'AI डेमो ऐका',
-    stopDemoBtn: 'डेमो थांबवा',
-    byokBannerTitle: 'तुमची स्वतःची Gemini API की (BYOK)',
-    apiSettingsBtn: 'API सेटिंग्ज',
-    getAiApiKeyBtn: 'Get AI API Key',
-    howToGetKeyToggle: 'की कशी मिळवावी?',
-    byokTutorialTitle: 'मोफत Gemini API की मिळवण्याच्या ४ पायऱ्या',
-    byokStep1: '"Get AI API Key" वर क्लिक करून Google AI Studio उघडा आणि साइन इन करा.',
-    byokStep2: '"Create API Key" वर क्लिक करून Google Cloud प्रोजेक्ट निवडा किंवा तयार करा.',
-    byokStep3: 'तयार झालेली AIza... की कॉपी करा.',
-    byokStep4: 'VoiceForge मध्ये पेस्ट करून "Test & Save Key" वर क्लिक करा.',
-    pasteFromClipboardBtn: 'क्लिपबोर्डवरून पेस्ट करा',
-    testAndSaveKeyBtn: 'Test & Save Key',
-    byokPrivacyNote: 'गोपनीयता: तुमची BYOK की फक्त तुमच्या स्वतःच्या डिव्हाइस/ब्राउझरमध्ये स्थानिकरीत्या साठवली जाते.',
-    progressHeading: 'व्होकल प्रगती ट्रॅकर',
-    settingsHeading: 'स्टुडिओ सेटिंग्ज आणि API की',
-    resetProgressBtn: 'माझी प्रगती रीसेट करा',
-  },
-  gujarati: {
-    navHome: 'હોમ',
-    navStudio: 'ડબ સ્ટુડિયો',
-    navDrill: 'AI અભ્યાસ',
-    navProgress: 'પ્રગતિ',
-    navGuides: 'માર્ગદર્શિકા',
-    navSettings: 'સેટિંગ્સ',
-    uiLanguageLabel: 'એપ અને સ્ક્રિપ્ટ ભાષા',
-    heroBadge: 'આજની ખાસ ચેલેન્જ',
-    heroPracticeCta: 'આજની ચેલેન્જનો અભ્યાસ કરો',
-    heroCustomDrillCta: 'કસ્ટમ AI સ્ક્રિપ્ટ બનાવો',
-    heroBoothBadge: 'વૉઇસ-ઓવર અને ડબિંગ પ્રેક્ટિસ સ્ટુડિયો',
-    heroBoothDesc: 'રીઅલ-ટાઇમ પિચ ટેલિમેટ્રી, AI ડિરેક્ટર કોચિંગ, વોકલ સ્ટેમ સેપરેટર અને પ્રો FX રેક.',
-    kpiStreak: 'પ્રેક્ટિસ સ્ટ્રીક',
-    kpiXp: 'સ્ટુડિયો XP અને લેવલ',
-    kpiRecordings: 'સાચવેલ રેકોર્ડિંગ્સ',
-    kpiScore: 'સરેરાશ AI સ્કોર',
-    kpiPace: 'સરેરાશ બોલવાની ગતિ',
-    presetsHeading: 'કેરેક્ટર વૉઇસ અને મિમિક્રી પ્રીસેટ લાઇબ્રેરી',
-    presetsSubheading:
-      'કેલિબ્રેટેડ કેરેક્ટર સ્ક્રિપ્ટ્સ, પિચ ટાર્ગેટ્સ અને સ્ટુડિયો FX ચેઇન્સ લોડ કરો અથવા ઑફલાઇન સાચવો.',
-    loadPreset: 'પ્રીસેટ લોડ કરો',
-    studioHeading: 'વૉઇસ-ઓવર અને ડબિંગ પ્રેક્ટિસ વર્કસ્ટેશન',
-    studioSubheading: 'વૉઇસ-ઓવર અને ડબિંગ અભ્યાસ',
-    headphonesTitle: 'હેડફોન પહેરવાની ભલામણ:',
-    headphonesBody:
-      'બેકગ્રાઉન્ડ મ્યુઝિક અથવા વિડિયો ક્લિપ પર રેકોર્ડ કરતી વખતે માઇક ઇકો ટાળવા માટે વાયર્ડ હેડફોન પહેરો.',
-    optionAScene: 'વિકલ્પ A: AI દ્રશ્ય સ્ટોરીબોર્ડ',
-    optionBVideo: 'વિકલ્પ B: વિડિયો ક્લિપ અપલોડ કરો',
-    newStoryboardScene: 'નવું AI દ્રશ્ય',
-    uploadVideoBtn: 'MP4 / WebM / MOV અપલોડ કરો',
-    replaceVideoBtn: 'વિડિયો બદલો',
-    uploadVideoPrompt: 'વૉઇસ-ઓવર પ્રેક્ટિસ માટે કોઈપણ લોકલ MP4, WebM અથવા MOV વિડિયો અપલોડ કરો',
-    uploadVideoHint:
-      'વૉઇસ-ઓવર રેકોર્ડ કરતી વખતે ક્લિપ જુઓ, વોકલ્સ/મ્યુઝિક અલગ કરો અને ટાઇમ્ડ ક્યૂઝ બનાવો.',
-    origAudioMixer: 'મૂળ ઑડિયો મિક્સર',
-    muteVoiceLbl: '0% મ્યૂટ અવાજ',
-    keepBgLbl: '100% બેકગ્રાઉન્ડ સાઉન્ડ',
-    detectCuesBtn: 'AI સબટાઇટલ અને સ્ક્રિપ્ટ ક્યૂઝ શોધો',
-    transcribeCuesBtn: 'ઑડિયો ટ્રાન્સક્રાઇબ અને અનુવાદ કરો',
-    previewCueTimeline: 'ક્યૂ ટાઇમલાઇન ચલાવો',
-    pauseCueTimeline: 'ટાઇમલાઇન થોભાવો',
-    scriptCuesHeading: 'સમયબદ્ધ પ્રેક્ટિસ સ્ક્રિપ્ટ અને ક્યૂઝ',
-    pasteEditScript: 'સ્ક્રિપ્ટ પેસ્ટ / સંપાદિત કરો',
-    closeEditorBtn: 'એડિટર બંધ કરો',
-    pasteCustomLinesLabel: 'તમારી લાઇનો પેસ્ટ કરો (વૈકલ્પિક "SPEAKER: dialogue")',
-    cancelBtn: 'રદ કરો',
-    applyScriptBtn: 'સ્ક્રિપ્ટ લાગુ કરો',
-    cuePrefix: 'ભાવ સંકેત',
-    recordVocalTake: 'વૉકલ ટેક રેકોર્ડ કરો',
-    stopRecording: 'રેકોર્ડિંગ બંધ કરો',
-    importAudioFile: 'ઑડિયો ફાઇલ આયાત કરો',
-    translatingLabel: 'UI અને સ્ક્રિપ્ટ અનુવાદ થઈ રહ્યું છે...',
-    savedTakesLbl: 'સાચવેલ સ્ટુડિયો ટેક્સ',
-    deleteBtn: 'કાઢી નાખો',
-    dismissBtn: 'બંધ કરો',
-    addByokKeyBtn: 'BYOK કી ઉમેરો',
-    retryBtn: 'ફરી પ્રયાસ કરો',
-    loadingTakesLbl: 'IndexedDB માંથી સાચવેલ ટેક્સ લોડ થઈ રહ્યા છે...',
-    byokScriptTranslateNotice:
-      'UI સ્થાનિક રીતે ગુજરાતીમાં બદલાઈ ગયું છે. કસ્ટમ સ્ક્રિપ્ટના AI અનુવાદ માટે સેટિંગ્સમાં તમારી Gemini BYOK કી ઉમેરો અથવા ઑફલાઇન ચાલુ રાખો.',
-    byokOfflineBuiltInApplied:
-      'UI અને બિલ્ટ-ઇન સ્ક્રિપ્ટ ઑફલાઇન ગુજરાતીમાં અપડેટ થઈ ગયા છે. કસ્ટમ સ્ક્રિપ્ટના AI અનુવાદ માટે BYOK કી ઉમેરો.',
-    telemetryTitle: 'રીઅલ-ટાઇમ વૉકલ ટેલિમેટ્રી (પિચ, dB ઊર્જા અને વેવફોર્મ)',
-    telemetrySubtitle:
-      'લીલી પટ્ટી લક્ષ્ય રેન્જ · પીળી લાઇન જીવંત પિચ (Hz) · વાદળી લાઇન શ્વાસ ઊર્જા (dB) દર્શાવે છે',
-    pitchLbl: 'પિચ',
-    energyLbl: 'ઊર્જા',
-    stabilityLbl: 'સ્થિરતા',
-    readyLbl: 'તૈયાર',
-    steadyLbl: 'સ્થિર',
-    driftLbl: 'સામાન્ય ફેરફાર',
-    unstableLbl: 'અસ્થિર',
-    proEditorHeading: 'બિલ્ટ-ઇન પ્રો વૉઇસ અને ઑડિયો એડિટિંગ સ્ટુડિયો',
-    proEditorEmptyHint:
-      'પ્રો ઑડિયો એડિટર અને સ્ટેમ સેપરેટર ખોલવા માટે ડબ સ્ટુડિયોમાં વૉઇસ રેકોર્ડ અથવા ઑડિયો/વિડિયો આયાત કરો.',
-    stemSeparatorHeading: 'વૉકલ રિમૂવર અને મ્યુઝિક સ્ટેમ સેપરેટર',
-    stemSeparatorDesc:
-      'વૉઇસ FX થી સ્વતંત્ર રીતે વોકલ્સ અને મ્યુઝિક સ્ટેમ્સ અલગ કરો — ડબિંગ અને કરાઓકે માટે શ્રેષ્ઠ.',
-    stemSeparateBtn: 'વોકલ્સ અને મ્યુઝિક સ્ટેમ્સ અલગ કરો',
-    stemActiveBtn: 'સ્ટેમ સેપરેટર સક્રિય (બાયપાસ)',
-    vocalsStemLbl: 'વોકલ્સ સ્ટેમ',
-    musicStemLbl: 'મ્યુઝિક / ઇન્સ્ટ્રુમેન્ટલ સ્ટેમ',
-    muteBtn: 'મ્યૂટ',
-    soloBtn: 'સોલો',
-    exportInstrumentalBtn: 'ઇન્સ્ટ્રુમેન્ટલ એક્સપોર્ટ (.WAV)',
-    exportVocalsBtn: 'વોકલ્સ એક્સપોર્ટ (.WAV)',
-    previewEditedMix: 'એડિટેડ મિક્સ સાંભળો',
-    stopPreview: 'પ્રીવ્યૂ રોકો',
-    renderExportBtn: 'રેન્ડર અને એક્સપોર્ટ',
-    renderingBtn: 'રેન્ડરિંગ ચાલુ...',
-    trimSectionTitle: 'વેવફોર્મ ટ્રિમર અને મિસ્ટેક સ્પ્લિટર',
-    undoBtn: 'પૂર્વવત (Undo)',
-    redoBtn: 'ફરી કરો (Redo)',
-    applyTrimBtn: 'શરૂ/અંત ટ્રિમ લાગુ કરો',
-    cutRedZoneBtn: 'લાલ ભાગ કાપો (15ms ક્રોસફેડ)',
-    resetFxBtn: 'FX રીસેટ કરો',
-    fxRackTitle: 'ડાયલોગ FX રેક (સ્વતંત્ર પિચ અને ગતિ OLA + -1.5dB લિમિટર)',
-    coachTitle: 'પર્સનલ AI ડિરેક્ટર અને વૉઇસ ડેમો',
-    coachSubtitle:
-      'ભૂલોની તપાસ માટે તમારો ટેક Gemini AI પર મોકલો અને AI દ્વારા સંવાદ સાંભળો.',
-    runAnalysisBtn: 'AI કોચ વિશ્લેષણ ચલાવો',
-    analyzingBtn: 'ઑડિયો વિશ્લેષણ ચાલુ...',
-    aiDemoTitle: 'AI વૉઇસ ડેમો (AI કેવી રીતે બોલે છે તે સાંભળો)',
-    aiDemoSubtitle: 'ફરીથી રેકોર્ડ કરતા પહેલા લય, પિચ અને વિરામ ધ્યાનથી સાંભળો.',
-    listenDemoBtn: 'AI કોચ ડેમો સાંભળો',
-    stopDemoBtn: 'ડેમો રોકો',
-    synthesizingDemoBtn: 'ડેમો તૈયાર થઈ રહ્યો છે...',
-    demoCompareTitle: 'સાઇડ-બાય-સાઇડ સરખામણી (AI રેફરન્સ vs તમારો અવાજ)',
-    compareAbBtn: 'સરખામણી કરો (AI → તમે)',
-    stopAbBtn: 'સરખામણી રોકો',
-    aiRefVoiceLbl: 'AI રેફરન્સ અવાજ',
-    yourVocalTakeLbl: 'તમારો અવાજ',
-    coachEmptyPrompt: 'AI ડિરેક્ટર વિશ્લેષણ માટે ઉપર વૉઇસ ટેક રેકોર્ડ કરો અથવા પસંદ કરો.',
-    coachMissingTitle: 'સુધારા માટે જરૂરી મુદ્દાઓ',
-    byokBannerTitle: 'તમારી પોતાની Gemini API કી ઉમેરો (BYOK)',
-    byokBannerDesc:
-      'VoiceForge કોઈ ડેવલપર API કી સામેલ કરતું નથી. AI સ્ક્રિપ્ટ અનુવાદ, કોચિંગ અને TTS માટે તમારી પર્સનલ Gemini કી સ્થાનિક રીતે ઉમેરો.',
-    apiSettingsBtn: 'API સેટિંગ્સ',
-    getAiApiKeyBtn: 'AI API કી મેળવો (Get AI API Key)',
-    howToGetKeyToggle: 'API કી કેવી રીતે મેળવવી?',
-    byokTutorialTitle: 'તમારી મફત Gemini API કી મેળવવાના 4 સરળ પગલાં',
-    byokStep1:
-      '"Get AI API Key" પર ક્લિક કરીને Google AI Studio (aistudio.google.com/app/apikey) ખોલો અને Google એકાઉન્ટથી સાઇન ઇન કરો.',
-    byokStep2: '"Create API Key" પર ક્લિક કરો અને તમારો Google Cloud પ્રોજેક્ટ પસંદ કરો અથવા બનાવો.',
-    byokStep3: 'જનરેટ થયેલી API કી (AIza...) કોપી કરો.',
-    byokStep4: 'VoiceForge માં પાછા આવી કી પેસ્ટ કરો અને "Test & Save Key" પર ક્લિક કરો.',
-    pasteFromClipboardBtn: 'ક્લિપબોર્ડથી પેસ્ટ કરો',
-    clipboardBlockedHint:
-      'બ્રાઉઝર/WebView એ ક્લિપબોર્ડ અટકાવ્યું છે—કૃપા કરીને બોક્સમાં જાતે પેસ્ટ કરો.',
-    showKeyLbl: 'API કી બતાવો',
-    hideKeyLbl: 'API કી છુપાવો',
-    testAndSaveKeyBtn: 'ચકાસો અને સાચવો (Test & Save Key)',
-    testingKeyBtn: 'કી ચકાસાઈ રહી છે...',
-    saveOfflineBtn: 'ચકાસ્યા વિના સાચવો',
-    removeKeyBtn: 'કી દૂર કરો',
-    byokPrivacyNote:
-      'ગોપનીયતા નોંધ: તમારી BYOK કી ફક્ત તમારા પોતાના ઉપકરણ/બ્રાઉઝરમાં સ્થાનિક રીતે (localStorage) સંગ્રહિત થાય છે અને કોઈ તૃતીય-પક્ષ સર્વર પર મોકલાતી નથી.',
-    byokModalTitle: 'Gemini API કી સેટિંગ્સ (BYOK)',
-    byokModalSubtitle:
-      'AI સ્ક્રિપ્ટ અનુવાદ, ડિરેક્ટર ફીડબેક અને સ્ટુડિયો TTS શરૂ કરવા તમારી પર્સનલ Gemini કી જોડો.',
-    byokInputLabel: 'તમારી પર્સનલ Gemini API કી',
-    byokStatusActive: 'BYOK સક્રિય',
-    byokStatusMissing: 'કોઈ BYOK કી સાચવેલ નથી',
-    newDrillHeading: 'નવો AI વૉઇસ અભ્યાસ',
-    newDrillSubtitle:
-      'Gemini (BYOK) સાથે ટાઇમ્ડ સ્ક્રિપ્ટ બનાવો અથવા 44 ભાષાઓમાં ઑફલાઇન તમારી સ્ક્રિપ્ટ પેસ્ટ કરો.',
-    drillModeLabel: 'અભ્યાસ મોડ',
-    randomDrillBtn: 'રેન્ડમ AI અભ્યાસ',
-    generateGeminiBtn: 'Gemini વડે બનાવો',
-    pasteScriptBtn: 'કસ્ટમ સ્ક્રિપ્ટ પેસ્ટ કરો',
-    practiceInStudioBtn: 'સ્ટુડિયોમાં અભ્યાસ કરો',
-    guidesHeading: 'વૉઇસ એક્ટિંગ, મિમિક્રી અને ડબિંગ માર્ગદર્શિકા',
-    guidesSubtitle: 'ચેસ્ટ રેઝોનન્સ, એનિમે ADR ટાઇમિંગ, શ્વાસ નિયંત્રણ અને એકોસ્ટિક્સ પર 8 સ્ટુડિયો ગાઇડ્સ.',
-    guidesSearchPlaceholder: 'સ્ટુડિયો ગાઇડ્સ શોધો...',
-    readFullGuideBtn: 'સંપૂર્ણ ગાઇડ વાંચો',
-    backToGuidesBtn: 'બધી માર્ગદર્શિકાઓ પર પાછા જાઓ',
-    progressHeading: 'વૉકલ પ્રગતિ અને સાતત્ય ટ્રેકર',
-    progressSubtitle: 'તમારા ઉપકરણ પર ઑફલાઇન સાચવેલ સ્કોર, પિચ સ્થિરતા, XP અને WPM પ્રગતિ જુઓ.',
-    settingsHeading: 'સ્ટુડિયો સેટિંગ્સ અને API કી',
-    settingsSubtitle: 'તમારી Gemini BYOK કી ઉમેરો, કનેક્શન ચકાસો અને IndexedDB સ્ટોરેજ મેનેજ કરો.',
-    resetProgressBtn: 'મારી પ્રગતિ રીસેટ કરો',
-    footerFraming: 'voice-forge.in · વૉઇસ-ઓવર અને ડબિંગ પ્રેક્ટિસ સ્ટુડિયો',
-    footerPrivacy: 'ગોપનીયતા નીતિ',
-    footerTerms: 'નિયમો અને શરતો',
-    footerDisclaimer: 'અસ્વીકરણ',
-    footerAbout: 'અમારા વિશે',
-    footerContact: 'સંપર્ક કરો',
-  },
-  punjabi: {
-    navHome: 'ਹੋਮ',
-    navStudio: 'ਡੱਬ ਸਟੂਡੀਓ',
-    navDrill: 'AI ਅਭਿਆਸ',
-    navProgress: 'ਤਰੱਕੀ',
-    navGuides: 'ਗਾਈਡ',
-    navSettings: 'ਸੈਟਿੰਗਾਂ',
-    uiLanguageLabel: 'ਐਪ ਅਤੇ ਸਕ੍ਰਿਪਟ ਭਾਸ਼ਾ',
-    heroBadge: 'ਅੱਜ ਦੀ ਖ਼ਾਸ ਚੁਣੌਤੀ',
-    heroPracticeCta: 'ਅੱਜ ਦੀ ਚੁਣੌਤੀ ਦਾ ਅਭਿਆਸ ਕਰੋ',
-    heroCustomDrillCta: 'ਕਸਟਮ AI ਸਕ੍ਰਿਪਟ ਬਣਾਓ',
-    heroBoothBadge: 'ਵੌਇਸ-ਓਵਰ ਅਤੇ ਡਬਿੰਗ ਪ੍ਰੈਕਟਿਸ ਸਟੂਡੀਓ',
-    presetsHeading: 'ਕੈਰੈਕਟਰ ਵੌਇਸ ਪ੍ਰੀਸੈੱਟ ਲਾਇਬ੍ਰੇਰੀ',
-    loadPreset: 'ਪ੍ਰੀਸੈੱਟ ਲੋਡ ਕਰੋ',
-    studioHeading: 'ਵੌਇਸ-ਓਵਰ ਅਤੇ ਡਬਿੰਗ ਪ੍ਰੈਕਟਿਸ ਵਰਕਸਟੇਸ਼ਨ',
-    studioSubheading: 'ਵੌਇਸ-ਓਵਰ ਅਤੇ ਡਬਿੰਗ ਅਭਿਆਸ',
-    headphonesTitle: 'ਹੈੱਡਫੋਨ ਦੀ ਸਿਫ਼ਾਰਸ਼:',
-    headphonesBody: 'ਬੈਕਗ੍ਰਾਊਂਡ ਸੰਗੀਤ ਜਾਂ ਵੀਡੀਓ ਉੱਤੇ ਰਿਕਾਰਡ ਕਰਨ ਵੇਲੇ ਮਾਈਕ ਈਕੋ ਤੋਂ ਬਚਣ ਲਈ ਵਾਇਰਡ ਹੈੱਡਫੋਨ ਲਗਾਓ।',
-    optionAScene: 'ਵਿਕਲਪ A: AI ਦ੍ਰਿਸ਼',
-    optionBVideo: 'ਵਿਕਲਪ B: ਵੀਡੀਓ ਅੱਪਲੋਡ',
-    newStoryboardScene: 'ਨਵਾਂ AI ਦ੍ਰਿਸ਼',
-    uploadVideoBtn: 'MP4 / WebM / MOV ਅੱਪਲੋਡ',
-    replaceVideoBtn: 'ਵੀਡੀਓ ਬਦਲੋ',
-    previewCueTimeline: 'ਕਿਊ ਟਾਈਮਲਾਈਨ ਚਲਾਓ',
-    pauseCueTimeline: 'ਟਾਈਮਲਾਈਨ ਰੋਕੋ',
-    scriptCuesHeading: 'ਸਮੇਂ-ਸਿਰ ਅਭਿਆਸ ਸਕ੍ਰਿਪਟ ਅਤੇ ਕਿਊ',
-    pasteEditScript: 'ਸਕ੍ਰਿਪਟ ਪੇਸਟ / ਸੋਧੋ',
-    closeEditorBtn: 'ਬੰਦ ਕਰੋ',
-    cancelBtn: 'ਰੱਦ ਕਰੋ',
-    applyScriptBtn: 'ਸਕ੍ਰਿਪਟ ਲਾਗੂ ਕਰੋ',
-    cuePrefix: 'ਭਾਵ',
-    recordVocalTake: 'ਵੋਕਲ ਟੇਕ ਰਿਕਾਰਡ ਕਰੋ',
-    stopRecording: 'ਰਿਕਾਰਡਿੰਗ ਰੋਕੋ',
-    importAudioFile: 'ਆਡੀਓ ਫ਼ਾਈਲ ਆਯਾਤ ਕਰੋ',
-    translatingLabel: 'ਇੰਟਰਫੇਸ ਅਤੇ ਸਕ੍ਰਿਪਟ ਅਨੁਵਾਦ ਹੋ ਰਿਹਾ ਹੈ...',
-    savedTakesLbl: 'ਸੰਭਾਲੇ ਗਏ ਟੇਕ',
-    deleteBtn: 'ਮਿਟਾਓ',
-    dismissBtn: 'ਬੰਦ ਕਰੋ',
-    addByokKeyBtn: 'BYOK ਕੁੰਜੀ ਜੋੜੋ',
-    retryBtn: 'ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ',
-    byokScriptTranslateNotice:
-      'ਸਥਾਨਕ UI ਭਾਸ਼ਾ ਬਦਲ ਗਈ ਹੈ। ਕਸਟਮ ਸਕ੍ਰਿਪਟ AI ਅਨੁਵਾਦ ਲਈ ਸੈਟਿੰਗਾਂ ਵਿੱਚ ਆਪਣੀ Gemini BYOK ਕੁੰਜੀ ਜੋੜੋ।',
-    byokOfflineBuiltInApplied:
-      'UI ਅਤੇ ਬਿਲਟ-ਇਨ ਦ੍ਰਿਸ਼ ਔਫਲਾਈਨ ਅੱਪਡੇਟ ਹੋ ਗਏ ਹਨ। ਕਸਟਮ ਸਕ੍ਰਿਪਟ AI ਅਨੁਵਾਦ ਲਈ BYOK ਕੁੰਜੀ ਜੋੜੋ।',
-    telemetryTitle: 'ਰੀਅਲ-ਟਾਈਮ ਵੋਕਲ ਟੈਲੀਮੈਟਰੀ (ਪਿੱਚ, dB ਅਤੇ ਵੇਵਫਾਰਮ)',
-    proEditorHeading: 'ਬਿਲਟ-ਇਨ ਪ੍ਰੋ ਆਡੀਓ ਐਡੀਟਿੰਗ ਸਟੂਡੀਓ',
-    stemSeparatorHeading: 'ਵੋਕਲ ਰਿਮੂਵਰ ਅਤੇ ਮਿਊਜ਼ਿਕ ਸਟੈਮ ਸੈਪਰੇਟਰ',
-    stemSeparateBtn: 'ਵੋਕਲ ਅਤੇ ਮਿਊਜ਼ਿਕ ਵੱਖ ਕਰੋ',
-    previewEditedMix: 'ਮਿਕਸ ਸੁਣੋ',
-    stopPreview: 'ਰੋਕੋ',
-    renderExportBtn: 'ਰੈਂਡਰ ਅਤੇ ਐਕਸਪੋਰਟ',
-    coachTitle: 'ਨਿੱਜੀ AI ਡਾਇਰੈਕਟਰ ਅਤੇ ਵੌਇਸ ਡੈਮੋ',
-    runAnalysisBtn: 'AI ਕੋਚ ਵਿਸ਼ਲੇਸ਼ਣ ਚਲਾਓ',
-    listenDemoBtn: 'AI ਡੈਮੋ ਸੁਣੋ',
-    apiSettingsBtn: 'API ਸੈਟਿੰਗਾਂ',
-    getAiApiKeyBtn: 'Get AI API Key',
-    howToGetKeyToggle: 'ਕੁੰਜੀ ਕਿਵੇਂ ਲਈਏ?',
-    byokTutorialTitle: 'ਮੁਫ਼ਤ Gemini API ਕੁੰਜੀ ਪ੍ਰਾਪਤ ਕਰਨ ਦੇ 4 ਕਦਮ',
-    byokStep1: '"Get AI API Key" ਉੱਤੇ ਕਲਿੱਕ ਕਰਕੇ Google AI Studio ਖੋਲ੍ਹੋ ਅਤੇ ਸਾਈਨ ਇਨ ਕਰੋ।',
-    byokStep2: '"Create API Key" ਉੱਤੇ ਕਲਿੱਕ ਕਰਕੇ Google Cloud ਪ੍ਰੋਜੈਕਟ ਚੁਣੋ ਜਾਂ ਬਣਾਓ।',
-    byokStep3: 'ਬਣੀ ਹੋਈ AIza... ਕੁੰਜੀ ਕਾਪੀ ਕਰੋ।',
-    byokStep4: 'VoiceForge ਵਿੱਚ ਪੇਸਟ ਕਰੋ ਅਤੇ "Test & Save Key" ਦਬਾਓ।',
-    pasteFromClipboardBtn: 'ਕਲਿੱਪਬੋਰਡ ਤੋਂ ਪੇਸਟ ਕਰੋ',
-    testAndSaveKeyBtn: 'Test & Save Key',
-    byokPrivacyNote: 'ਗੁਪਤਤਾ: ਤੁਹਾਡੀ BYOK ਕੁੰਜੀ ਸਿਰਫ਼ ਤੁਹਾਡੇ ਡਿਵਾਈਸ/ਬ੍ਰਾਊਜ਼ਰ ਵਿੱਚ ਲੋਕਲ ਤੌਰ ਤੇ ਸਟੋਰ ਹੁੰਦੀ ਹੈ।',
-    progressHeading: 'ਵੋਕਲ ਤਰੱਕੀ ਟਰੈਕਰ',
-    settingsHeading: 'ਸਟੂਡੀਓ ਸੈਟਿੰਗਾਂ ਅਤੇ API ਕੁੰਜੀ',
-    resetProgressBtn: 'ਮੇਰੀ ਤਰੱਕੀ ਰੀਸੈੱਟ ਕਰੋ',
-  },
-  urdu: {
-    navHome: 'ہوم',
-    navStudio: 'ڈب اسٹوڈیو',
-    navDrill: 'AI مشق',
-    navProgress: 'پیش رفت',
-    navGuides: 'رہنمائی',
-    navSettings: 'ترتیبات',
-    uiLanguageLabel: 'ایپ اور اسکرپٹ کی زبان',
-    heroBadge: 'آج کا خصوصی چیلنج',
-    heroPracticeCta: 'آج کا چیلنج مشق کریں',
-    heroCustomDrillCta: 'حسب ضرورت AI اسکرپٹ بنائیں',
-    heroBoothBadge: 'وائس اوور اور ڈبنگ پریکٹس اسٹوڈیو',
-    presetsHeading: 'کریکٹر وائس پری سیٹ لائبریری',
-    loadPreset: 'پری سیٹ لوڈ کریں',
-    studioHeading: 'وائس اوور اور ڈبنگ پریکٹس ورک اسٹیشن',
-    studioSubheading: 'وائس اوور اور ڈبنگ مشق',
-    headphonesTitle: 'ہیڈ فون کی سفارش کی جاتی ہے:',
-    headphonesBody: 'پس منظر موسیقی یا ویڈیو کے ساتھ ریکارڈنگ کرتے وقت مائیک ایکو سے بچنے کے لیے وائرڈ ہیڈ فون استعمال کریں۔',
-    optionAScene: 'آپشن A: AI منظر',
-    optionBVideo: 'آپشن B: ویڈیو اپ لوڈ کریں',
-    newStoryboardScene: 'نیا AI منظر',
-    uploadVideoBtn: 'MP4 / WebM / MOV اپ لوڈ',
-    replaceVideoBtn: 'ویڈیو تبدیل کریں',
-    previewCueTimeline: 'کیو ٹائم لائن چلائیں',
-    pauseCueTimeline: 'ٹائم لائن روکیں',
-    scriptCuesHeading: 'ٹائمڈ پریکٹس اسکرپٹ اور کیوز',
-    pasteEditScript: 'اسکرپٹ پیسٹ / ترمیم کریں',
-    closeEditorBtn: 'بند کریں',
-    cancelBtn: 'منسوخ کریں',
-    applyScriptBtn: 'اسکرپٹ لاگو کریں',
-    cuePrefix: 'تاثر',
-    recordVocalTake: 'آواز ریکارڈ کریں',
-    stopRecording: 'ریکارڈنگ روکیں',
-    importAudioFile: 'آڈیو فائل شامل کریں',
-    translatingLabel: 'انٹرفیس اور اسکرپٹ کا ترجمہ ہو رہا ہے...',
-    savedTakesLbl: 'محفوظ شدہ ٹیکس',
-    deleteBtn: 'حذف کریں',
-    dismissBtn: 'بند کریں',
-    addByokKeyBtn: 'BYOK کلید شامل کریں',
-    retryBtn: 'دوبارہ کوشش کریں',
-    byokScriptTranslateNotice:
-      'مقامی UI زبان تبدیل ہو گئی ہے۔ حسب ضرورت اسکرپٹ کے AI ترجمے کے لیے ترتیبات میں اپنی Gemini BYOK کلید شامل کریں۔',
-    byokOfflineBuiltInApplied:
-      'UI اور بلٹ ان اسکرپٹ آف لائن اپ ڈیٹ ہو گئے ہیں۔ حسب ضرورت اسکرپٹ کے لیے BYOK کلید شامل کریں۔',
-    telemetryTitle: 'ریئل ٹائم وائس ٹیلی میٹری (پچ، dB اور ویوفارم)',
-    proEditorHeading: 'بلٹ ان پرو آڈیو ایڈیٹنگ اسٹوڈیو',
-    stemSeparatorHeading: 'ووکل ریموور اور میوزک سیپریٹر',
-    stemSeparateBtn: 'آواز اور موسیقی الگ کریں',
-    previewEditedMix: 'مکس سنیں',
-    stopPreview: 'روکیں',
-    renderExportBtn: 'رینڈر اور ایکسپورٹ',
-    coachTitle: 'ذاتی AI ڈائریکٹر اور وائس ڈیمو',
-    runAnalysisBtn: 'AI کوچ تجزیہ چلائیں',
-    listenDemoBtn: 'AI ڈیمو سنیں',
-    apiSettingsBtn: 'API ترتیبات',
-    getAiApiKeyBtn: 'Get AI API Key',
-    howToGetKeyToggle: 'کلید کیسے حاصل کریں؟',
-    byokTutorialTitle: 'مفت Gemini API کلید حاصل کرنے کے 4 مراحل',
-    byokStep1: '"Get AI API Key" پر کلک کر کے Google AI Studio کھولیں اور سائن ان کریں۔',
-    byokStep2: '"Create API Key" پر کلک کر کے Google Cloud پروجیکٹ منتخب یا تخلیق کریں۔',
-    byokStep3: 'تیار کردہ AIza... کلید کاپی کریں۔',
-    byokStep4: 'VoiceForge میں واپس آ کر کلید پیسٹ کریں اور "Test & Save Key" دبائیں۔',
-    pasteFromClipboardBtn: 'کلپ بورڈ سے پیسٹ کریں',
-    testAndSaveKeyBtn: 'Test & Save Key',
-    byokPrivacyNote: 'رازداری: آپ کی BYOK کلید صرف آپ کے آلے/براؤزر میں مقامی طور پر محفوظ ہوتی ہے۔',
-    progressHeading: 'آواز کی پیش رفت ٹریکر',
-    settingsHeading: 'اسٹوڈیو ترتیبات اور API کلید',
-    resetProgressBtn: 'میری پیش رفت ری سیٹ کریں',
-  },
-  kannada: {
-    navHome: 'ಮುಖಪುಟ',
-    navStudio: 'ಡಬ್ ಸ್ಟುಡಿಯೋ',
-    navDrill: 'AI ಅಭ್ಯಾಸ',
-    navProgress: 'ಪ್ರಗತಿ',
-    navGuides: 'ಮಾರ್ಗದರ್ಶಿ',
-    navSettings: 'ಸೆಟ್ಟಿಂಗ್‌ಗಳು',
-    uiLanguageLabel: 'ಆ್ಯಪ್ ಮತ್ತು ಸ್ಕ್ರಿಪ್ಟ್ ಭಾಷೆ',
-    heroPracticeCta: 'ಇಂದಿನ ಸವಾಲನ್ನು ಅಭ್ಯಾಸ ಮಾಡಿ',
-    studioHeading: 'ವಾಯ್ಸ್-ಓವರ್ ಮತ್ತು ಡಬ್ಬಿಂಗ್ ಅಭ್ಯಾಸ ಕೇಂದ್ರ',
-    headphonesTitle: 'ಹೆಡ್‌ಫೋನ್ ಶಿಫಾರಸು ಮಾಡಲಾಗಿದೆ:',
-    optionAScene: 'ಆಯ್ಕೆ A: AI ದೃಶ್ಯ',
-    optionBVideo: 'ಆಯ್ಕೆ B: ವೀಡಿಯೊ ಅಪ್‌ಲೋಡ್',
-    scriptCuesHeading: 'ಟೈಮ್ಡ್ ಸ್ಕ್ರಿಪ್ಟ್ ಮತ್ತು ಕ್ಯೂಸ್',
-    pasteEditScript: 'ಸ್ಕ್ರಿಪ್ಟ್ ಪೇಸ್ಟ್ / ಎಡಿಟ್ ಮಾಡಿ',
-    recordVocalTake: 'ಧ್ವನಿ ರೆಕಾರ್ಡ್ ಮಾಡಿ',
-    stopRecording: 'ರೆಕಾರ್ಡಿಂಗ್ ನಿಲ್ಲಿಸಿ',
-    importAudioFile: 'ಆಡಿಯೋ ಆಮದು ಮಾಡಿ',
-    translatingLabel: 'UI ಮತ್ತು ಸ್ಕ್ರಿಪ್ಟ್ ಅನುವಾದಿಸಲಾಗುತ್ತಿದೆ...',
-    addByokKeyBtn: 'BYOK ಕೀ ಸೇರಿಸಿ',
-    retryBtn: 'ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ',
-    byokScriptTranslateNotice: 'ಸ್ಥಳೀಯ UI ಬದಲಾಗಿದೆ. ಕಸ್ಟಮ್ ಸ್ಕ್ರಿಪ್ಟ್ AI ಅನುವಾದಕ್ಕೆ ನಿಮ್ಮ Gemini BYOK ಕೀ ಸೇರಿಸಿ.',
-    proEditorHeading: 'ಪ್ರೊ ವಾಯ್ಸ್ ಮತ್ತು ಆಡಿಯೋ ಎಡಿಟಿಂಗ್ ಸ್ಟುಡಿಯೋ',
-    stemSeparatorHeading: 'ವೋಕಲ್ ರಿಮೂವರ್ ಮತ್ತು ಮ್ಯೂಸಿಕ್ ಸ್ಟೆಮ್ ಸೆಪರೇಟರ್',
-    coachTitle: 'ವೈಯಕ್ತಿಕ AI ನಿರ್ದೇಶಕ ಮತ್ತು ಧ್ವನಿ ಡೆಮೊ',
-    apiSettingsBtn: 'API ಸೆಟ್ಟಿಂಗ್‌ಗಳು',
-    getAiApiKeyBtn: 'Get AI API Key',
-    howToGetKeyToggle: 'ಕೀ ಪಡೆಯುವುದು ಹೇಗೆ?',
-    pasteFromClipboardBtn: 'ಕ್ಲಿಪ್‌ಬೋರ್ಡ್‌ನಿಂದ ಪೇಸ್ಟ್ ಮಾಡಿ',
-    testAndSaveKeyBtn: 'Test & Save Key',
-    resetProgressBtn: 'ನನ್ನ ಪ್ರಗತಿಯನ್ನು ಮರುಹೊಂದಿಸಿ',
-  },
-  malayalam: {
-    navHome: 'ഹോം',
-    navStudio: 'ഡബ് സ്റ്റുഡിയോ',
-    navDrill: 'AI പരിശീലനം',
-    navProgress: 'പുരോഗതി',
-    navGuides: 'ഗൈഡുകൾ',
-    navSettings: 'ക്രമീകരണങ്ങൾ',
-    uiLanguageLabel: 'ആപ്പ് & സ്ക്രിപ്റ്റ് ഭാഷ',
-    heroPracticeCta: 'ഇന്നത്തെ ചലഞ്ച് പരിശീലിക്കുക',
-    studioHeading: 'വോയിസ്-ഓവർ & ഡബ്ബിംഗ് പ്രാക്ടീസ് സ്റ്റുഡിയോ',
-    headphonesTitle: 'ഹെഡ്‌ഫോൺ ശുപാർശ ചെയ്യുന്നു:',
-    optionAScene: 'ഓപ്ഷൻ A: AI സീൻ',
-    optionBVideo: 'ഓപ്ഷൻ B: വീഡിയോ അപ്‌ലോഡ്',
-    scriptCuesHeading: 'ടൈംഡ് സ്ക്രിപ്റ്റ് & ക്യൂസ്',
-    pasteEditScript: 'സ്ക്രിപ്റ്റ് പേസ്റ്റ് / എഡിറ്റ്',
-    recordVocalTake: 'വോയിസ് റെക്കോർഡ് ചെയ്യുക',
-    stopRecording: 'റെക്കോർഡിംഗ് നിർത്തുക',
-    importAudioFile: 'ഓഡിയോ ഫയൽ ഇമ്പോർട്ട് ചെയ്യുക',
-    translatingLabel: 'UI & സ്ക്രിപ്റ്റ് പരിഭാഷപ്പെടുത്തുന്നു...',
-    addByokKeyBtn: 'BYOK കീ ചേർക്കുക',
-    retryBtn: 'വീണ്ടും ശ്രമിക്കുക',
-    byokScriptTranslateNotice: 'ലോക്കൽ UI മാറ്റി. കസ്റ്റം സ്ക്രിപ്റ്റ് AI വിവർത്തനത്തിന് Gemini BYOK കീ ചേർക്കുക.',
-    proEditorHeading: 'പ്രൊ വോയിസ് & ഓഡിയോ എഡിറ്റിംഗ് സ്റ്റുഡിയോ',
-    stemSeparatorHeading: 'വോക്കൽ റിമൂവർ & മ്യൂസിക് സെപ്പറേറ്റർ',
-    coachTitle: 'വ്യക്തിഗത AI ഡയറക്ടർ & വോയിസ് ഡെമോ',
-    apiSettingsBtn: 'API ക്രമീകരണങ്ങൾ',
-    getAiApiKeyBtn: 'Get AI API Key',
-    howToGetKeyToggle: 'കീ എങ്ങനെ ലഭിക്കും?',
-    pasteFromClipboardBtn: 'ക്ലിപ്പ്ബോർഡിൽ നിന്ന് ഒട്ടിക്കുക',
-    testAndSaveKeyBtn: 'Test & Save Key',
-    resetProgressBtn: 'പുരോഗതി പുനഃസജ്ജമാക്കുക',
-  },
-  odia: {
-    navHome: 'ହୋମ୍',
-    navStudio: 'ଡବ୍ ଷ୍ଟୁଡିଓ',
-    navDrill: 'AI ଅଭ୍ୟାସ',
-    navProgress: 'ପ୍ରଗତି',
-    navGuides: 'ଗାଇଡ୍',
-    navSettings: 'ସେଟିଂସ୍',
-    uiLanguageLabel: 'ଆପ୍ ଓ ସ୍କ୍ରିପ୍ଟ ଭାଷା',
-    heroPracticeCta: 'ଆଜିର ଚ୍ୟାଲେଞ୍ଜ ଅଭ୍ୟାସ କରନ୍ତୁ',
-    studioHeading: 'ଭଏସ୍-ଓଭର ଏବଂ ଡବିଂ ଅଭ୍ୟାସ ଷ୍ଟୁଡିଓ',
-    optionAScene: 'ବିକଳ୍ପ A: AI ଦୃଶ୍ୟ',
-    optionBVideo: 'ବିକଳ୍ପ B: ଭିଡିଓ ଅପଲୋଡ୍',
-    scriptCuesHeading: 'ଟାଇମ୍ଡ୍ ସ୍କ୍ରିପ୍ଟ ଏବଂ କ୍ୟୁ',
-    recordVocalTake: 'ଭଏସ୍ ରେକର୍ଡ କରନ୍ତୁ',
-    stopRecording: 'ରେକର୍ଡିଂ ବନ୍ଦ କରନ୍ତୁ',
-    translatingLabel: 'ଅନୁବାଦ ହେଉଛି...',
-    addByokKeyBtn: 'BYOK କୀ ଯୋଡନ୍ତୁ',
-    getAiApiKeyBtn: 'Get AI API Key',
-    resetProgressBtn: 'ମୋ ପ୍ରଗତି ରିସେଟ୍ କରନ୍ତୁ',
-  },
-  assamese: {
-    navHome: 'হোম',
-    navStudio: 'ডাব ষ্টুডিঅ’',
-    navDrill: 'AI অনুশীলন',
-    navProgress: 'অগ্ৰগতি',
-    navGuides: 'নিৰ্দেশিকা',
-    navSettings: 'ছেটিংছ',
-    uiLanguageLabel: 'এপ্‌ আৰু স্ক্ৰিপ্ট ভাষা',
-    heroPracticeCta: 'আজিৰ চেলেঞ্জ অনুশীলন কৰক',
-    studioHeading: 'ভইচ-অভাৰ আৰু ডাবিং অনুশীলন ষ্টুডিঅ’',
-    optionAScene: 'বিকল্প A: AI দৃশ্য',
-    optionBVideo: 'বিকল্প B: ভিডিঅ’ আপল’ড',
-    scriptCuesHeading: 'টাইমড স্ক্ৰিপ্ট আৰু কিউ',
-    recordVocalTake: 'ভকেল টেক ৰেকৰ্ড কৰক',
-    stopRecording: 'ৰেকৰ্ডিং বন্ধ কৰক',
-    translatingLabel: 'অনুবাদ হৈ আছে...',
-    addByokKeyBtn: 'BYOK ক’ড যোগ কৰক',
-    getAiApiKeyBtn: 'Get AI API Key',
-    resetProgressBtn: 'মোৰ অগ্ৰগতি ৰিছেট কৰক',
-  },
-  italian: {
-    navHome: 'Home',
-    navDubbing: 'Doppiaggio',
-    navVoiceEditor: 'Editor Voce',
-    navVideoEditor: 'Editor Video',
-    navStudio: 'Studio Doppiaggio',
-    navDrill: 'Esercizio IA',
-    navArena: 'Arena',
-    portalStudioDesc: 'Cabina di doppiaggio live, pitch e coach IA',
-    portalDrillDesc: 'Scene casuali, prompt e parser copione',
-    portalVoiceDesc: 'Pitch OLA, cambio voce, stem ed EQ studio',
-    portalVideoDesc: 'Tagli, effetti live, lip-sync e mix 3-bus',
-    heroBadge: 'Riscaldamento Quotidiano',
-    heroCustomDrillCta: 'Nuovo Copione',
-    kpiStreak: 'Serie Attiva',
-    kpiXp: 'Grado & XP',
-    kpiRecordings: 'Registrazioni',
-    kpiScore: 'Punteggio Medio',
-    kpiPace: 'Ritmo Parlato',
-    presetsHeading: 'Preset Vocali',
-    loadPreset: 'Carica Preset',
-    navProgress: 'Progressi',
-    navGuides: 'Guide',
-    navSettings: 'Impostazioni',
-    uiLanguageLabel: 'Lingua App e Copione',
-    heroPracticeCta: 'Pratica la Sfida di Oggi',
-    studioHeading: 'Postazione di Pratica Doppiaggio e Voice-Over',
-    headphonesTitle: 'Cuffie Consigliate:',
-    optionAScene: 'Opzione A: Scena IA',
-    optionBVideo: 'Opzione B: Carica Video',
-    scriptCuesHeading: 'Copione Temporizzato e Cue',
-    pasteEditScript: 'Incolla / Modifica Copione',
-    recordVocalTake: 'Registra Voce',
-    stopRecording: 'Ferma Registrazione',
-    importAudioFile: 'Importa Audio',
-    translatingLabel: 'Traduzione interfaccia e copione...',
-    addByokKeyBtn: 'Aggiungi Chiave BYOK',
-    getAiApiKeyBtn: 'Ottieni Chiave API IA',
-    howToGetKeyToggle: 'Come ottenere una chiave?',
-    byokStep1: 'Clicca "Ottieni Chiave API IA" per aprire Google AI Studio ed effettua l’accesso.',
-    byokStep2: 'Clicca "Create API Key" e seleziona o crea un progetto Google Cloud.',
-    byokStep3: 'Copia la chiave API generata (AIza...).',
-    byokStep4: 'Torna in VoiceForge, incolla la chiave e clicca "Test & Save Key".',
-    proEditorHeading: 'Editor Audio & Voce Pro Integrato',
-    stemSeparatorHeading: 'Rimozione Voce e Separatore Strumentale',
-    stemSeparateBtn: 'Separa Voce e Musica',
-    coachTitle: 'Regista IA Personale & Demo Vocale',
-    resetProgressBtn: 'Ripristina Progressi',
-  },
-  turkish: {
-    navHome: 'Ana Sayfa',
-    navStudio: 'Dublaj Stüdyosu',
-    navDrill: 'YZ Egzersiz',
-    navProgress: 'İlerleme',
-    navGuides: 'Rehberler',
-    navSettings: 'Ayarlar',
-    uiLanguageLabel: 'Uygulama ve Metin Dili',
-    heroPracticeCta: 'Günün Görevini Çalış',
-    studioHeading: 'Seslendirme ve Dublaj Çalışma İstasyonu',
-    headphonesTitle: 'Kulaklık Önerilir:',
-    optionAScene: 'Seçenek A: YZ Sahnesi',
-    optionBVideo: 'Seçenek B: Video Yükle',
-    scriptCuesHeading: 'Zamanlı Senaryo ve İpuçları',
-    pasteEditScript: 'Metin Yapıştır / Düzenle',
-    recordVocalTake: 'Ses Kaydet',
-    stopRecording: 'Kaydı Durdur',
-    importAudioFile: 'Ses İçe Aktar',
-    translatingLabel: 'Arayüz ve metin çevriliyor...',
-    addByokKeyBtn: 'BYOK Anahtarı Ekle',
-    getAiApiKeyBtn: 'AI API Anahtarı Al',
-    howToGetKeyToggle: 'Anahtar nasıl alınır?',
-    proEditorHeading: 'Dahili Pro Ses ve Vokal Düzenleyici',
-    stemSeparatorHeading: 'Vokal Kaldırıcı ve Müzik Ayırıcı',
-    stemSeparateBtn: 'Vokal ve Müziği Ayır',
-    coachTitle: 'Kişisel YZ Yönetmeni & Ses Demosu',
-    resetProgressBtn: 'İlerlememi Sıfırla',
-  },
-  indonesian: {
-    navHome: 'Beranda',
-    navStudio: 'Studio Sulih Suara',
-    navDrill: 'Latihan AI',
-    navProgress: 'Progres',
-    navGuides: 'Panduan',
-    navSettings: 'Pengaturan',
-    uiLanguageLabel: 'Bahasa Aplikasi & Naskah',
-    heroPracticeCta: 'Latih Tantangan Hari Ini',
-    studioHeading: 'Stasiun Latihan Sulih Suara & Voice-Over',
-    optionAScene: 'Opsi A: Adegan AI',
-    optionBVideo: 'Opsi B: Unggah Video',
-    scriptCuesHeading: 'Naskah & Isyarat Waktu',
-    pasteEditScript: 'Tempel / Edit Naskah',
-    recordVocalTake: 'Rekam Vokal',
-    stopRecording: 'Hentikan Rekaman',
-    importAudioFile: 'Impor Audio',
-    translatingLabel: 'Menerjemahkan UI & Naskah...',
-    addByokKeyBtn: 'Tambah Kunci BYOK',
-    getAiApiKeyBtn: 'Dapatkan Kunci API AI',
-    howToGetKeyToggle: 'Cara mendapatkan kunci?',
-    proEditorHeading: 'Editor Audio & Vokal Pro Bawaan',
-    stemSeparatorHeading: 'Penghapus Vokal & Pemisah Musik',
-    coachTitle: 'Sutradara AI Pribadi & Demo Suara',
-    resetProgressBtn: 'Atur Ulang Progres',
-  },
-  vietnamese: {
-    navHome: 'Trang chủ',
-    navStudio: 'Phòng thu lồng tiếng',
-    navDrill: 'Bài tập AI',
-    navProgress: 'Tiến độ',
-    navGuides: 'Hướng dẫn',
-    navSettings: 'Cài đặt',
-    uiLanguageLabel: 'Ngôn ngữ Ứng dụng & Kịch bản',
-    heroPracticeCta: 'Luyện Thử Thách Hôm Nay',
-    studioHeading: 'Trạm Luyện Tập Lồng Tiếng & Thuyết Minh',
-    optionAScene: 'Tùy chọn A: Cảnh AI',
-    optionBVideo: 'Tùy chọn B: Tải Video lên',
-    scriptCuesHeading: 'Kịch bản & Mốc thời gian',
-    pasteEditScript: 'Dán / Sửa Kịch bản',
-    recordVocalTake: 'Thu Âm Giọng Nói',
-    stopRecording: 'Dừng Thu Âm',
-    importAudioFile: 'Nhập Tệp Âm Thanh',
-    translatingLabel: 'Đang dịch giao diện & kịch bản...',
-    addByokKeyBtn: 'Thêm khóa BYOK',
-    getAiApiKeyBtn: 'Lấy khóa API AI',
-    howToGetKeyToggle: 'Cách lấy khóa?',
-    proEditorHeading: 'Trình Chỉnh Sửa Âm Thanh Pro Tích Hợp',
-    stemSeparatorHeading: 'Tách Giọng Hát & Nhạc Nền',
-    coachTitle: 'Đạo diễn AI Cá nhân & Demo Giọng',
-    resetProgressBtn: 'Đặt Lại Tiến Độ',
-  },
-  thai: {
-    navHome: 'หน้าแรก',
-    navStudio: 'สตูดิโอพากย์เสียง',
-    navDrill: 'ฝึกพากย์ AI',
-    navProgress: 'ความคืบหน้า',
-    navGuides: 'คู่มือ',
-    navSettings: 'ตั้งค่า',
-    uiLanguageLabel: 'ภาษาของแอปและบทพากย์',
-    heroPracticeCta: 'ฝึกภารกิจวันนี้',
-    studioHeading: 'สตูดิโอฝึกพากย์เสียงและลงเสียงบรรยาย',
-    optionAScene: 'ตัวเลือก A: ฉาก AI',
-    optionBVideo: 'ตัวเลือก B: อัปโหลดวิดีโอ',
-    scriptCuesHeading: 'บทพากย์และคิวเวลา',
-    pasteEditScript: 'วาง / แก้ไขบทพากย์',
-    recordVocalTake: 'บันทึกเสียง',
-    stopRecording: 'หยุดบันทึก',
-    importAudioFile: 'นำเข้าไฟล์เสียง',
-    translatingLabel: 'กำลังแปลหน้าจอและบทพากย์...',
-    addByokKeyBtn: 'เพิ่มคีย์ BYOK',
-    getAiApiKeyBtn: 'รับ AI API Key',
-    proEditorHeading: 'สตูดิโอตัดต่อเสียงระดับโปรในตัว',
-    stemSeparatorHeading: 'ตัวแยกเสียงร้องและดนตรีประกอบ',
-    coachTitle: 'ผู้กำกับ AI ส่วนตัวและเสียงตัวอย่าง',
-    resetProgressBtn: 'รีเซ็ตความคืบหน้า',
-  },
-  dutch: {
-    navHome: 'Start',
-    navStudio: 'Nasynchronisatie',
-    navDrill: 'AI-Oefening',
-    navProgress: 'Voortgang',
-    navGuides: 'Gidsen',
-    navSettings: 'Instellingen',
-    uiLanguageLabel: 'App- & Scripttaal',
-    heroPracticeCta: 'Oefen Uitdaging van Vandaag',
-    studioHeading: 'Voice-Over & Nasynchronisatie Studio',
-    optionAScene: 'Optie A: AI-Scène',
-    optionBVideo: 'Optie B: Video Uploaden',
-    scriptCuesHeading: 'Getimed Script & Cues',
-    recordVocalTake: 'Stem Opnemen',
-    stopRecording: 'Opname Stoppen',
-    importAudioFile: 'Audio Importeren',
-    translatingLabel: 'Interface en script vertalen...',
-    addByokKeyBtn: 'BYOK-sleutel toevoegen',
-    getAiApiKeyBtn: 'AI API-sleutel ophalen',
-    proEditorHeading: 'Ingebouwde Pro Audio-editor',
-    resetProgressBtn: 'Voortgang Resetten',
-  },
-  polish: {
-    navHome: 'Start',
-    navStudio: 'Studio Dubbingu',
-    navDrill: 'Ćwiczenie AI',
-    navProgress: 'Postępy',
-    navGuides: 'Poradniki',
-    navSettings: 'Ustawienia',
-    uiLanguageLabel: 'Język aplikacji i skryptu',
-    heroPracticeCta: 'Ćwicz Dzisiejsze Wyzwanie',
-    studioHeading: 'Stanowisko Praktyki Lektorskiej i Dubbingu',
-    optionAScene: 'Opcja A: Scena AI',
-    optionBVideo: 'Opcja B: Prześlij Wideo',
-    scriptCuesHeading: 'Skrypt Czasowy i Wskazówki',
-    recordVocalTake: 'Nagraj Głos',
-    stopRecording: 'Zatrzymaj Nagranie',
-    importAudioFile: 'Importuj Audio',
-    translatingLabel: 'Tłumaczenie interfejsu i skryptu...',
-    addByokKeyBtn: 'Dodaj klucz BYOK',
-    getAiApiKeyBtn: 'Pobierz klucz AI API',
-    proEditorHeading: 'Wbudowany Edytor Audio Pro',
-    resetProgressBtn: 'Resetuj Postępy',
-  },
-  swedish: {
-    navHome: 'Hem',
-    navStudio: 'Dubbningsstudio',
-    navDrill: 'AI-Övning',
-    navProgress: 'Framsteg',
-    navGuides: 'Guider',
-    navSettings: 'Inställningar',
-    uiLanguageLabel: 'App- & Manusspråk',
-    heroPracticeCta: 'Öva Dagens Utmaning',
-    studioHeading: 'Studio för Voice-Over & Dubbning',
-    optionAScene: 'Alternativ A: AI-Scen',
-    optionBVideo: 'Alternativ B: Ladda upp Video',
-    scriptCuesHeading: 'Tidsbestämt Manus & Cues',
-    recordVocalTake: 'Spela in Röst',
-    stopRecording: 'Stoppa Inspelning',
-    translatingLabel: 'Översätter gränssnitt och manus...',
-    getAiApiKeyBtn: 'Hämta AI API-nyckel',
-    resetProgressBtn: 'Återställ Framsteg',
-  },
-  norwegian: {
-    navHome: 'Hjem',
-    navStudio: 'Dubbestudio',
-    navDrill: 'AI-Øvelse',
-    navProgress: 'Fremgang',
-    navGuides: 'Guider',
-    navSettings: 'Innstillinger',
-    uiLanguageLabel: 'App- og manusspråk',
-    heroPracticeCta: 'Øv på Dagens Utfordring',
-    studioHeading: 'Arbeidsstasjon for Voice-Over og Dubbing',
-    optionAScene: 'Valg A: AI-Scene',
-    optionBVideo: 'Valg B: Last opp Video',
-    scriptCuesHeading: 'Tidfestet Manus & Cues',
-    recordVocalTake: 'Ta opp Stemme',
-    stopRecording: 'Stopp Opptak',
-    translatingLabel: 'Oversetter grensesnitt og manus...',
-    getAiApiKeyBtn: 'Hent AI API-nøkkel',
-    resetProgressBtn: 'Tilbakestill Fremgang',
-  },
-  greek: {
-    navHome: 'Αρχική',
-    navStudio: 'Στούντιο Μεταγλώττισης',
-    navDrill: 'Άσκηση AI',
-    navProgress: 'Πρόοδος',
-    navGuides: 'Οδηγοί',
-    navSettings: 'Ρυθμίσεις',
-    uiLanguageLabel: 'Γλώσσα Εφαρμογής & Σεναρίου',
-    heroPracticeCta: 'Εξάσκηση Σημερινής Πρόκλησης',
-    studioHeading: 'Σταθμός Εξάσκησης Voice-Over & Μεταγλώττισης',
-    optionAScene: 'Επιλογή A: Σκηνή AI',
-    optionBVideo: 'Επιλογή B: Μεταφόρτωση Βίντεο',
-    scriptCuesHeading: 'Χρονισμένο Σενάριο & Ενδείξεις',
-    recordVocalTake: 'Ηχογράφηση Φωνής',
-    stopRecording: 'Διακοπή Εγγραφής',
-    translatingLabel: 'Μετάφραση διεπαφής και σεναρίου...',
-    getAiApiKeyBtn: 'Λήψη κλειδιού AI API',
-    resetProgressBtn: 'Επαναφορά Προόδου',
-  },
-  hebrew: {
-    navHome: 'בית',
-    navStudio: 'אולפן דיבוב',
-    navDrill: 'תרגול AI',
-    navProgress: 'התקדמות',
-    navGuides: 'מדריכים',
-    navSettings: 'הגדרות',
-    uiLanguageLabel: 'שפת ממשק ותסריט',
-    heroPracticeCta: 'תרגל את אתגר היום',
-    studioHeading: 'תחנת אימון לקריינות ודיבוב',
-    optionAScene: 'אפשרות A: סצנת AI',
-    optionBVideo: 'אפשרות B: העלאת וידאו',
-    scriptCuesHeading: 'תסריט מתוזמן ורמזי משחק',
-    recordVocalTake: 'הקלטת קול',
-    stopRecording: 'עצור הקלטה',
-    translatingLabel: 'מתרגם ממשק ותסריט...',
-    getAiApiKeyBtn: 'קבל מפתח AI API',
-    resetProgressBtn: 'אפס התקדמות',
-  },
-  persian: {
-    navHome: 'خانه',
-    navStudio: 'استودیو دوبله',
-    navDrill: 'تمرین هوش مصنوعی',
-    navProgress: 'پیشرفت',
-    navGuides: 'راهنماها',
-    navSettings: 'تنظیمات',
-    uiLanguageLabel: 'زبان برنامه و فیلم‌نامه',
-    heroPracticeCta: 'تمرین چالش امروز',
-    studioHeading: 'ایستگاه تمرین گویندگی و دوبله',
-    optionAScene: 'گزینه A: صحنه هوش مصنوعی',
-    optionBVideo: 'گزینه B: بارگذاری ویدیو',
-    scriptCuesHeading: 'فیلم‌نامه زمان‌بندی‌شده',
-    recordVocalTake: 'ضبط صدا',
-    stopRecording: 'توقف ضبط',
-    translatingLabel: 'در حال ترجمه رابط و متن...',
-    getAiApiKeyBtn: 'دریافت کلید AI API',
-    resetProgressBtn: 'بازنشانی پیشرفت',
-  },
-  ukrainian: {
-    navHome: 'Головна',
-    navStudio: 'Студія дубляжу',
-    navDrill: 'ШІ-вправа',
-    navProgress: 'Прогрес',
-    navGuides: 'Гайди',
-    navSettings: 'Налаштування',
-    uiLanguageLabel: 'Мова інтерфейсу та сценарію',
-    heroPracticeCta: 'Почати завдання дня',
-    studioHeading: 'Робоча станція озвучування та дубляжу',
-    headphonesTitle: 'Рекомендуються навушники:',
-    optionAScene: 'Варіант A: ШІ-сцена',
-    optionBVideo: 'Варіант B: Завантажити відео',
-    scriptCuesHeading: 'Таймований сценарій і репліки',
-    pasteEditScript: 'Вставити / Редагувати текст',
-    recordVocalTake: 'Записати голос',
-    stopRecording: 'Зупинити запис',
-    importAudioFile: 'Імпорт аудіо',
-    translatingLabel: 'Переклад інтерфейсу та сценарію...',
-    addByokKeyBtn: 'Додати BYOK-ключ',
-    getAiApiKeyBtn: 'Отримати ключ AI API',
-    howToGetKeyToggle: 'Як отримати ключ?',
-    proEditorHeading: 'Вбудований Про-редактор аудіо та голосу',
-    stemSeparatorHeading: 'Відокремлення вокалу та музики',
-    coachTitle: 'Персональний ШІ-режисер і демо голосу',
-    resetProgressBtn: 'Скинути прогрес',
-  },
-  czech: {
-    navHome: 'Domů',
-    navStudio: 'Dabing Studio',
-    navDrill: 'AI Cvičení',
-    navProgress: 'Pokrok',
-    navGuides: 'Průvodci',
-    navSettings: 'Nastavení',
-    uiLanguageLabel: 'Jazyk aplikace a scénáře',
-    heroPracticeCta: 'Procvičit dnešní výzvu',
-    studioHeading: 'Pracoviště pro Voice-Over a Dabing',
-    optionAScene: 'Možnost A: AI Scéna',
-    optionBVideo: 'Možnost B: Nahrát Video',
-    scriptCuesHeading: 'Časovaný Scénář a Poznámky',
-    recordVocalTake: 'Nahrát hlas',
-    stopRecording: 'Zastavit nahrávání',
-    translatingLabel: 'Překlad rozhraní a scénáře...',
-    getAiApiKeyBtn: 'Získat AI API klíč',
-    resetProgressBtn: 'Resetovat pokrok',
-  },
-  romanian: {
-    navHome: 'Acasă',
-    navStudio: 'Studio Dublaj',
-    navDrill: 'Exercițiu AI',
-    navProgress: 'Progres',
-    navGuides: 'Ghiduri',
-    navSettings: 'Setări',
-    uiLanguageLabel: 'Limba aplicației și a scenariului',
-    heroPracticeCta: 'Exersează Provocarea Zilei',
-    studioHeading: 'Stație de Practică Voice-Over și Dublaj',
-    optionAScene: 'Opțiunea A: Scenă AI',
-    optionBVideo: 'Opțiunea B: Încarcă Video',
-    scriptCuesHeading: 'Scenariu Cronometrat și Repere',
-    recordVocalTake: 'Înregistrează Voce',
-    stopRecording: 'Oprește Înregistrarea',
-    translatingLabel: 'Se traduce interfața și scenariul...',
-    getAiApiKeyBtn: 'Obține cheie AI API',
-    resetProgressBtn: 'Resetează Progresul',
-  },
-  hungarian: {
-    navHome: 'Főoldal',
-    navStudio: 'Szinkron Stúdió',
-    navDrill: 'AI Gyakorlat',
-    navProgress: 'Haladás',
-    navGuides: 'Útmutatók',
-    navSettings: 'Beállítások',
-    uiLanguageLabel: 'Alkalmazás és szövegkönyv nyelve',
-    heroPracticeCta: 'Mai Kihívás Gyakorlása',
-    studioHeading: 'Szinkron és Narrációs Gyakorló Állomás',
-    optionAScene: 'A opció: AI Jelenet',
-    optionBVideo: 'B opció: Videó Feltöltése',
-    scriptCuesHeading: 'Időzített Szövegkönyv',
-    recordVocalTake: 'Hangfelvétel',
-    stopRecording: 'Felvétel leállítása',
-    translatingLabel: 'Felület és szövegkönyv fordítása...',
-    getAiApiKeyBtn: 'AI API kulcs beszerzése',
-    resetProgressBtn: 'Haladás visszaállítása',
-  },
-  finnish: {
-    navHome: 'Etusivu',
-    navStudio: 'Dubbausstudio',
-    navDrill: 'Tekoälyharjoitus',
-    navProgress: 'Edistyminen',
-    navGuides: 'Oppaat',
-    navSettings: 'Asetukset',
-    uiLanguageLabel: 'Sovelluksen ja käsikirjoituksen kieli',
-    heroPracticeCta: 'Harjoittele päivän haaste',
-    studioHeading: 'Voice-Over- ja Dubbausharjoitusasema',
-    optionAScene: 'Vaihtoehto A: Tekoälykohtaus',
-    optionBVideo: 'Vaihtoehto B: Lataa Video',
-    scriptCuesHeading: 'Ajastettu Käsikirjoitus',
-    recordVocalTake: 'Tallenna ääni',
-    stopRecording: 'Lopeta tallennus',
-    translatingLabel: 'Käännetään käyttöliittymää ja käsikirjoitusta...',
-    getAiApiKeyBtn: 'Hanki AI API -avain',
-    resetProgressBtn: 'Nollaa edistyminen',
-  },
-  swahili: {
-    navHome: 'Nyumbani',
-    navStudio: 'Studio ya Sauti',
-    navDrill: 'Zoezi la AI',
-    navProgress: 'Maendeleo',
-    navGuides: 'Miongozo',
-    navSettings: 'Mipangilio',
-    uiLanguageLabel: 'Lugha ya Programu na Hati',
-    heroPracticeCta: 'Fanya Zoezi la Leo',
-    studioHeading: 'Kituo cha Mazoezi ya Uigizaji Sauti na Dubbing',
-    optionAScene: 'Chaguo A: Tukio la AI',
-    optionBVideo: 'Chaguo B: Pakia Video',
-    scriptCuesHeading: 'Hati Iliyopangwa kwa Muda',
-    recordVocalTake: 'Rekodi Sauti',
-    stopRecording: 'Simamisha Kurekodi',
-    translatingLabel: 'Inatafsiri kiolesura na hati...',
-    getAiApiKeyBtn: 'Pata Ufunguo wa AI API',
-    resetProgressBtn: 'Weka Upya Maendeleo',
-  },
-  tagalog: {
-    navHome: 'Tahanan',
-    navStudio: 'Studio ng Dubbing',
-    navDrill: 'AI Pagsasanay',
-    navProgress: 'Progreso',
-    navGuides: 'Gabay',
-    navSettings: 'Mga Setting',
-    uiLanguageLabel: 'Wika ng App at Iskrip',
-    heroPracticeCta: 'Sanayin ang Hamon Ngayon',
-    studioHeading: 'Istasyon ng Pagsasanay sa Voice-Over at Dubbing',
-    optionAScene: 'Opsyon A: AI Eksena',
-    optionBVideo: 'Opsyon B: Mag-upload ng Video',
-    scriptCuesHeading: 'Naka-oras na Iskrip at Cue',
-    recordVocalTake: 'Mag-rekord ng Boses',
-    stopRecording: 'Ihinto ang Pag-rekord',
-    translatingLabel: 'Isinasalin ang UI at iskrip...',
-    getAiApiKeyBtn: 'Kunin ang AI API Key',
-    resetProgressBtn: 'I-reset ang Progreso',
-  },
-  malay: {
-    navHome: 'Utama',
-    navStudio: 'Studio Alih Suara',
-    navDrill: 'Latihan AI',
-    navProgress: 'Kemajuan',
-    navGuides: 'Panduan',
-    navSettings: 'Tetapan',
-    uiLanguageLabel: 'Bahasa Aplikasi & Skrip',
-    heroPracticeCta: 'Latih Cabaran Hari Ini',
-    studioHeading: 'Stesen Latihan Alih Suara & Suara Latar',
-    optionAScene: 'Pilihan A: Adegan AI',
-    optionBVideo: 'Pilihan B: Muat Naik Video',
-    scriptCuesHeading: 'Skrip Bermasa & Isyarat',
-    recordVocalTake: 'Rakam Suara',
-    stopRecording: 'Hentikan Rakaman',
-    translatingLabel: 'Menterjemah UI & Skrip...',
-    getAiApiKeyBtn: 'Dapatkan Kunci AI API',
-    resetProgressBtn: 'Set Semula Kemajuan',
-  },
-  nepali: {
-    navHome: 'गृहपृष्ठ',
-    navStudio: 'डब स्टुडियो',
-    navDrill: 'AI अभ्यास',
-    navProgress: 'प्रगति',
-    navGuides: 'मार्गदर्शन',
-    navSettings: 'सेटिङहरू',
-    uiLanguageLabel: 'एप र स्क्रिप्ट भाषा',
-    heroPracticeCta: 'आजको चुनौती अभ्यास गर्नुहोस्',
-    studioHeading: 'भ्वाइस-ओभर र डबिङ अभ्यास कार्यस्थल',
-    optionAScene: 'विकल्प A: AI दृश्य',
-    optionBVideo: 'विकल्प B: भिडियो अपलोड',
-    scriptCuesHeading: 'समयबद्ध स्क्रिप्ट र सङ्केत',
-    recordVocalTake: 'स्वर रेकर्ड गर्नुहोस्',
-    stopRecording: 'रेकर्डिङ रोक्नुहोस्',
-    translatingLabel: 'अनुवाद भइरहेको छ...',
-    getAiApiKeyBtn: 'Get AI API Key',
-    resetProgressBtn: 'मेरो प्रगति रिसेट गर्नुहोस्',
-  },
-  sinhala: {
-    navHome: 'මුල් පිටුව',
-    navStudio: 'ඩබ් ස්ටුඩියෝ',
-    navDrill: 'AI පුහුණුව',
-    navProgress: 'ප්‍රගතිය',
-    navGuides: 'මාර්ගෝපදේශ',
-    navSettings: 'සැකසුම්',
-    uiLanguageLabel: 'යෙදුම සහ පිටපත් භාෂාව',
-    heroPracticeCta: 'අද අභියෝගය පුහුණු වන්න',
-    studioHeading: 'හඬ කැවීම් සහ ඩබිං පුහුණු මධ්‍යස්ථානය',
-    optionAScene: 'විකල්ප A: AI දර්ශනය',
-    optionBVideo: 'විකල්ප B: වීඩියෝව උඩුගත කරන්න',
-    scriptCuesHeading: 'වේලාගත පිටපත සහ ඉඟි',
-    recordVocalTake: 'හඬ පටිගත කරන්න',
-    stopRecording: 'පටිගත කිරීම නවත්වන්න',
-    translatingLabel: 'පරිවර්තනය වෙමින් පවතී...',
-    getAiApiKeyBtn: 'Get AI API Key',
-    resetProgressBtn: 'ප්‍රගතිය යළි පිහිටුවන්න',
-  },
+const NAME_TO_SLUG: Record<string, string> = {
+  english: 'en',
+  en: 'en',
+  'en-us': 'en',
+  'en-gb': 'en',
+  hindi: 'hi',
+  hi: 'hi',
+  'हिन्दी': 'hi',
+  hinglish: 'hi-en',
+  'hi-en': 'hi-en',
+  'hinglish (india)': 'hi-en',
+  japanese: 'ja',
+  ja: 'ja',
+  '日本語': 'ja',
+  korean: 'ko',
+  ko: 'ko',
+  '한국어': 'ko',
+  spanish: 'es',
+  es: 'es',
+  'español': 'es',
+  french: 'fr',
+  fr: 'fr',
+  'français': 'fr',
+  german: 'de',
+  de: 'de',
+  deutsch: 'de',
+  arabic: 'ar',
+  ar: 'ar',
+  'العربية': 'ar',
+  portuguese: 'pt',
+  pt: 'pt',
+  'português': 'pt',
+  russian: 'ru',
+  ru: 'ru',
+  'русский': 'ru',
+  'mandarin chinese': 'zh',
+  mandarin: 'zh',
+  chinese: 'zh',
+  zh: 'zh',
+  'zh-cn': 'zh',
+  'zh-hans': 'zh',
+  '中文 (普通话)': 'zh',
+  tamil: 'ta',
+  ta: 'ta',
+  'தமிழ்': 'ta',
+  telugu: 'te',
+  te: 'te',
+  'తెలుగు': 'te',
+  bengali: 'bn',
+  bn: 'bn',
+  'বাংলা': 'bn',
+  marathi: 'mr',
+  mr: 'mr',
+  'मराठी': 'mr',
+  gujarati: 'gu',
+  gu: 'gu',
+  'ગુજરાતી': 'gu',
+  punjabi: 'pa',
+  pa: 'pa',
+  'ਪੰਜਾਬੀ': 'pa',
+  urdu: 'ur',
+  ur: 'ur',
+  'اردو': 'ur',
+  kannada: 'kn',
+  kn: 'kn',
+  'ಕನ್ನಡ': 'kn',
+  malayalam: 'ml',
+  ml: 'ml',
+  'മലയാളം': 'ml',
+  odia: 'or',
+  or: 'or',
+  'ଓଡ଼ିଆ': 'or',
+  assamese: 'as',
+  as: 'as',
+  'অসমীয়া': 'as',
+  italian: 'it',
+  it: 'it',
+  italiano: 'it',
+  turkish: 'tr',
+  tr: 'tr',
+  'türkçe': 'tr',
+  indonesian: 'id',
+  id: 'id',
+  'bahasa indonesia': 'id',
+  vietnamese: 'vi',
+  vi: 'vi',
+  'tiếng việt': 'vi',
+  thai: 'th',
+  th: 'th',
+  'ไทย': 'th',
+  dutch: 'nl',
+  nl: 'nl',
+  nederlands: 'nl',
+  polish: 'pl',
+  pl: 'pl',
+  polski: 'pl',
+  swedish: 'sv',
+  sv: 'sv',
+  svenska: 'sv',
+  norwegian: 'no',
+  no: 'no',
+  nb: 'no',
+  norsk: 'no',
+  greek: 'el',
+  el: 'el',
+  'ελληνικά': 'el',
+  hebrew: 'he',
+  he: 'he',
+  iw: 'he',
+  'עברית': 'he',
+  persian: 'fa',
+  farsi: 'fa',
+  fa: 'fa',
+  'فارسی': 'fa',
+  ukrainian: 'uk',
+  uk: 'uk',
+  'українська': 'uk',
+  czech: 'cs',
+  cs: 'cs',
+  'čeština': 'cs',
+  romanian: 'ro',
+  ro: 'ro',
+  'română': 'ro',
+  hungarian: 'hu',
+  hu: 'hu',
+  magyar: 'hu',
+  finnish: 'fi',
+  fi: 'fi',
+  suomi: 'fi',
+  swahili: 'sw',
+  sw: 'sw',
+  kiswahili: 'sw',
+  tagalog: 'tl',
+  filipino: 'tl',
+  tl: 'tl',
+  fil: 'tl',
+  malay: 'ms',
+  ms: 'ms',
+  'bahasa melayu': 'ms',
+  nepali: 'ne',
+  ne: 'ne',
+  'नेपाली': 'ne',
+  sinhala: 'si',
+  si: 'si',
+  'සිංහල': 'si',
 };
 
-const LANGUAGE_KEY_ALIASES: Record<string, string> = {
-  chinese: 'mandarin chinese',
-  'zh': 'mandarin chinese',
-  'zh-cn': 'mandarin chinese',
-  'zh-hans': 'mandarin chinese',
-  mandarin: 'mandarin chinese',
-  'hi-en': 'hinglish',
+const SLUG_TO_BCP47: Record<string, string> = {
+  en: 'en-US',
+  hi: 'hi-IN',
+  'hi-en': 'en-IN',
+  ja: 'ja-JP',
+  ko: 'ko-KR',
+  es: 'es-ES',
+  fr: 'fr-FR',
+  de: 'de-DE',
+  ar: 'ar-EG',
+  pt: 'pt-BR',
+  ru: 'ru-RU',
+  zh: 'zh-CN',
+  ta: 'ta-IN',
+  te: 'te-IN',
+  bn: 'bn-IN',
+  mr: 'mr-IN',
+  gu: 'gu-IN',
+  pa: 'pa-IN',
+  ur: 'ur-PK',
+  kn: 'kn-IN',
+  ml: 'ml-IN',
+  or: 'or-IN',
+  as: 'as-IN',
+  it: 'it-IT',
+  tr: 'tr-TR',
+  id: 'id-ID',
+  vi: 'vi-VN',
+  th: 'th-TH',
+  nl: 'nl-NL',
+  pl: 'pl-PL',
+  sv: 'sv-SE',
+  no: 'nb-NO',
+  el: 'el-GR',
+  he: 'he-IL',
+  fa: 'fa-IR',
+  uk: 'uk-UA',
+  cs: 'cs-CZ',
+  ro: 'ro-RO',
+  hu: 'hu-HU',
+  fi: 'fi-FI',
+  sw: 'sw-KE',
+  tl: 'fil-PH',
+  ms: 'ms-MY',
+  ne: 'ne-NP',
+  si: 'si-LK',
 };
+
+const RTL_SLUGS = new Set(['ar', 'ur', 'he', 'fa']);
+
+const warnedMissingKeys = new Set<string>();
+
+function isDevRuntime(): boolean {
+  try {
+    return Boolean((import.meta as unknown as {env?: {DEV?: boolean}}).env?.DEV);
+  } catch {
+    return false;
+  }
+}
+
+export function resolveLocaleSlug(languageName: string | undefined | null): string {
+  const cleaned = (languageName || '').trim().toLowerCase();
+  if (!cleaned) return 'en';
+  if (NAME_TO_SLUG[cleaned]) return NAME_TO_SLUG[cleaned];
+  if (LOCALE_BUNDLES[cleaned]) return cleaned;
+  return 'en';
+}
+
+export function getLocaleBcp47(languageName: string | undefined | null): string {
+  const slug = resolveLocaleSlug(languageName);
+  return SLUG_TO_BCP47[slug] || 'en-US';
+}
+
+export function getHtmlLangTag(languageName: string | undefined | null): string {
+  const slug = resolveLocaleSlug(languageName);
+  if (slug === 'hi-en') return 'en-IN';
+  if (slug === 'zh') return 'zh-Hans';
+  if (slug === 'no') return 'nb';
+  return slug;
+}
+
+export function isRtlLanguage(languageName: string | undefined | null): boolean {
+  return RTL_SLUGS.has(resolveLocaleSlug(languageName));
+}
+
+function getNestedValue(root: unknown, keyPath: string): unknown {
+  if (!root || typeof root !== 'object' || !keyPath) return undefined;
+  const segments = keyPath.split('.');
+  let cur: unknown = root;
+  for (const seg of segments) {
+    if (!cur || typeof cur !== 'object') return undefined;
+    cur = (cur as Record<string, unknown>)[seg];
+  }
+  return cur;
+}
+
+export function interpolateTemplate(
+  template: string,
+  vars?: Record<string, string | number>,
+): string {
+  if (!vars) return template;
+  return template.replace(/\{\{\s*([a-zA-Z0-9_]+)\s*\}\}/g, (_, key: string) => {
+    if (Object.prototype.hasOwnProperty.call(vars, key) && vars[key] !== undefined && vars[key] !== null) {
+      return String(vars[key]);
+    }
+    return '';
+  });
+}
+
+function lookupRawString(
+  languageName: string | undefined | null,
+  keyPath: string,
+): string | undefined {
+  const slug = resolveLocaleSlug(languageName);
+  const targetBundle = LOCALE_BUNDLES[slug] || enLocale;
+  const raw = getNestedValue(targetBundle, keyPath);
+  if (typeof raw === 'string' && raw.length > 0) {
+    return raw;
+  }
+  if (slug !== 'en') {
+    if (isDevRuntime() && !warnedMissingKeys.has(`${slug}:${keyPath}`)) {
+      warnedMissingKeys.add(`${slug}:${keyPath}`);
+      console.warn(`[VoiceForge i18n] Missing translation key "${keyPath}" for locale "${slug}". Falling back to English.`);
+    }
+    const enRaw = getNestedValue(enLocale, keyPath);
+    if (typeof enRaw === 'string') return enRaw;
+  }
+  const enFallback = getNestedValue(enLocale, keyPath);
+  if (typeof enFallback === 'string') return enFallback;
+  if (isDevRuntime() && !warnedMissingKeys.has(`en:${keyPath}`)) {
+    warnedMissingKeys.add(`en:${keyPath}`);
+    console.warn(`[VoiceForge i18n] Unknown master translation key "${keyPath}".`);
+  }
+  return undefined;
+}
+
+export function tKey(
+  languageName: string | undefined | null,
+  keyPath: string,
+  vars?: Record<string, string | number>,
+  fallback = '',
+): string {
+  const resolved = lookupRawString(languageName, keyPath);
+  if (resolved !== undefined) {
+    return interpolateTemplate(resolved, vars);
+  }
+  return interpolateTemplate(fallback, vars);
+}
+
+export function tPlural(
+  languageName: string | undefined | null,
+  baseKeyPath: string,
+  count: number,
+  vars?: Record<string, string | number>,
+): string {
+  const slug = resolveLocaleSlug(languageName);
+  const bcp47 = getLocaleBcp47(languageName);
+  let category: Intl.LDMLPluralRule = count === 1 ? 'one' : 'other';
+  try {
+    category = new Intl.PluralRules(bcp47).select(count);
+  } catch {
+    category = count === 1 ? 'one' : 'other';
+  }
+  const targetBundle = LOCALE_BUNDLES[slug] || enLocale;
+  const formattedCount = formatLocaleNumber(languageName, count);
+  const mergedVars: Record<string, string | number> = {
+    count: formattedCount,
+    ...vars,
+  };
+
+  const candidates = [
+    `${baseKeyPath}_${category}`,
+    `${baseKeyPath}_other`,
+    `${baseKeyPath}_one`,
+  ];
+  for (const key of candidates) {
+    const val = getNestedValue(targetBundle, key);
+    if (typeof val === 'string' && val.length > 0) {
+      return interpolateTemplate(val, mergedVars);
+    }
+  }
+  const enVal =
+    getNestedValue(enLocale, count === 1 ? `${baseKeyPath}_one` : `${baseKeyPath}_other`) ??
+    getNestedValue(enLocale, `${baseKeyPath}_other`);
+  if (typeof enVal === 'string') {
+    return interpolateTemplate(enVal, mergedVars);
+  }
+  return String(formattedCount);
+}
+
+export function getLocaleSection<T>(
+  languageName: string | undefined | null,
+  sectionPath: string,
+): T {
+  const slug = resolveLocaleSlug(languageName);
+  const enSection = getNestedValue(enLocale, sectionPath);
+  if (slug === 'en') return enSection as T;
+  const targetSection = getNestedValue(LOCALE_BUNDLES[slug], sectionPath);
+  if (targetSection && typeof targetSection === 'object' && enSection && typeof enSection === 'object' && !Array.isArray(enSection)) {
+    return deepMergeObjects(enSection as Record<string, unknown>, targetSection as Record<string, unknown>) as T;
+  }
+  return (targetSection ?? enSection) as T;
+}
+
+function deepMergeObjects(
+  base: Record<string, unknown>,
+  override: Record<string, unknown>,
+): Record<string, unknown> {
+  const result: Record<string, unknown> = {...base};
+  for (const [k, v] of Object.entries(override)) {
+    if (v === undefined || v === null || v === '') continue;
+    const baseVal = result[k];
+    if (
+      v &&
+      typeof v === 'object' &&
+      !Array.isArray(v) &&
+      baseVal &&
+      typeof baseVal === 'object' &&
+      !Array.isArray(baseVal)
+    ) {
+      result[k] = deepMergeObjects(
+        baseVal as Record<string, unknown>,
+        v as Record<string, unknown>,
+      );
+    } else {
+      result[k] = v;
+    }
+  }
+  return result;
+}
 
 export function getUiStrings(languageName: string): UiStrings {
-  const rawKey = (languageName || 'English').trim().toLowerCase();
-  const key = LANGUAGE_KEY_ALIASES[rawKey] || rawKey;
-  const overrides = TRANSLATIONS[key];
-  if (!overrides) return EN_STRINGS;
-  return {...EN_STRINGS, ...overrides};
+  const raw = (languageName || '').trim().toLowerCase();
+  const slug = raw ? (NAME_TO_SLUG[raw] || (LOCALE_BUNDLES[raw] ? raw : 'en')) : 'en';
+  if (slug === 'en') return enLocale.ui;
+  const bundleUi = (LOCALE_BUNDLES[slug] as {ui?: Partial<UiStrings>} | undefined)?.ui;
+  if (!bundleUi) return enLocale.ui;
+  return {...enLocale.ui, ...bundleUi};
 }
 
-export function isRtlLanguage(languageName: string): boolean {
-  const key = (languageName || '').trim().toLowerCase();
-  return key === 'arabic' || key === 'urdu' || key === 'hebrew' || key === 'persian';
+export interface LocalizedMessage {
+  key: string;
+  vars?: Record<string, string | number>;
+  literalFallback?: string;
+}
+
+export type UiMessage = LocalizedMessage | string | null | undefined;
+
+export class LocalizedError extends Error {
+  readonly key: string;
+  readonly vars?: Record<string, string | number>;
+
+  constructor(
+    key: string,
+    vars?: Record<string, string | number>,
+    englishFallback?: string,
+  ) {
+    super(englishFallback || tKey('English', key, vars, key));
+    this.name = 'LocalizedError';
+    this.key = key;
+    this.vars = vars;
+  }
+}
+
+export function msg(
+  key: string,
+  vars?: Record<string, string | number>,
+  literalFallback?: string,
+): LocalizedMessage {
+  return literalFallback !== undefined ? {key, vars, literalFallback} : {key, vars};
+}
+
+export function resolveUiMessage(
+  languageName: string | undefined | null,
+  message: UiMessage,
+): string {
+  if (!message) return '';
+  if (typeof message === 'string') return message;
+  return tKey(languageName, message.key, message.vars, message.literalFallback || '');
+}
+
+export function toUiMessage(
+  err: unknown,
+  fallbackKey: string,
+  fallbackVars?: Record<string, string | number>,
+): LocalizedMessage {
+  if (err instanceof LocalizedError) {
+    return msg(err.key, err.vars, err.message);
+  }
+  if (err && typeof err === 'object' && 'key' in err && typeof (err as {key?: unknown}).key === 'string') {
+    const obj = err as {key: string; vars?: Record<string, string | number>; literalFallback?: string};
+    return msg(obj.key, obj.vars, obj.literalFallback);
+  }
+  if (err instanceof Error && err.message) {
+    return msg(fallbackKey, fallbackVars, err.message);
+  }
+  return msg(fallbackKey, fallbackVars);
+}
+
+export function formatLocaleNumber(
+  languageName: string | undefined | null,
+  value: number,
+  options?: Intl.NumberFormatOptions,
+): string {
+  const safeVal = Number.isFinite(value) ? value : 0;
+  try {
+    return new Intl.NumberFormat(getLocaleBcp47(languageName), options).format(safeVal);
+  } catch {
+    return String(safeVal);
+  }
+}
+
+export function formatLocalePercent(
+  languageName: string | undefined | null,
+  value0to100: number,
+  decimals = 0,
+  showSign = false,
+): string {
+  const safeVal = Number.isFinite(value0to100) ? value0to100 : 0;
+  try {
+    return new Intl.NumberFormat(getLocaleBcp47(languageName), {
+      style: 'percent',
+      minimumFractionDigits: decimals,
+      maximumFractionDigits: decimals,
+      signDisplay: showSign ? 'exceptZero' : 'auto',
+    }).format(safeVal / 100);
+  } catch {
+    const num = safeVal.toFixed(decimals);
+    return `${showSign && safeVal > 0 ? '+' : ''}${num}%`;
+  }
+}
+
+export function formatLocaleSeconds(
+  languageName: string | undefined | null,
+  seconds: number,
+  decimals = 1,
+): string {
+  const safeVal = Number.isFinite(seconds) ? seconds : 0;
+  try {
+    return new Intl.NumberFormat(getLocaleBcp47(languageName), {
+      style: 'unit',
+      unit: 'second',
+      unitDisplay: 'narrow',
+      minimumFractionDigits: decimals,
+      maximumFractionDigits: decimals,
+    }).format(safeVal);
+  } catch {
+    return `${safeVal.toFixed(decimals)}s`;
+  }
+}
+
+export function formatLocaleMs(
+  languageName: string | undefined | null,
+  ms: number,
+  showSign = false,
+): string {
+  const safeVal = Math.round(Number.isFinite(ms) ? ms : 0);
+  try {
+    return new Intl.NumberFormat(getLocaleBcp47(languageName), {
+      style: 'unit',
+      unit: 'millisecond',
+      unitDisplay: 'narrow',
+      maximumFractionDigits: 0,
+      signDisplay: showSign ? 'exceptZero' : 'auto',
+    }).format(safeVal);
+  } catch {
+    return `${showSign && safeVal > 0 ? '+' : ''}${safeVal}ms`;
+  }
+}
+
+export function formatLocaleDate(
+  languageName: string | undefined | null,
+  input: Date | number | string,
+  options?: Intl.DateTimeFormatOptions,
+): string {
+  const dt = input instanceof Date ? input : new Date(input);
+  if (Number.isNaN(dt.getTime())) return String(input ?? '');
+  try {
+    return new Intl.DateTimeFormat(
+      getLocaleBcp47(languageName),
+      options || {month: 'short', day: 'numeric', year: 'numeric'},
+    ).format(dt);
+  } catch {
+    return dt.toLocaleDateString();
+  }
+}
+
+export function formatLocaleTime(
+  languageName: string | undefined | null,
+  input: Date | number | string,
+  options?: Intl.DateTimeFormatOptions,
+): string {
+  const dt = input instanceof Date ? input : new Date(input);
+  if (Number.isNaN(dt.getTime())) return String(input ?? '');
+  try {
+    return new Intl.DateTimeFormat(
+      getLocaleBcp47(languageName),
+      options || {hour: '2-digit', minute: '2-digit'},
+    ).format(dt);
+  } catch {
+    return dt.toLocaleTimeString();
+  }
+}
+
+export function createTranslator(languageName: string | undefined | null) {
+  return {
+    lang: languageName || 'English',
+    slug: resolveLocaleSlug(languageName),
+    bcp47: getLocaleBcp47(languageName),
+    isRtl: isRtlLanguage(languageName),
+    ui: getUiStrings(languageName || 'English'),
+    t: (keyPath: string, vars?: Record<string, string | number>, fallback = '') =>
+      tKey(languageName, keyPath, vars, fallback),
+    tp: (baseKeyPath: string, count: number, vars?: Record<string, string | number>) =>
+      tPlural(languageName, baseKeyPath, count, vars),
+    msg: (message: UiMessage) => resolveUiMessage(languageName, message),
+    num: (val: number, opts?: Intl.NumberFormatOptions) => formatLocaleNumber(languageName, val, opts),
+    pct: (val: number, dec = 0, sign = false) => formatLocalePercent(languageName, val, dec, sign),
+    sec: (val: number, dec = 1) => formatLocaleSeconds(languageName, val, dec),
+    ms: (val: number, sign = false) => formatLocaleMs(languageName, val, sign),
+    date: (d: Date | number | string, opts?: Intl.DateTimeFormatOptions) => formatLocaleDate(languageName, d, opts),
+    time: (d: Date | number | string, opts?: Intl.DateTimeFormatOptions) => formatLocaleTime(languageName, d, opts),
+  };
+}
+
+// ── Dynamic Guide Bundle Loader (splits 44 long-form guide locales into lazy Vite chunks) ──
+
+const GUIDE_CACHE = new Map<string, GuideLocaleBundle>([
+  ['en', enGuidesLocale as GuideLocaleBundle],
+]);
+
+const GUIDE_LOADERS: Record<string, () => Promise<{default: GuideLocaleBundle}>> = {
+  en: async () => ({default: enGuidesLocale as GuideLocaleBundle}),
+  hi: () => import('../locales/guides/hi.json'),
+  'hi-en': () => import('../locales/guides/hi-en.json'),
+  ja: () => import('../locales/guides/ja.json'),
+  ko: () => import('../locales/guides/ko.json'),
+  es: () => import('../locales/guides/es.json'),
+  fr: () => import('../locales/guides/fr.json'),
+  de: () => import('../locales/guides/de.json'),
+  ar: () => import('../locales/guides/ar.json'),
+  pt: () => import('../locales/guides/pt.json'),
+  ru: () => import('../locales/guides/ru.json'),
+  zh: () => import('../locales/guides/zh.json'),
+  ta: () => import('../locales/guides/ta.json'),
+  te: () => import('../locales/guides/te.json'),
+  bn: () => import('../locales/guides/bn.json'),
+  mr: () => import('../locales/guides/mr.json'),
+  gu: () => import('../locales/guides/gu.json'),
+  pa: () => import('../locales/guides/pa.json'),
+  ur: () => import('../locales/guides/ur.json'),
+  kn: () => import('../locales/guides/kn.json'),
+  ml: () => import('../locales/guides/ml.json'),
+  or: () => import('../locales/guides/or.json'),
+  as: () => import('../locales/guides/as.json'),
+  it: () => import('../locales/guides/it.json'),
+  tr: () => import('../locales/guides/tr.json'),
+  id: () => import('../locales/guides/id.json'),
+  vi: () => import('../locales/guides/vi.json'),
+  th: () => import('../locales/guides/th.json'),
+  nl: () => import('../locales/guides/nl.json'),
+  pl: () => import('../locales/guides/pl.json'),
+  sv: () => import('../locales/guides/sv.json'),
+  no: () => import('../locales/guides/no.json'),
+  el: () => import('../locales/guides/el.json'),
+  he: () => import('../locales/guides/he.json'),
+  fa: () => import('../locales/guides/fa.json'),
+  uk: () => import('../locales/guides/uk.json'),
+  cs: () => import('../locales/guides/cs.json'),
+  ro: () => import('../locales/guides/ro.json'),
+  hu: () => import('../locales/guides/hu.json'),
+  fi: () => import('../locales/guides/fi.json'),
+  sw: () => import('../locales/guides/sw.json'),
+  tl: () => import('../locales/guides/tl.json'),
+  ms: () => import('../locales/guides/ms.json'),
+  ne: () => import('../locales/guides/ne.json'),
+  si: () => import('../locales/guides/si.json'),
+};
+
+export function getLocalizedGuideArticlesSync(
+  languageName: string | undefined | null,
+): GuideArticleLocaleItem[] {
+  const slug = resolveLocaleSlug(languageName);
+  const enArticles = (enGuidesLocale as GuideLocaleBundle).articles;
+  const cached = GUIDE_CACHE.get(slug);
+  if (!cached || slug === 'en') {
+    return Object.values(enArticles);
+  }
+  return Object.keys(enArticles).map((id) => cached.articles?.[id] || enArticles[id]);
+}
+
+export async function loadLocalizedGuideArticles(
+  languageName: string | undefined | null,
+): Promise<GuideArticleLocaleItem[]> {
+  const slug = resolveLocaleSlug(languageName);
+  if (!GUIDE_CACHE.has(slug) && GUIDE_LOADERS[slug]) {
+    try {
+      const mod = await GUIDE_LOADERS[slug]();
+      if (mod?.default?.articles) {
+        GUIDE_CACHE.set(slug, mod.default);
+      }
+    } catch {
+      if (isDevRuntime()) {
+        console.warn(`[VoiceForge i18n] Could not load guide bundle for "${slug}".`);
+      }
+    }
+  }
+  return getLocalizedGuideArticlesSync(languageName);
 }

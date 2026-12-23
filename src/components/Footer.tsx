@@ -1,6 +1,6 @@
 import React from 'react';
 import type {LegalSectionId} from '../data/legalData';
-import {getUiStrings} from '../utils/i18n';
+import {getUiStrings, tKey} from '../utils/i18n';
 
 interface FooterProps {
   uiLanguage: string;
@@ -28,7 +28,7 @@ export const Footer: React.FC<FooterProps> = React.memo(({uiLanguage, onOpenLega
           <span className="vf-font-dancing text-base vf-ink-warm">{t.footerFraming}</span>
         </div>
 
-        <nav aria-label="Legal and company links" className="flex flex-wrap items-center gap-x-6 gap-y-2">
+        <nav aria-label={tKey(uiLanguage, 'footer.legalNavAria')} className="flex flex-wrap items-center gap-x-6 gap-y-2">
           {links.map((link) => (
             <button
               key={link.id}

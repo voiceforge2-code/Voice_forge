@@ -63,7 +63,11 @@ import {
   type VocalAcousticDiagnostics,
 } from '../utils/audioAnalysis';
 import {toLocalDateKey, type StoredRecordingEntry} from '../utils/gateAndStorage';
-import {getUiStrings} from '../utils/i18n';
+import {
+  formatLocaleNumber,
+  getUiStrings,
+  tKey,
+} from '../utils/i18n';
 import {localizeDefaultSceneIfKnown} from '../data/offlineLocalizedScenes';
 import {
   adaptScriptAndRecommendFx,
@@ -95,6 +99,8 @@ interface DubStudioProps {
   onSelectTakeId?: (takeId: string) => void;
   uiLanguage: string;
   onChangeUiLanguage: (lang: string) => void;
+  dubLanguage?: string;
+  onChangeDubLanguage?: (lang: string) => void;
   hasByokKey: boolean;
   onSaveByokKey: (key: string) => void;
   onOpenSettings: () => void;
@@ -146,6 +152,8 @@ export const DubStudio: React.FC<DubStudioProps> = React.memo(({
   onSelectTakeId,
   uiLanguage,
   onChangeUiLanguage,
+  dubLanguage,
+  onChangeDubLanguage,
   hasByokKey,
   onSaveByokKey,
   onOpenSettings,
@@ -189,7 +197,9 @@ export const DubStudio: React.FC<DubStudioProps> = React.memo(({
     [localizedGenres],
   );
   const [sceneMode, setSceneMode] = useState<'ai-scene' | 'custom-video'>('ai-scene');
-  const [selectedLanguage, setSelectedLanguage] = useState(uiLanguage || activeScene.language);
+  const [selectedLanguage, setSelectedLanguage] = useState(
+    dubLanguage || activeScene.language || uiLanguage,
+  );
   const [selectedGenreId, setSelectedGenreId] = useState(activeScene.genreId);
   const [isGeneratingScene, setIsGeneratingScene] = useState(false);
   const [isTranslating, setIsTranslating] = useState(false);
@@ -739,7 +749,11 @@ export const DubStudio: React.FC<DubStudioProps> = React.memo(({
 
     setSelectedLanguage(cleanTarget);
     prevUiLangRef.current = cleanTarget;
-    onChangeUiLanguage(cleanTarget);
+    if (onChangeDubLanguage) {
+      onChangeDubLanguage(cleanTarget);
+    } else {
+      onChangeUiLanguage(cleanTarget);
+    }
     setSceneError('');
     setSceneNotice('');
 
@@ -818,18 +832,19 @@ export const DubStudio: React.FC<DubStudioProps> = React.memo(({
   };
 
   useEffect(() => {
-    const uiLower = uiLanguage.trim().toLowerCase();
+    const targetDub = (dubLanguage || activeScene.language || uiLanguage).trim();
+    const targetLower = targetDub.toLowerCase();
     const sceneLower = activeScene.language.trim().toLowerCase();
-    if (prevUiLangRef.current.trim().toLowerCase() !== uiLower || uiLower !== sceneLower) {
-      prevUiLangRef.current = uiLanguage;
-      if (uiLower !== sceneLower) {
-        void handleTranslateOnLanguageSwitch(uiLanguage);
+    if (prevUiLangRef.current.trim().toLowerCase() !== targetLower || targetLower !== sceneLower) {
+      prevUiLangRef.current = targetDub;
+      if (targetLower !== sceneLower) {
+        void handleTranslateOnLanguageSwitch(targetDub);
       } else {
-        setSelectedLanguage(uiLanguage);
+        setSelectedLanguage(targetDub);
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [uiLanguage]);
+  }, [dubLanguage]);
 
   useEffect(() => {
     if (hasByokKey && pendingTargetLanguage) {
@@ -2002,12 +2017,12 @@ export const DubStudio: React.FC<DubStudioProps> = React.memo(({
         <div className="flex flex-wrap items-center gap-3 w-full lg:w-auto">
           <div className="flex items-center gap-2 w-full sm:w-auto">
             <label htmlFor="dub-practice-language" className="sr-only">
-              Dubbing practice language
+              {tKey(uiLanguage, 'dub.practiceLangAria')}
             </label>
             <select
               id="dub-practice-language"
               name="dubPracticeLanguage"
-              aria-label="Dubbing practice language"
+              aria-label={tKey(uiLanguage, 'dub.practiceLangAria')}
               disabled={isTranslating}
               value={selectedLanguage}
               onChange={(e) => void handleTranslateOnLanguageSwitch(e.target.value)}
@@ -2024,12 +2039,12 @@ export const DubStudio: React.FC<DubStudioProps> = React.memo(({
           </div>
 
           <label htmlFor="dub-vocal-genre" className="sr-only">
-            Vocal genre and mimicry mode
+            {tKey(uiLanguage, 'dub.genreAria')}
           </label>
           <select
             id="dub-vocal-genre"
             name="dubVocalGenre"
-            aria-label="Vocal genre and mimicry mode"
+            aria-label={tKey(uiLanguage, 'dub.genreAria')}
             value={selectedGenreId}
             onChange={(e) => {
               const gId = e.target.value;
@@ -2077,7 +2092,7 @@ export const DubStudio: React.FC<DubStudioProps> = React.memo(({
       </div>
 
       {/* Dual Scene Mode: AI Scene Storyboard vs Custom Video Upload */}
-      <section aria-label="Dual scene mode" className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+      <section aria-label={tKey(uiLanguage, 'dub.dualSceneModeAria')} className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
         <div
           data-cosmic-theme={sceneMode === 'ai-scene' ? 'sapphire-prism' : 'violet-void'}
           className="lg:col-span-7 vf-cosmic-surface rounded-xl border border-white/[0.09] p-4 sm:p-5 space-y-4"
@@ -2256,7 +2271,9 @@ export const DubStudio: React.FC<DubStudioProps> = React.memo(({
                     </Tactile3DButton>
                     {videoLipWindows.length > 0 && (
                       <span className="font-mono text-[11px] text-emerald-400 tabular-nums">
-                        {videoLipWindows.length} speech windows detected
+                        {tKey(uiLanguage, 'dub.speechWindowsDetected', {
+                          count: formatLocaleNumber(uiLanguage, videoLipWindows.length),
+                        })}
                       </span>
                     )}
                   </div>
@@ -2272,12 +2289,12 @@ export const DubStudio: React.FC<DubStudioProps> = React.memo(({
             compact
             label={
               isTranslating
-                ? `Adapting Dialogue Script to ${selectedLanguage}...`
+                ? tKey(uiLanguage, 'dub.adaptingScript', {language: selectedLanguage})
                 : isDetectingCues
-                  ? 'Scanning Video Frames & Audio Cues...'
-                  : 'Generating AI Storyboard Scene...'
+                  ? tKey(uiLanguage, 'dub.scanningVideoFrames')
+                  : tKey(uiLanguage, 'dub.generatingStoryboard')
             }
-            sublabel="Aligning timed dialogue beats, pitch curves & vocal intent"
+            sublabel={tKey(uiLanguage, 'dub.aligningBeatsSublabel')}
           />
 
           {/* Voice-Over Timing Cue Bar */}
@@ -2457,7 +2474,11 @@ export const DubStudio: React.FC<DubStudioProps> = React.memo(({
                   ) : (
                     <Sparkles className="w-3 h-3 text-cyan-300" />
                   )}
-                  <span>{isTailoringFx ? 'Tailoring...' : 'AI Tailor'}</span>
+                  <span>
+                    {isTailoringFx
+                      ? tKey(uiLanguage, 'dub.tailoringBtn')
+                      : tKey(uiLanguage, 'dub.aiTailorBtn')}
+                  </span>
                 </button>
                 <button
                   type="button"
@@ -2490,7 +2511,7 @@ export const DubStudio: React.FC<DubStudioProps> = React.memo(({
                   rows={6}
                   value={customScriptDraft}
                   onChange={(e) => setCustomScriptDraft(e.target.value)}
-                  placeholder="HERO: Stand back. I will hold the gate until dawn.&#10;RIVAL: You still think conviction alone can stop the storm?"
+                  placeholder={tKey(uiLanguage, 'dub.customLinesPlaceholder')}
                   className="w-full rounded-md border border-slate-700 bg-[#11151E] p-2.5 text-xs text-slate-100 placeholder:text-slate-500 focus:border-amber-400 focus:outline-none"
                 />
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -2499,12 +2520,10 @@ export const DubStudio: React.FC<DubStudioProps> = React.memo(({
                     onClick={() => {
                       onUpdateScene({
                         ...activeScene,
-                        title: 'Freestyle Audio Check',
+                        title: tKey(uiLanguage, 'dub.freestyleHeading'),
                         durationSec: 20,
-                        sceneSummary:
-                          'Freestyle vocal delivery and break coaching without a fixed script.',
-                        directorBrief:
-                          'Speak or emote freely at full character intensity — Voice Coach checks pitch stability, breath support, cracks, and projection.',
+                        sceneSummary: tKey(uiLanguage, 'dub.freestyleSub'),
+                        directorBrief: tKey(uiLanguage, 'dub.freestyleHint'),
                         lines: [],
                       });
                       setPlayheadSec(0);
@@ -2512,7 +2531,7 @@ export const DubStudio: React.FC<DubStudioProps> = React.memo(({
                     }}
                     className="rounded-md border border-slate-700 bg-[#11151E] hover:bg-slate-800 px-2.5 py-1.5 text-[11px] font-medium text-slate-300"
                   >
-                    {t.freestyleClearBtn || 'Freestyle Mode (Clear Script)'}
+                    {tKey(uiLanguage, 'dub.freestyleClearBtn')}
                   </button>
                   <div className="flex items-center gap-2">
                     <button
@@ -2527,7 +2546,7 @@ export const DubStudio: React.FC<DubStudioProps> = React.memo(({
                       disabled={!customScriptDraft.trim()}
                       onClick={() => {
                         if (customScriptDraft.length > 25000) {
-                          setSceneError('Script is too long (max 25,000 characters). Please shorten it before applying.');
+                          setSceneError(tKey(uiLanguage, 'dub.scriptTooLong'));
                           return;
                         }
                         setSceneError('');
@@ -2539,10 +2558,10 @@ export const DubStudio: React.FC<DubStudioProps> = React.memo(({
                         if (lines.length > 0) {
                           onUpdateScene({
                             ...activeScene,
-                            title: 'Custom Script Session',
+                            title: tKey(uiLanguage, 'dub.customScriptTitle'),
                             language: selectedLanguage,
                             durationSec: totalDurationSec,
-                            sceneSummary: 'Custom dialogue loaded in Dubbing Studio.',
+                            sceneSummary: tKey(uiLanguage, 'dub.customScriptLoaded'),
                             lines,
                           });
                           setPlayheadSec(0);
@@ -2564,9 +2583,9 @@ export const DubStudio: React.FC<DubStudioProps> = React.memo(({
               >
                 <CosmicSceneBackdrop variant="studio_freestyle_flux" />
                 <div className="vf-text-plate-compact space-y-1.5">
-                  <div className={`${freestyleTypo.titleClass} text-sm font-bold vf-ink-warm`}>{t.freestyleTitle || 'Freestyle Audio Mode Active'}</div>
+                  <div className={`${freestyleTypo.titleClass} text-sm font-bold vf-ink-warm`}>{tKey(uiLanguage, 'dub.freestyleActiveTitle')}</div>
                   <p className={`${freestyleTypo.bodyClass} leading-relaxed`}>
-                    {t.freestyleDesc || 'No script required. Record freestyle acting, projection, or dialogue — VoiceForge measures pitch stability, cracks, throat strain, breath support, and dynamic range directly from your voice.'}
+                    {tKey(uiLanguage, 'dub.freestyleActiveDesc')}
                   </p>
                 </div>
               </div>

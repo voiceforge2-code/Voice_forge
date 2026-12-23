@@ -1296,13 +1296,18 @@ test('Strict email/password validation, zero-mock Sign In & Sign Up, and localiz
   }
   assert.equal(validatePasswordStrength('StrongPass1!', 'English').isValid, true);
 
-  // 3. Supabase configuration & zero fake account/session creation
-  assert.equal(isSupabaseConfigured(), true);
-  assert.equal(SUPABASE_URL, 'https://sjpijizgmloeijjlcuta.supabase.co');
+  // 3. Supabase configuration reads strictly from env (no hardcoded fallback URL/key)
+  const expectedConfigured = Boolean(
+    process.env.VITE_SUPABASE_URL &&
+      process.env.VITE_SUPABASE_URL.startsWith('https://') &&
+      process.env.VITE_SUPABASE_ANON_KEY &&
+      !process.env.VITE_SUPABASE_ANON_KEY.toLowerCase().includes('service_role'),
+  );
+  assert.equal(isSupabaseConfigured(), expectedConfigured);
   assert.equal(SUPABASE_ANON_KEY.toLowerCase().includes('service_role'), false);
   assert.ok(supabase.auth);
-  assert.equal(getAuthEnvConfig().hasSupabase, true);
-  assert.equal(isAuthProviderConfigured('google'), true);
+  assert.equal(getAuthEnvConfig().hasSupabase, expectedConfigured);
+  assert.equal(isAuthProviderConfigured('google'), expectedConfigured);
 
   // Strict client-side rejection on malformed emails / weak passwords BEFORE network calls
   const badEmailAttempt = await authenticateWithEmail('fake@mailinator.com', 'StrongPass1!', true, 'Creator', 'English');

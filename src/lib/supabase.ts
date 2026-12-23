@@ -1,8 +1,5 @@
 import {createClient, type SupabaseClient} from '@supabase/supabase-js';
 
-const DEFAULT_SUPABASE_URL = 'https://sjpijizgmloeijjlcuta.supabase.co';
-const DEFAULT_SUPABASE_ANON_KEY = 'sb_publishable_F9jwVchPfkWBWEcQBszf5g_iosj7Ris';
-
 function readPublicEnv(name: string): string {
   try {
     if (typeof import.meta !== 'undefined' && import.meta.env) {
@@ -29,16 +26,9 @@ function readPublicEnv(name: string): string {
   return '';
 }
 
-export const SUPABASE_URL: string = (
-  readPublicEnv('VITE_SUPABASE_URL') ||
-  readPublicEnv('NEXT_PUBLIC_SUPABASE_URL') ||
-  DEFAULT_SUPABASE_URL
-).replace(/\/+$/, '');
+export const SUPABASE_URL: string = readPublicEnv('VITE_SUPABASE_URL').replace(/\/+$/, '');
 
-export const SUPABASE_ANON_KEY: string =
-  readPublicEnv('VITE_SUPABASE_ANON_KEY') ||
-  readPublicEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY') ||
-  DEFAULT_SUPABASE_ANON_KEY;
+export const SUPABASE_ANON_KEY: string = readPublicEnv('VITE_SUPABASE_ANON_KEY');
 
 export function isSupabaseConfigured(): boolean {
   return Boolean(
@@ -61,11 +51,20 @@ export function getSupabaseConfig(): {
   };
 }
 
-export const supabase: SupabaseClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-  auth: {
-    persistSession: typeof window !== 'undefined',
-    autoRefreshToken: typeof window !== 'undefined',
-    detectSessionInUrl: typeof window !== 'undefined',
-    flowType: 'pkce',
+// Guard createClient when env vars are unset (e.g. local dev without .env or unconfigured build)
+// so importing supabase never crashes the entire app on load.
+const SAFE_PLACEHOLDER_URL = 'https://unconfigured.invalid';
+const SAFE_PLACEHOLDER_KEY = 'unconfigured-anon-key';
+
+export const supabase: SupabaseClient = createClient(
+  isSupabaseConfigured() ? SUPABASE_URL : SAFE_PLACEHOLDER_URL,
+  isSupabaseConfigured() ? SUPABASE_ANON_KEY : SAFE_PLACEHOLDER_KEY,
+  {
+    auth: {
+      persistSession: typeof window !== 'undefined' && isSupabaseConfigured(),
+      autoRefreshToken: typeof window !== 'undefined' && isSupabaseConfigured(),
+      detectSessionInUrl: typeof window !== 'undefined' && isSupabaseConfigured(),
+      flowType: 'pkce',
+    },
   },
-});
+);

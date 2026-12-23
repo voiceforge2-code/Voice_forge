@@ -2,6 +2,13 @@ import React, {useState} from 'react';
 import {ArrowLeft, Loader2, Send} from 'lucide-react';
 import {getLegalDocuments, type LegalSectionId} from '../data/legalData';
 import {getCardTypography, getPageTypography} from '../utils/cosmicTypography';
+import {
+  getUiStrings,
+  msg,
+  resolveUiMessage,
+  tKey,
+  type UiMessage,
+} from '../utils/i18n';
 import {CosmicSceneBackdrop} from './CosmicFeatureScenes';
 
 interface LegalViewProps {
@@ -17,29 +24,28 @@ export const LegalView: React.FC<LegalViewProps> = ({
   onBackHome,
   uiLanguage = 'English',
 }) => {
-  const isHinglish = uiLanguage.toLowerCase().includes('hinglish');
-  const isHindi = !isHinglish && (uiLanguage.toLowerCase().includes('hindi') || uiLanguage.toLowerCase().includes('हिन्दी'));
+  const t = getUiStrings(uiLanguage);
   const doc = getLegalDocuments(uiLanguage)[sectionId];
   const pageTypo = getPageTypography('legal');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [message, setMessage] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [submitNotice, setSubmitNotice] = useState('');
-  const [submitError, setSubmitError] = useState('');
+  const [submitNotice, setSubmitNotice] = useState<UiMessage>(null);
+  const [submitError, setSubmitError] = useState<UiMessage>(null);
 
   const tabs: Array<{id: LegalSectionId; label: string}> = [
-    {id: 'privacy', label: isHindi ? 'गोपनीयता नीति' : isHinglish ? 'Privacy Policy' : 'Privacy Policy'},
-    {id: 'terms', label: isHindi ? 'नियम और शर्तें' : isHinglish ? 'Terms & Conditions' : 'Terms & Conditions'},
-    {id: 'disclaimer', label: isHindi ? 'अस्वीकरण' : isHinglish ? 'Disclaimer' : 'Disclaimer'},
-    {id: 'about', label: isHindi ? 'हमारे बारे में' : isHinglish ? 'About Us' : 'About Us'},
-    {id: 'contact', label: isHindi ? 'संपर्क करें' : isHinglish ? 'Contact Us' : 'Contact Us'},
+    {id: 'privacy', label: t.footerPrivacy},
+    {id: 'terms', label: t.footerTerms},
+    {id: 'disclaimer', label: t.footerDisclaimer},
+    {id: 'about', label: t.footerAbout},
+    {id: 'contact', label: t.footerContact},
   ];
 
   const handleContactSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSubmitNotice('');
-    setSubmitError('');
+    setSubmitNotice(null);
+    setSubmitError(null);
 
     if (!name.trim() || !email.trim() || !message.trim()) return;
 
@@ -56,19 +62,18 @@ export const LegalView: React.FC<LegalViewProps> = ({
       });
       const data = (await res.json()) as {ok?: boolean; notice?: string; error?: string};
       if (!res.ok || !data.ok) {
-        throw new Error(data.error || 'Could not submit inquiry right now.');
+        setSubmitError(data.error || msg('legal.submitError'));
+        return;
       }
-      setSubmitNotice(
-        data.notice || 'Thank you — your studio inquiry has been submitted to support@voice-forge.in.',
-      );
+      setSubmitNotice(data.notice || msg('legal.submitSuccess'));
       setName('');
       setEmail('');
       setMessage('');
     } catch (err) {
       setSubmitError(
-        err instanceof Error
+        err instanceof Error && err.message
           ? err.message
-          : 'Failed to submit inquiry. Please email support@voice-forge.in directly.',
+          : msg('legal.submitFailedEmail'),
       );
     } finally {
       setIsSubmitting(false);
@@ -82,8 +87,8 @@ export const LegalView: React.FC<LegalViewProps> = ({
         onClick={onBackHome}
         className="min-h-[40px] inline-flex items-center gap-2 vf-font-montserrat text-sm font-bold vf-ink-warm hover:underline"
       >
-        <ArrowLeft className="w-4 h-4" />
-        <span>{isHindi ? 'VoiceForge होम पर वापस जाएं' : isHinglish ? 'VoiceForge Home par wapas jao' : 'Return to VoiceForge Home'}</span>
+        <ArrowLeft className="w-4 h-4 rtl-flip" />
+        <span>{tKey(uiLanguage, 'legal.backHome')}</span>
       </button>
 
       <div className="flex flex-wrap gap-2">
@@ -92,8 +97,8 @@ export const LegalView: React.FC<LegalViewProps> = ({
             key={tab.id}
             type="button"
             onClick={() => {
-              setSubmitNotice('');
-              setSubmitError('');
+              setSubmitNotice(null);
+              setSubmitError(null);
               onSelectSection(tab.id);
             }}
             className={`min-h-[38px] px-3.5 py-1.5 rounded-lg vf-font-montserrat text-xs font-bold transition-colors whitespace-nowrap ${
@@ -115,7 +120,7 @@ export const LegalView: React.FC<LegalViewProps> = ({
               {doc.title}
             </h1>
             <p className={`${pageTypo.kickerClass} text-xs`}>
-              {isHindi ? 'अंतिम अद्यतन' : isHinglish ? 'Last updated' : 'Last updated'}: {doc.updatedAt}
+              {tKey(uiLanguage, 'legal.lastUpdatedLabel')}: {doc.updatedAt}
             </p>
           </header>
 
@@ -137,12 +142,12 @@ export const LegalView: React.FC<LegalViewProps> = ({
               className="border-t border-white/[0.08] pt-5 space-y-4"
             >
               <h2 className={`${pageTypo.sectionHeaderClass} text-lg font-bold`}>
-                {isHindi ? 'स्टूडियो संदेश भेजें' : isHinglish ? 'Studio Message Bhejein' : 'Send a Studio Message'}
+                {tKey(uiLanguage, 'legal.sendMessageHeading')}
               </h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1.5">
                   <label htmlFor="contact-name" className={`block text-xs ${pageTypo.kickerClass}`}>
-                    {isHindi ? 'आपका नाम' : isHinglish ? 'Aapka Naam' : 'Your Name'}
+                    {tKey(uiLanguage, 'legal.yourNameLabel')}
                   </label>
                   <input
                     id="contact-name"
@@ -157,7 +162,7 @@ export const LegalView: React.FC<LegalViewProps> = ({
                 </div>
                 <div className="space-y-1.5">
                   <label htmlFor="contact-email" className={`block text-xs ${pageTypo.kickerClass}`}>
-                    {isHindi ? 'ईमेल पता' : isHinglish ? 'Email Address' : 'Email Address'}
+                    {tKey(uiLanguage, 'legal.emailAddressLabel')}
                   </label>
                   <input
                     id="contact-email"
@@ -172,7 +177,7 @@ export const LegalView: React.FC<LegalViewProps> = ({
               </div>
               <div className="space-y-1.5">
                 <label htmlFor="contact-msg" className={`block text-xs ${pageTypo.kickerClass}`}>
-                  {isHindi ? 'संदेश' : isHinglish ? 'Message' : 'Message'}
+                  {tKey(uiLanguage, 'legal.messageLabel')}
                 </label>
                 <textarea
                   id="contact-msg"
@@ -192,16 +197,20 @@ export const LegalView: React.FC<LegalViewProps> = ({
                   className="min-h-[42px] inline-flex items-center gap-2 rounded-lg bg-amber-400 hover:bg-amber-300 px-5 py-2 vf-font-montserrat text-sm font-extrabold vf-ink-dark disabled:opacity-50"
                 >
                   {isSubmitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
-                  <span>{isSubmitting ? (isHindi ? 'भेजा जा रहा है...' : isHinglish ? 'Bhej rahe hain...' : 'Sending...') : (isHindi ? 'पूछताछ भेजें' : isHinglish ? 'Inquiry Bhejo' : 'Send Inquiry')}</span>
+                  <span>
+                    {isSubmitting
+                      ? tKey(uiLanguage, 'legal.sendingBtn')
+                      : tKey(uiLanguage, 'legal.sendInquiryBtn')}
+                  </span>
                 </button>
                 {submitNotice && (
                   <span role="status" className="text-xs vf-ink-emerald">
-                    {submitNotice}
+                    {resolveUiMessage(uiLanguage, submitNotice)}
                   </span>
                 )}
                 {submitError && (
                   <span role="alert" className="text-xs text-red-300">
-                    {submitError}
+                    {resolveUiMessage(uiLanguage, submitError)}
                   </span>
                 )}
               </div>

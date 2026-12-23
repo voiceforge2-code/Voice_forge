@@ -19,8 +19,10 @@ import {
 import {
   getStoredAiStudioConfig,
   getStoredByokKey,
+  loadUiLanguagePreference,
   resolveByokApiKey,
 } from '../utils/gateAndStorage';
+import {LocalizedError, tKey} from '../utils/i18n';
 import {validateAndNormalizeDrillLines} from '../utils/scriptBuilder';
 import {isAudioCapableModel, type AiProviderId} from '../config/aiProviders';
 import {
@@ -89,7 +91,7 @@ const METRICS_OBJECT_SCHEMA = {
 
 export class MissingByokKeyError extends Error {
   constructor(
-    message = 'BYOK Required: Add your own Gemini API key in Settings to use Gemini AI features.',
+    message = tKey(loadUiLanguagePreference(), 'settings.aiErrors.missingByok'),
   ) {
     super(message);
     this.name = 'MissingByokKeyError';
@@ -129,7 +131,14 @@ export function isTransientError(err: unknown): boolean {
   );
 }
 
-export function formatReadableError(err: unknown, fallbackMsg: string): string {
+export function formatReadableError(
+  err: unknown,
+  fallbackMsg: string,
+  uiLanguage: string = loadUiLanguagePreference(),
+): string {
+  if (err instanceof LocalizedError) {
+    return tKey(uiLanguage, err.key, err.vars, err.message);
+  }
   const raw = err instanceof Error ? err.message : String(err);
   let extracted = raw.trim();
   if (!extracted) return fallbackMsg;
@@ -144,13 +153,13 @@ export function formatReadableError(err: unknown, fallbackMsg: string): string {
   }
   const lower = extracted.toLowerCase();
   if (lower.includes('api_key_invalid') || lower.includes('api key not valid')) {
-    return 'Your BYOK Gemini API key was rejected. Check or replace your personal key in Settings.';
+    return tKey(uiLanguage, 'settings.aiErrors.geminiRejected');
   }
   if (lower.includes('permission_denied') || lower.includes('403')) {
-    return 'Gemini API permission denied. Verify your BYOK API key permissions and billing in Google AI Studio.';
+    return tKey(uiLanguage, 'settings.aiErrors.geminiPermission');
   }
   if (lower.includes('resource_exhausted') || lower.includes('429') || lower.includes('quota')) {
-    return 'Gemini rate limit reached on your BYOK key. Wait a few seconds and retry, or check your quota in Google AI Studio.';
+    return tKey(uiLanguage, 'settings.aiErrors.geminiQuota');
   }
   if (
     lower.includes('unknown name') ||
@@ -160,25 +169,26 @@ export function formatReadableError(err: unknown, fallbackMsg: string): string {
     lower.includes('response modalities') ||
     lower.includes('multi-modal output')
   ) {
-    return 'Gemini native audio output is not enabled on this API key or endpoint.';
+    return tKey(uiLanguage, 'settings.aiErrors.geminiNoAudioOut');
   }
   if (lower.includes('failed to fetch') || lower.includes('networkerror')) {
-    return 'Network hiccup while connecting to Gemini. Check your internet connection and tap Retry.';
+    return tKey(uiLanguage, 'settings.aiErrors.geminiNetwork');
   }
   if (
     lower.includes('no longer available') ||
     lower.includes('not_found') ||
     lower.includes('is not found for api version')
   ) {
-    return 'The requested Gemini model is unavailable for this API key. VoiceForge tried fallback models automatically—please retry or configure VITE_GEMINI_TEXT_MODEL.';
+    return tKey(uiLanguage, 'settings.aiErrors.geminiModelUnavailable');
   }
   return extracted;
 }
 
 export function parseModelJson<T>(rawText: string | undefined, contextLabel: string): T {
+  const uiLanguage = loadUiLanguagePreference();
   const trimmed = (rawText || '').trim();
   if (!trimmed) {
-    throw new Error(`Gemini returned an empty response for ${contextLabel}.`);
+    throw new LocalizedError('settings.aiErrors.geminiEmptyPayload', {context: contextLabel});
   }
 
   const unfenced = trimmed
@@ -198,7 +208,7 @@ export function parseModelJson<T>(rawText: string | undefined, contextLabel: str
         // fall through to readable error
       }
     }
-    throw new Error(`Gemini returned an unreadable ${contextLabel} payload. Please retry.`);
+    throw new LocalizedError('settings.aiErrors.geminiUnreadablePayload', {context: contextLabel});
   }
 }
 
@@ -208,33 +218,33 @@ export function resetSharedProxyCache(): void {
   cachedSharedProxyAvailable = null;
 }
 
+export function buildStrictSingleLanguageDirective(language: string, fieldList: string): string {
+  const target = (language || 'English').trim() || 'English';
+  const lower = target.toLowerCase();
+  if (lower.includes('hinglish')) {
+    return `STRICT OUTPUT LANGUAGE RULE (Hinglish): Write EVERY value of ${fieldList} in natural conversational Indian Hinglish (Latin script Romanized Hindi-English code-mixing). Do NOT use Devanagari or stiff machine phrasing.`;
+  }
+  if (lower === 'english') {
+    return `STRICT OUTPUT LANGUAGE RULE (English): Write EVERY value of ${fieldList} cleanly in natural idiomatic English.`;
+  }
+  return `STRICT OUTPUT LANGUAGE RULE (${target}): Write EVERY value of ${fieldList} 100% exclusively in ${target}. Do NOT mix English words, English titles, parenthetical English translations, or words from any other language anywhere in these fields (except numeric units like Hz, dB, ms, s, WPM).`;
+}
+
 export function buildLanguageVoiceGuidance(language: string): string {
   const lower = (language || 'English').trim().toLowerCase();
   if (lower.includes('hinglish')) {
     return 'Hinglish Style Rule: Write natural conversational Indian Romanized Hindi-English code-mixed dialogue as real voice actors speak in Mumbai/Delhi studios (e.g., "Arey yaar, scene abhi khatam nahi hua — hold your breath and deliver the punch!"), using Roman script ONLY (do NOT use Devanagari or stiff textbook translation).';
   }
   if (lower.includes('hindi')) {
-    return 'Hindi Style Rule: Write natural, dramatic spoken Hindi in Devanagari script with authentic emotional cadence and theatrical rhythm (avoid stiff literal translation).';
+    return 'Hindi Style Rule: Write natural, dramatic spoken Hindi in Devanagari script with authentic emotional cadence and theatrical rhythm (avoid stiff literal translation or English mixing).';
   }
-  return `Language Rule: Write natural idiomatic spoken ${language || 'English'} suitable for voice-acting performance with crisp breath pauses.`;
+  return `Language Rule: Write natural idiomatic spoken ${language || 'English'} suitable for voice-acting performance with crisp breath pauses, using ${language || 'English'} exclusively.`;
 }
 
 async function isSharedProxyAvailable(): Promise<boolean> {
-  if (typeof window === 'undefined' || typeof fetch === 'undefined') return false;
-  if (cachedSharedProxyAvailable !== null) return cachedSharedProxyAvailable;
-  try {
-    const res = await fetch('/api/health');
-    if (!res.ok) {
-      cachedSharedProxyAvailable = false;
-      return false;
-    }
-    const data = (await res.json()) as {sharedGeminiProxy?: boolean};
-    cachedSharedProxyAvailable = Boolean(data?.sharedGeminiProxy);
-    return cachedSharedProxyAvailable;
-  } catch {
-    cachedSharedProxyAvailable = false;
-    return false;
-  }
+  // Strict BYOK-only mode: never fall back to any shared developer/server API key.
+  cachedSharedProxyAvailable = false;
+  return false;
 }
 
 type GenerateParams = Omit<Parameters<GoogleGenAI['models']['generateContent']>[0], 'model'> & {
@@ -628,6 +638,7 @@ ${params.customPrompt ? `Custom User Scene Prompt: ${params.customPrompt}` : 'Mo
 Total target duration: ${targetDuration} seconds.
 Language WPM baseline: ${wpmCal.min}–${wpmCal.max} WPM.
 ${buildLanguageVoiceGuidance(targetLanguage)}
+${buildStrictSingleLanguageDirective(targetLanguage, 'title, sceneSummary, directorBrief, lines[].speaker, lines[].text, and lines[].emotionCue')}
 
 Produce 3 to 5 timed dialogue/narration lines that fit within ${targetDuration} seconds total, written naturally in ${targetLanguage} with clear acting emotion cues. Provide specific targetPitchHz (between 75 and 360) and targetWpm (between ${wpmCal.min} and ${wpmCal.max}).
 Return strictly valid JSON with keys: title, sceneSummary, directorBrief, targetPitchHz, targetWpm, lines (array of {id, speaker, text, emotionCue, startSec, endSec}).`;
@@ -737,6 +748,7 @@ export function buildTranslationPrompt(params: TranslateScriptParams): string {
 Genre / Style: ${params.genreName}
 Current Director Brief: ${params.directorBrief || 'Maintain natural vocal pacing.'}
 ${buildLanguageVoiceGuidance(params.toLanguage)}
+${buildStrictSingleLanguageDirective(params.toLanguage, 'directorBrief, lines[].speaker, lines[].text, and lines[].emotionCue')}
 
 Rules:
 - Keep EVERY line's id, startSec, and endSec timing intact so it still fits the practice cue bar.
@@ -859,6 +871,7 @@ export interface DetectCuesParams {
   audioBase64?: string;
   audioMimeType?: string;
   detectedLipWindows?: LipActivityWindow[];
+  uiLanguage?: string;
 }
 
 export interface DetectCuesResponse {
@@ -926,6 +939,8 @@ ${params.videoNotes ? `User scene notes: ${params.videoNotes}` : ''}
 Rules:
 - Anchor startSec and endSec strictly to the measured speech/motion windows above when provided (all within 0 to ${safeDur} seconds).
 - Write clear, playable voice-acting cue lines and emotion beats in ${targetLanguage} tailored to ${params.genre || 'Anime & Character Dubbing'}. Do NOT claim you heard spoken words that are not provided.
+${buildStrictSingleLanguageDirective(targetLanguage, 'lines[].speaker, lines[].text, and lines[].emotionCue')}
+${buildStrictSingleLanguageDirective(params.uiLanguage || targetLanguage, 'sceneSummary')}
 Return strictly valid JSON: {"sceneSummary": string, "lines": [{"id": string, "speaker": string, "text": string, "emotionCue": string, "startSec": number, "endSec": number}]}`;
 
     try {
@@ -961,7 +976,9 @@ ${params.videoNotes ? `User scene notes: ${params.videoNotes}` : ''}
 
 Task:
 1. Analyze the actual acoustic scene, vocal energy, breathing/pauses, emotion, and any speech or non-speech SFX directly from the raw audio (do NOT hallucinate spoken dialogue if the clip is music, ambient, or silent; describe what is actually heard in "detectedOriginalTranscript").
-2. Create playable dubbing/narration cue markers in ${targetLanguage} aligned tightly to the real speech/action timestamps in "lines", with startSec and endSec strictly within 0 to ${safeDur} seconds and acting emotion cues matching the scene's energy.`
+2. Create playable dubbing/narration cue markers in ${targetLanguage} aligned tightly to the real speech/action timestamps in "lines", with startSec and endSec strictly within 0 to ${safeDur} seconds and acting emotion cues matching the scene's energy.
+${buildStrictSingleLanguageDirective(targetLanguage, 'lines[].speaker, lines[].text, and lines[].emotionCue')}
+${buildStrictSingleLanguageDirective(params.uiLanguage || targetLanguage, 'sceneSummary')}`
     : `Generate timed voice-over practice beat markers for an uploaded media clip.
 Clip filename: ${params.fileName || 'uploaded_clip.mp4'}
 Clip duration: ${safeDur} seconds
@@ -970,7 +987,9 @@ Target genre/style: ${params.genre || 'Anime & Character Dubbing'}
 ${lipWindowsSummary}
 ${params.videoNotes ? `User scene notes: ${params.videoNotes}` : ''}
 
-Anchor lines to the measured activity windows when available, with startSec and endSec strictly within 0 to ${safeDur} seconds.`;
+Anchor lines to the measured activity windows when available, with startSec and endSec strictly within 0 to ${safeDur} seconds.
+${buildStrictSingleLanguageDirective(targetLanguage, 'lines[].speaker, lines[].text, and lines[].emotionCue')}
+${buildStrictSingleLanguageDirective(params.uiLanguage || targetLanguage, 'sceneSummary')}`;
 
   // Non-Gemini audio-capable model (e.g. openai gpt-4o-audio-preview / openrouter google/gemini-*)
   if (active.provider !== 'gemini' && activeSupportsAudio && hasRealAudio) {
@@ -1045,6 +1064,7 @@ export interface AnalyzeVoiceParams {
   audioWavBase64?: string;
   script?: string;
   language: string;
+  uiLanguage?: string;
   genre: string;
   mimicTarget?: string;
   telemetrySummary: {
@@ -1166,6 +1186,11 @@ export async function analyzeVoiceTake(
     : 'Script Mode: Raw Audio Voice Check (NO script provided — coach purely from vocal delivery, emotional constancy, tone, breath, projection, and acoustic stability).';
 
   const wpmCal = getLanguageWpmRange(params.language || 'English');
+  const feedbackLanguage = (params.uiLanguage || loadUiLanguagePreference() || params.language || 'English').trim();
+  const feedbackDirective = buildStrictSingleLanguageDirective(
+    feedbackLanguage,
+    'directorNote, demoCoachingCue, spokenCoachScript, detectedBreaks[].summary, detectedBreaks[].physicalFix, coachingPillars[].pillar, coachingPillars[].insight, coachingPillars[].drillFix, missingElements[].area, missingElements[].finding, and missingElements[].fixAction',
+  );
   const active = getActiveAiDescriptor();
   const secondaryGemini = getSecondaryGeminiSlot();
   const activeSupportsAudio =
@@ -1235,7 +1260,8 @@ Coaching Instructions (CRITICAL):
 - Treat the raw acoustic voice behavior as primary truth—never say "needs transcript" or complain if no script is supplied.
 - Diagnose where the voice cracked, thinned out, lost cord closure, dropped breath at phrase endings, or lost constancy when pushing emotion/intensity.
 - Give concrete physical/vocal fixes (diaphragm breath anchor before peaks, open pharynx/"yawn-sigh" throat release, forward mask placement, steady airflow, off-axis mic distance).
-- Populate 5 "coachingPillars" covering: Emotional Range & Projection, Breath Control & Stamina, Vocal Constancy Under Intensity, Pacing & Pauses, Mic Proximity & Clarity.
+- Populate 5 "coachingPillars" covering (in ${feedbackLanguage}): Emotional Range & Projection, Breath Control & Stamina, Vocal Constancy Under Intensity, Pacing & Pauses, and Mic Proximity & Clarity — translate each pillar name and all text naturally into ${feedbackLanguage}.
+- ${feedbackDirective}
 ${sharedJsonInstruction}`;
 
     try {
@@ -1276,8 +1302,9 @@ CRITICAL COACHING INSTRUCTIONS:
 1. Do NOT judge merely by words or ask for a transcript—listen directly to vocal texture, breath airflow, throat constriction, cord closure, emotional builds, pitch constancy, and physical projection.
 2. Verify and explain EVERY break, crack, strain spike, breath fade, or clipping peak detected in the audio (what shifted in the actor's voice and why emotion/push caused it).
 3. Provide physical, actionable vocal technique fixes (diaphragmatic breath anchor before intense phrases, open throat/soft palate space so emotion doesn't pinch the larynx, vocal fry recovery, steady subglottic air support through final syllables, mic distance).
-4. Populate 5 "coachingPillars" covering: Emotional Range & Projection, Breath Control & Stamina, Vocal Constancy Under Intensity, Pacing & Pauses, Mic Proximity & Clarity.
-5. Write a warm, direct 2-3 sentence "spokenCoachScript" designed to be spoken aloud to the actor right after their take.
+4. Populate 5 "coachingPillars" covering these concepts translated into ${feedbackLanguage}: Emotional Range & Projection, Breath Control & Stamina, Vocal Constancy Under Intensity, Pacing & Pauses, and Mic Proximity & Clarity.
+5. Write a warm, direct 2-3 sentence "spokenCoachScript" designed to be spoken aloud to the actor right after their take in ${feedbackLanguage}.
+6. ${feedbackDirective}
 ${sharedJsonInstruction}`,
   };
 
@@ -1606,6 +1633,7 @@ export async function adaptScriptAndRecommendFx(
 
 Language: ${targetLanguage}
 ${buildLanguageVoiceGuidance(targetLanguage)}
+${buildStrictSingleLanguageDirective(targetLanguage, 'adaptedTitle, directorBrief, fxRationale, lines[].speaker, lines[].text, and lines[].emotionCue')}
 Genre / Vocal Style: ${params.genreName}
 ${params.mimicTarget ? `Character / Archetype: ${params.mimicTarget}` : ''}
 ${params.sceneIntent ? `User Direction / Intent: ${params.sceneIntent}` : ''}

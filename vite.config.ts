@@ -54,7 +54,7 @@ export default defineConfig(() => {
           ],
         },
         workbox: {
-          maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
+          maximumFileSizeToCacheInBytes: 12 * 1024 * 1024,
           cleanupOutdatedCaches: true,
           skipWaiting: true,
           clientsClaim: true,
@@ -115,6 +115,10 @@ export default defineConfig(() => {
     },
     define: {
       'import.meta.env.VITE_GEMINI_API_KEY': JSON.stringify(''),
+    },
+    build: {
+      sourcemap: false,
+      minify: true,
     },
     server: {
       hmr: false,

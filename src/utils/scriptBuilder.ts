@@ -1,4 +1,5 @@
 import type {ScriptCueLine} from '../data/voiceCatalog';
+import {tKey} from './i18n';
 
 const CJK_THAI_CHAR_REGEX =
   /[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\uac00-\ud7af\u0e00-\u0e7f]/g;
@@ -29,8 +30,11 @@ export function estimateSpeakingUnits(text: string): number {
 export function buildTimedScriptLines(
   rawText: string,
   targetWpm = 135,
-  defaultSpeaker = 'TALENT',
+  defaultSpeaker?: string,
+  uiLanguage = 'English',
 ): {lines: ScriptCueLine[]; totalDurationSec: number} {
+  const safeSpeaker = defaultSpeaker || tKey(uiLanguage, 'drill.defaultSpeaker', undefined, 'TALENT');
+  const defaultCue = tKey(uiLanguage, 'drill.scriptBuilderCue', undefined, 'Deliver clearly with natural breath phrasing');
   const safeWpm = Math.max(70, Math.min(240, Number(targetWpm) || 135));
   const rawChunks = rawText
     .split(/\r?\n+/)
@@ -56,7 +60,7 @@ export function buildTimedScriptLines(
   let cursorSec = 0;
 
   segments.forEach((segment, idx) => {
-    let speaker = defaultSpeaker;
+    let speaker = safeSpeaker;
     let text = segment;
 
     // Supports Latin, Devanagari, CJK, Arabic, Cyrillic, etc. speaker labels with : or full-width ：
@@ -75,7 +79,7 @@ export function buildTimedScriptLines(
       id: `custom-line-${idx + 1}`,
       speaker,
       text,
-      emotionCue: 'Deliver clearly with natural breath phrasing',
+      emotionCue: defaultCue,
       startSec,
       endSec,
     });
@@ -95,8 +99,11 @@ export function validateAndNormalizeDrillLines(
   rawLines: unknown,
   targetDurationSec = 20,
   targetWpm = 135,
+  uiLanguage = 'English',
 ): ScriptCueLine[] {
   if (!Array.isArray(rawLines)) return [];
+  const defaultSpeaker = tKey(uiLanguage, 'drill.defaultSpeaker', undefined, 'TALENT');
+  const neutralCue = tKey(uiLanguage, 'drill.scriptBuilderNeutralCue', undefined, 'Natural expressive delivery');
   const cleaned = rawLines
     .filter((item): item is Partial<ScriptCueLine> => Boolean(item && typeof item === 'object'))
     .map((item, idx) => ({
@@ -104,12 +111,12 @@ export function validateAndNormalizeDrillLines(
       speaker:
         typeof item.speaker === 'string' && item.speaker.trim()
           ? item.speaker.trim().toUpperCase()
-          : 'TALENT',
+          : defaultSpeaker,
       text: typeof item.text === 'string' ? item.text.trim() : '',
       emotionCue:
         typeof item.emotionCue === 'string' && item.emotionCue.trim()
           ? item.emotionCue.trim()
-          : 'Natural expressive delivery',
+          : neutralCue,
       startSec: Number(item.startSec),
       endSec: Number(item.endSec),
     }))

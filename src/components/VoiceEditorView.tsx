@@ -5,7 +5,14 @@ import {
   getLocalizedVoiceGenres,
   getLocalizedGenreById,
 } from '../data/voiceCatalog';
-import {getUiStrings} from '../utils/i18n';
+import {
+  formatLocaleNumber,
+  getUiStrings,
+  msg,
+  resolveUiMessage,
+  tKey,
+  type UiMessage,
+} from '../utils/i18n';
 import {ProAudioEditor, type StudioTake} from './ProAudioEditor';
 import {toLocalDateKey, type StoredRecordingEntry} from '../utils/gateAndStorage';
 import {
@@ -56,10 +63,11 @@ export const VoiceEditorView: React.FC<VoiceEditorViewProps> = React.memo(({
     () =>
       localizedGenres.map((g) => (
         <option key={g.id} value={g.id}>
-          {g.name} ({g.targetPitchMinHz}-{g.targetPitchMaxHz} Hz)
+          {g.name} ({formatLocaleNumber(uiLanguage, g.targetPitchMinHz)}–
+          {formatLocaleNumber(uiLanguage, g.targetPitchMaxHz)} Hz)
         </option>
       )),
-    [localizedGenres],
+    [localizedGenres, uiLanguage],
   );
   const [selectedGenreId, setSelectedGenreId] = useState(VOICE_GENRES[0].id);
   const genre = useMemo(
@@ -70,7 +78,7 @@ export const VoiceEditorView: React.FC<VoiceEditorViewProps> = React.memo(({
   const [decodedTakes, setDecodedTakes] = useState<StudioTake[]>([]);
   const [isDecoding, setIsDecoding] = useState(false);
   const [isImporting, setIsImporting] = useState(false);
-  const [importError, setImportError] = useState('');
+  const [importError, setImportError] = useState<UiMessage>(null);
   const [currentDecodedTake, setCurrentDecodedTake] = useState<StudioTake | null>(null);
   const [isAiTailoringFx, setIsAiTailoringFx] = useState(false);
   const [recommendedFxUpdate, setRecommendedFxUpdate] = useState<{
@@ -310,7 +318,7 @@ export const VoiceEditorView: React.FC<VoiceEditorViewProps> = React.memo(({
       setImportError(
         sanitizeUserFacingStudioError(
           err,
-          'Could not calculate suggested voice settings right now. Please try again.',
+          tKey(uiLanguage, 'voiceEditor.suggestFxFailed'),
           uiLanguage,
         ),
       );
@@ -360,12 +368,12 @@ export const VoiceEditorView: React.FC<VoiceEditorViewProps> = React.memo(({
           </Tactile3DButton>
 
           <label htmlFor="voice-editor-genre" className="sr-only">
-            Vocal FX preset genre
+            {tKey(uiLanguage, 'voiceEditor.presetGenreAria')}
           </label>
           <select
             id="voice-editor-genre"
             name="voiceEditorGenre"
-            aria-label="Vocal FX preset genre"
+            aria-label={tKey(uiLanguage, 'voiceEditor.presetGenreAria')}
             value={selectedGenreId}
             onChange={(e) => setSelectedGenreId(e.target.value)}
             className="w-full sm:w-auto max-w-full min-h-[40px] rounded-lg border border-slate-700 bg-[#11151E] px-3 text-xs sm:text-sm text-slate-100"
@@ -380,13 +388,17 @@ export const VoiceEditorView: React.FC<VoiceEditorViewProps> = React.memo(({
         phase={importSim.phase}
         theme="harmonic_stems"
         compact
-        label={isImporting ? 'Decoding & Analyzing Imported Audio...' : 'Hydrating Studio Vocal Cache...'}
-        sublabel="Measuring PCM dynamics, vocal pitch tracks & OLA waveform peaks"
+        label={
+          isImporting
+            ? tKey(uiLanguage, 'voiceEditor.decodingAudio')
+            : tKey(uiLanguage, 'voiceEditor.hydratingCache')
+        }
+        sublabel={tKey(uiLanguage, 'voiceEditor.decodingSublabel')}
       />
 
       {importError && (
         <div className="rounded-lg border border-red-500/40 bg-red-500/10 px-4 py-2.5 text-xs text-red-200">
-          {importError}
+          {resolveUiMessage(uiLanguage, importError)}
         </div>
       )}
 

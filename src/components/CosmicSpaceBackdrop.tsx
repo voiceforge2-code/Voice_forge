@@ -450,16 +450,15 @@ export const CosmicSpaceBackdrop: React.FC<{paused?: boolean}> = React.memo(
 
     return (
       <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
-        <video
-          ref={videoRef}
-          autoPlay
-          muted
-          loop
-          playsInline
-          className={`absolute inset-0 h-full w-full object-cover ${
-            paused ? 'invisible opacity-0' : 'opacity-42'
+        <div
+          aria-hidden="true"
+          className={`absolute inset-0 h-full w-full ${
+            paused ? 'invisible opacity-0' : 'opacity-100'
           }`}
-          src="/assets/aistudio/hailuo-03_i_want_this_for_my_website_and_app_interface_or_page_with3D_cosmic_creator_world-0_a6041ff5.mp4"
+          style={{
+            background:
+              'radial-gradient(ellipse at 20% 25%, rgba(14, 116, 144, 0.22), transparent 52%), radial-gradient(ellipse at 78% 22%, rgba(88, 28, 135, 0.22), transparent 55%), radial-gradient(ellipse at 52% 82%, rgba(180, 83, 9, 0.14), transparent 55%), #05070e',
+          }}
         />
         <canvas
           ref={canvasRef}

@@ -1,7 +1,15 @@
 import React, {useEffect, useMemo, useRef, useState} from 'react';
 import {Database, KeyRound, Smartphone, Trash2, ShieldCheck, User as UserIcon} from 'lucide-react';
 import {getIdbStorageEstimate} from '../utils/gateAndStorage';
-import {getUiStrings} from '../utils/i18n';
+import {
+  formatLocaleNumber,
+  getUiStrings,
+  msg,
+  resolveUiMessage,
+  tKey,
+  tPlural,
+  type UiMessage,
+} from '../utils/i18n';
 import {getCardTypography, getPageTypography} from '../utils/cosmicTypography';
 import {PWAInstallButton} from './PWAInstallButton';
 import {AiProviderVault} from './AiProviderVault';
@@ -45,11 +53,7 @@ export const SettingsView: React.FC<SettingsViewProps> = React.memo(({
     [],
   );
 
-  const langLower = uiLanguage.toLowerCase();
-  const isHinglish = langLower.includes('hinglish');
-  const isHindi = !isHinglish && (langLower.includes('hindi') || langLower.includes('हिन्दी'));
-
-  const [resetNotice, setResetNotice] = useState('');
+  const [resetNotice, setResetNotice] = useState<UiMessage>(null);
   const [confirmResetOpen, setConfirmResetOpen] = useState(false);
   const [idbStats, setIdbStats] = useState<{usageMb: number; quotaMb: number} | null>(null);
   const resetTimerRef = useRef<number | null>(null);
@@ -73,15 +77,9 @@ export const SettingsView: React.FC<SettingsViewProps> = React.memo(({
   const confirmResetProgress = () => {
     onResetProgress();
     setConfirmResetOpen(false);
-    setResetNotice(
-      isHindi
-        ? 'आपकी प्रगति, सहेजी गई रिकॉर्डिंग, AI स्कोर, WPM और दैनिक स्ट्रीक शून्य पर रीसेट कर दिए गए हैं।'
-        : isHinglish
-        ? 'Aapki progress, saved recordings, AI scores, WPM aur daily streak zero par reset ho gaye hain.'
-        : 'Your progress, saved recordings, AI scores, WPM, and daily streak have been reset to zero.',
-    );
+    setResetNotice(msg('settings.resetDoneNotice'));
     if (resetTimerRef.current) window.clearTimeout(resetTimerRef.current);
-    resetTimerRef.current = window.setTimeout(() => setResetNotice(''), 5000);
+    resetTimerRef.current = window.setTimeout(() => setResetNotice(null), 5000);
   };
 
   return (
@@ -99,24 +97,12 @@ export const SettingsView: React.FC<SettingsViewProps> = React.memo(({
             <UserIcon className="w-5 h-5 text-amber-400 mt-0.5 shrink-0" />
             <div>
               <h2 className={`${pwaTypo.titleClass} text-xl font-bold`}>
-                {isHindi
-                  ? 'उपयोगकर्ता प्रोफ़ाइल और खाता सेटिंग्स'
-                  : isHinglish
-                  ? 'User Profile aur Account Settings'
-                  : 'User Profile & Account Settings'}
+                {tKey(uiLanguage, 'settings.profileTitle')}
               </h2>
               <p className={`${pwaTypo.bodyClass} text-sm mt-0.5`}>
                 {currentUser
-                  ? isHindi
-                    ? `${currentUser.email} के रूप में साइन इन हैं। अपनी प्रोफ़ाइल, सुरक्षा सेटिंग्स प्रबंधित करें या खाता हटाएँ।`
-                    : isHinglish
-                    ? `${currentUser.email} ke roop mein sign in hain. Profile, security manage karein ya account delete karein.`
-                    : `Signed in as ${currentUser.email}. Manage your profile, security settings, or delete your account.`
-                  : isHindi
-                  ? 'अपनी क्रिएटर प्रोफ़ाइल और खाता सेटिंग्स के लिए ईमेल या Google से साइन इन करें।'
-                  : isHinglish
-                  ? 'Apni creator profile ke liye Email ya Google se Sign In karein.'
-                  : 'Sign in with Email or Google to sync your creator profile.'}
+                  ? tKey(uiLanguage, 'settings.profileSignedInDesc', {email: currentUser.email})
+                  : tKey(uiLanguage, 'settings.profileGuestDesc')}
               </p>
             </div>
           </div>
@@ -127,7 +113,7 @@ export const SettingsView: React.FC<SettingsViewProps> = React.memo(({
               onClick={onOpenProfile}
               className="min-h-[40px] px-4 rounded-xl text-xs font-bold whitespace-nowrap"
             >
-              {isHindi ? 'प्रोफ़ाइल और खाता हटाना' : isHinglish ? 'Profile aur Account Delete' : 'Manage Profile & Delete'}
+              {tKey(uiLanguage, 'settings.manageProfileDeleteBtn')}
             </Tactile3DButton>
           ) : (
             <Tactile3DButton
@@ -136,7 +122,7 @@ export const SettingsView: React.FC<SettingsViewProps> = React.memo(({
               onClick={onOpenAuth}
               className="min-h-[40px] px-4 rounded-xl text-xs font-bold whitespace-nowrap"
             >
-              {isHindi ? 'साइन इन / प्रोफ़ाइल' : isHinglish ? 'Sign In / Profile' : 'Sign In / Profile'}
+              {tKey(uiLanguage, 'settings.signInProfileBtn')}
             </Tactile3DButton>
           )}
         </div>
@@ -164,9 +150,9 @@ export const SettingsView: React.FC<SettingsViewProps> = React.memo(({
         <div className="vf-cosmic-subcard rounded-lg p-4 space-y-1.5 text-xs">
           <CosmicSceneBackdrop variant="settings_offline_card" />
           <div className="vf-text-plate-compact space-y-1">
-            <div className={`${offlineTypo.titleClass} text-sm font-bold`}>{t.settingsOfflineTitle || 'Works 100% Offline (No Key Required)'}</div>
+            <div className={`${offlineTypo.titleClass} text-sm font-bold`}>{t.settingsOfflineTitle}</div>
             <p className={`${offlineTypo.bodyClass} leading-relaxed`}>
-              {t.settingsOfflineDesc || 'Mic recording, live pitch/dB telemetry, character presets, Voice FX rack, multi-track Video Editor, Vocal Stem Splitter, WAV/MP3/WebM export, and speech synthesis work offline without any API key.'}
+              {t.settingsOfflineDesc}
             </p>
           </div>
         </div>
@@ -180,10 +166,10 @@ export const SettingsView: React.FC<SettingsViewProps> = React.memo(({
             <Smartphone className="w-5 h-5 text-emerald-400 mt-0.5 shrink-0" />
             <div>
               <h2 className={`${pwaTypo.titleClass} text-xl font-bold`}>
-                {t.settingsPwaTitle || 'Cross-Platform App Installation (PWA)'}
+                {t.settingsPwaTitle}
               </h2>
               <p className={`${pwaTypo.bodyClass} text-sm mt-0.5`}>
-                {t.settingsPwaDesc || 'Install VoiceForge on Windows, macOS, Android, and iOS for full-screen standalone studio access and offline guide caching.'}
+                {t.settingsPwaDesc}
               </p>
             </div>
           </div>
@@ -199,18 +185,10 @@ export const SettingsView: React.FC<SettingsViewProps> = React.memo(({
             <ShieldCheck className="w-5 h-5 text-cyan-400 mt-0.5 shrink-0" />
             <div>
               <h2 className={`${pwaTypo.titleClass} text-lg font-bold`}>
-                {isHindi
-                  ? 'गोपनीयता नीति, नियम और डेटा प्रकटीकरण'
-                  : isHinglish
-                  ? 'Privacy Policy, Terms aur Data Disclosure'
-                  : 'Privacy Policy, Terms & Data Disclosure'}
+                {tKey(uiLanguage, 'settings.legalCardTitle')}
               </h2>
               <p className={`${pwaTypo.bodyClass} text-sm mt-0.5`}>
-                {isHindi
-                  ? 'डिवाइस अनुमतियाँ (माइक, कैमरा), वेंडर दायित्व, 18 वर्ष से कम सुरक्षा, डेटा अधिकार, नॉमिनी विकल्प और 90-दिन शिकायत निवारण देखें।'
-                  : isHinglish
-                  ? 'Device permissions (Mic, Camera), vendor responsibility, under-18 safeguards, user rights, nominee option aur 90-day grievance details dekhein.'
-                  : 'Review device permissions (Microphone, Camera), vendor accountability, under-18 safeguards, user rights, nominee option, and 90-day grievance redressal.'}
+                {tKey(uiLanguage, 'settings.legalCardDesc')}
               </p>
             </div>
           </div>
@@ -221,7 +199,7 @@ export const SettingsView: React.FC<SettingsViewProps> = React.memo(({
               onClick={() => onOpenLegal?.('privacy')}
               className="min-h-[40px] px-4 rounded-xl text-xs font-bold text-amber-300 whitespace-nowrap"
             >
-              {isHindi ? 'गोपनीयता नीति' : isHinglish ? 'Privacy Policy' : 'View Privacy Policy'}
+              {tKey(uiLanguage, 'settings.viewPrivacyBtn')}
             </Tactile3DButton>
             <Tactile3DButton
               type="button"
@@ -229,7 +207,7 @@ export const SettingsView: React.FC<SettingsViewProps> = React.memo(({
               onClick={() => onOpenLegal?.('terms')}
               className="min-h-[40px] px-4 rounded-xl text-xs font-bold text-cyan-300 whitespace-nowrap"
             >
-              {isHindi ? 'नियम और शर्तें' : isHinglish ? 'Terms & Conditions' : 'Terms & Conditions'}
+              {tKey(uiLanguage, 'settings.termsBtn')}
             </Tactile3DButton>
           </div>
         </div>
@@ -243,15 +221,22 @@ export const SettingsView: React.FC<SettingsViewProps> = React.memo(({
           <div className={`vf-text-plate-compact inline-flex items-center gap-2 ${storageTypo.bodyClass}`}>
             <Database className="w-4 h-4 text-amber-400 shrink-0" />
             <span>
-              {t.settingsStorageTitle || 'Local Storage'}:{' '}
-              <strong className={`${storageTypo.titleClass} text-sm font-bold`}>{recordingsCount}</strong>{' '}
-              {t.settingsStorageSavedTakes || (recordingsCount === 1 ? 'saved vocal take' : 'saved vocal takes')}
+              {t.settingsStorageTitle}:{' '}
+              <strong className={`${storageTypo.titleClass} text-sm font-bold`}>
+                {formatLocaleNumber(uiLanguage, recordingsCount)}
+              </strong>{' '}
+              {tPlural(uiLanguage, 'meta.savedRecording', recordingsCount, {
+                count: formatLocaleNumber(uiLanguage, recordingsCount),
+              })}
             </span>
           </div>
           {idbStats && (
             <span className="vf-text-plate-compact inline-block tabular-nums">
               <span className={`${storageTypo.valueClass} text-xs font-bold`}>
-                Used {idbStats.usageMb} MB / {idbStats.quotaMb} MB quota
+                {tKey(uiLanguage, 'meta.usedMbQuota', {
+                  used: formatLocaleNumber(uiLanguage, idbStats.usageMb, {maximumFractionDigits: 1}),
+                  quota: formatLocaleNumber(uiLanguage, idbStats.quotaMb, {maximumFractionDigits: 1}),
+                })}
               </span>
             </span>
           )}
@@ -270,7 +255,7 @@ export const SettingsView: React.FC<SettingsViewProps> = React.memo(({
           <div className="vf-text-plate-compact">
             <h2 className={`${resetTypo.titleClass} text-lg font-bold`}>{t.resetProgressBtn}</h2>
             <p className={`${resetTypo.bodyClass} text-xs mt-1`}>
-              Clears your saved voice recordings, scores, WPM logs, and daily practice streak back to zero.
+              {tKey(uiLanguage, 'settings.resetDesc')}
             </p>
           </div>
           <Tactile3DButton
@@ -296,10 +281,10 @@ export const SettingsView: React.FC<SettingsViewProps> = React.memo(({
           >
             <div className="space-y-1">
               <h3 id="reset-confirm-title" className={`${resetTypo.titleClass} text-sm font-bold text-red-300`}>
-                Confirm Progress &amp; Recordings Reset
+                {tKey(uiLanguage, 'settings.resetConfirmTitle')}
               </h3>
               <p className={`${resetTypo.bodyClass} text-xs`}>
-                This permanently removes all saved studio takes from local device storage, along with your streak, XP, scores, and WPM logs. Saved AI keys stay untouched.
+                {tKey(uiLanguage, 'settings.resetConfirmBody')}
               </p>
             </div>
             <div className="flex flex-wrap items-center justify-end gap-2">
@@ -316,7 +301,7 @@ export const SettingsView: React.FC<SettingsViewProps> = React.memo(({
                 className="min-h-[36px] inline-flex items-center gap-1.5 rounded-md bg-red-600 hover:bg-red-500 px-3.5 py-1.5 vf-font-montserrat text-xs font-bold text-white"
               >
                 <Trash2 className="w-3.5 h-3.5" />
-                <span>Yes, Reset All Progress</span>
+                <span>{tKey(uiLanguage, 'settings.resetConfirmBtn')}</span>
               </button>
             </div>
           </div>
@@ -324,7 +309,7 @@ export const SettingsView: React.FC<SettingsViewProps> = React.memo(({
 
         {resetNotice && (
           <p role="status" className="text-xs font-medium vf-ink-emerald">
-            {resetNotice}
+            {resolveUiMessage(uiLanguage, resetNotice)}
           </p>
         )}
       </section>

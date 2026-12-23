@@ -138,18 +138,15 @@ function getEnvVar(name: string): string {
 
 export function getAuthEnvConfig() {
   const sb = getSupabaseConfig();
-  const firebaseApiKey = getEnvVar('VITE_FIREBASE_API_KEY');
   return {
-    firebaseApiKey,
     supabaseUrl: sb.url,
     supabaseAnonKey: sb.anonKey,
-    hasFirebase: Boolean(firebaseApiKey),
     hasSupabase: sb.configured,
   };
 }
 
 export function isEmailAuthConfigured(): boolean {
-  return isSupabaseConfigured() || Boolean(getEnvVar('VITE_FIREBASE_API_KEY'));
+  return isSupabaseConfigured();
 }
 
 export function isAuthProviderConfigured(provider: AuthProviderType): boolean {
@@ -164,20 +161,20 @@ export function getStoredAuthSession(): AuthSession | null {
 
     const raw = localStorage.getItem(AUTH_SESSION_KEY);
     if (!raw) return null;
-    const parsed = JSON.parse(raw) as AuthSession;
+    const parsed = JSON.parse(raw) as Partial<AuthSession>;
     if (
       !parsed ||
       !parsed.user ||
       !parsed.user.email ||
-      !parsed.token ||
-      parsed.token.startsWith('jwt_vf_') ||
+      (typeof parsed.token === 'string' && parsed.token.startsWith('jwt_vf_')) ||
       parsed.user.email.endsWith('@voiceforge.oauth') ||
       parsed.user.emailVerified !== true
     ) {
       localStorage.removeItem(AUTH_SESSION_KEY);
       return null;
     }
-    return parsed;
+    // Never rely on a duplicated access_token in localStorage; Supabase Auth holds the real session token.
+    return {token: '', user: parsed.user};
   } catch {
     return null;
   }
@@ -189,7 +186,8 @@ export function saveAuthSession(session: AuthSession): void {
     return;
   }
   try {
-    localStorage.setItem(AUTH_SESSION_KEY, JSON.stringify(session));
+    // Store non-sensitive user profile metadata only — do not duplicate access_token in localStorage.
+    localStorage.setItem(AUTH_SESSION_KEY, JSON.stringify({user: session.user}));
   } catch {
     // ignore
   }
@@ -1038,17 +1036,69 @@ export async function updateUserPassword(
   }
 }
 
-export async function deleteUserAccount(_userId: string): Promise<void> {
-  try {
-    if (isSupabaseConfigured()) {
-      try {
-        await supabase.rpc('delete_user');
-      } catch (err) {
-        console.error('[VoiceForge Auth] Account delete RPC note:', err);
-      }
-      await supabase.auth.signOut().catch(() => null);
-    }
-  } finally {
-    clearAuthSession();
+const USER_STUDIO_LOCAL_KEYS = [
+  'voiceforge_progress_v1',
+  'voiceforge_recordings_v1',
+  'voiceforge_favorites_v1',
+  'voiceforge_bonus_xp_v1',
+  'voiceforge_active_take_v1',
+  'voiceforge_arena_state_v1',
+  'voiceforge_byok_key_v1',
+  'voiceforge_ai_providers_v1',
+  'voiceforge_api_config_v1',
+];
+
+const USER_STUDIO_IDB_NAMES = [
+  'voiceforge_idb',
+  'voiceforge_db_v1',
+  'voiceforge_arena_idb',
+];
+
+function deleteIndexedDbDatabase(dbName: string): Promise<void> {
+  if (typeof window === 'undefined' || !('indexedDB' in window) || !window.indexedDB) {
+    return Promise.resolve();
   }
+  return new Promise((resolve) => {
+    try {
+      const req = window.indexedDB.deleteDatabase(dbName);
+      req.onsuccess = () => resolve();
+      req.onerror = () => resolve();
+      req.onblocked = () => resolve();
+    } catch {
+      resolve();
+    }
+  });
+}
+
+export async function purgeLocalStudioData(): Promise<void> {
+  clearAuthSession();
+  if (typeof window === 'undefined') return;
+  try {
+    for (const key of USER_STUDIO_LOCAL_KEYS) {
+      localStorage.removeItem(key);
+    }
+  } catch {
+    // ignore storage access errors
+  }
+  await Promise.all(USER_STUDIO_IDB_NAMES.map((name) => deleteIndexedDbDatabase(name)));
+}
+
+export async function deleteUserAccount(_userId: string): Promise<void> {
+  if (isSupabaseConfigured()) {
+    try {
+      const {error} = await supabase.rpc('delete_user');
+      if (error) {
+        console.error(
+          '[VoiceForge Auth] Account delete RPC error (ensure supabase_delete_user.sql is applied):',
+          error,
+        );
+        return;
+      }
+    } catch (err) {
+      console.error('[VoiceForge Auth] Account delete RPC exception:', err);
+      return;
+    }
+    await supabase.auth.signOut().catch(() => null);
+  }
+  await purgeLocalStudioData();
 }

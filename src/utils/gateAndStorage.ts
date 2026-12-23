@@ -6,6 +6,7 @@ import {
   validateProviderApiKey,
   type AiProviderId,
 } from '../config/aiProviders';
+import {tKey} from './i18n';
 
 export interface StoredByokConfig {
   apiKey: string;
@@ -63,6 +64,7 @@ const LEGACY_RECORDINGS_STORAGE_KEY = 'voiceforge_recordings_v1';
 const FAVORITES_STORAGE_KEY = 'voiceforge_favorites_v1';
 const BONUS_XP_STORAGE_KEY = 'voiceforge_bonus_xp_v1';
 const UI_LANG_STORAGE_KEY = 'voiceforge_ui_lang_v1';
+const DUB_LANG_STORAGE_KEY = 'voiceforge_dub_lang_v1';
 const ACTIVE_TAKE_STORAGE_KEY = 'voiceforge_active_take_v1';
 
 export const IDB_NAME = 'voiceforge_idb';
@@ -165,13 +167,14 @@ function readLegacyLocalStorageRecordings(): StoredRecordingEntry[] {
 export async function loadStoredRecordingsFromIdb(): Promise<IdbLoadResult> {
   const legacyLs = readLegacyLocalStorageRecordings();
   const db = await openVoiceForgeIdb();
+  const uiLanguage = loadUiLanguagePreference();
   if (!db) {
     return {
       recordings: legacyLs,
       migratedCount: 0,
       error:
         typeof window !== 'undefined' && !window.indexedDB
-          ? 'IndexedDB is unavailable in this browser context. Recordings remain in session memory only.'
+          ? tKey(uiLanguage, 'errors.idbUnavailableMemory')
           : undefined,
     };
   }
@@ -185,7 +188,7 @@ export async function loadStoredRecordingsFromIdb(): Promise<IdbLoadResult> {
         rows.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
         resolve(rows);
       };
-      getReq.onerror = () => reject(getReq.error || new Error('Failed to read IndexedDB takes'));
+      getReq.onerror = () => reject(getReq.error || new Error(tKey(uiLanguage, 'errors.idbReadFailed')));
     });
 
     const legacyIdb = existing.length === 0 ? await readLegacyIdbDbRecordings() : [];
@@ -199,7 +202,7 @@ export async function loadStoredRecordingsFromIdb(): Promise<IdbLoadResult> {
         const store = tx.objectStore(IDB_RECORDINGS_STORE);
         toMigrate.forEach((item) => store.put(item));
         tx.oncomplete = () => resolve();
-        tx.onerror = () => reject(tx.error || new Error('Failed migrating recordings to IndexedDB'));
+        tx.onerror = () => reject(tx.error || new Error(tKey(uiLanguage, 'errors.idbMigrateFailed')));
       });
     }
 
@@ -216,7 +219,7 @@ export async function loadStoredRecordingsFromIdb(): Promise<IdbLoadResult> {
     return {
       recordings: [],
       migratedCount: 0,
-      error: err instanceof Error ? err.message : 'Unable to load recordings from IndexedDB.',
+      error: err instanceof Error ? err.message : tKey(uiLanguage, 'errors.idbLoadFailed'),
     };
   } finally {
     db.close();
@@ -272,14 +275,15 @@ async function clearOrDeleteIdb(
 export async function saveStoredRecordingItemToIdb(
   entry: StoredRecordingEntry,
 ): Promise<IdbWriteResult> {
+  const uiLanguage = loadUiLanguagePreference();
   const cleanEntry: StoredRecordingEntry = entry.audioBlob
     ? {...entry, audioBase64: undefined}
     : entry;
   return runIdbWrite(
     IDB_RECORDINGS_STORE,
-    'IndexedDB storage is unavailable in this environment. Export your take (.WAV / .MP3) to keep a permanent copy.',
-    'Device storage quota full (QuotaExceededError). Delete older saved takes or export them to free space—no existing takes were removed.',
-    'Failed to save recording to IndexedDB.',
+    tKey(uiLanguage, 'errors.idbSaveUnavailable'),
+    tKey(uiLanguage, 'errors.idbQuotaSave'),
+    tKey(uiLanguage, 'errors.idbSaveFailed'),
     (tx) => tx.objectStore(IDB_RECORDINGS_STORE).put(cleanEntry),
   );
 }
@@ -287,11 +291,12 @@ export async function saveStoredRecordingItemToIdb(
 export async function saveStoredRecordingsToIdb(
   recordings: StoredRecordingEntry[],
 ): Promise<IdbWriteResult> {
+  const uiLanguage = loadUiLanguagePreference();
   return runIdbWrite(
     IDB_RECORDINGS_STORE,
-    'IndexedDB storage is unavailable.',
-    'Device storage quota full. Delete unused recordings before saving new edits.',
-    'Failed to update recordings in IndexedDB.',
+    tKey(uiLanguage, 'errors.idbUpdateUnavailable'),
+    tKey(uiLanguage, 'errors.idbQuotaUpdate'),
+    tKey(uiLanguage, 'errors.idbUpdateFailed'),
     (tx) => {
       const store = tx.objectStore(IDB_RECORDINGS_STORE);
       store.clear();
@@ -308,11 +313,12 @@ export async function updateStoredRecordingAudioInIdb(
   audioBlob: Blob,
   mimeType: string,
 ): Promise<IdbWriteResult> {
+  const uiLanguage = loadUiLanguagePreference();
   return runIdbWrite(
     IDB_RECORDINGS_STORE,
-    'IndexedDB is unavailable for saving edited audio.',
-    'Device storage full while saving trimmed audio. Export or delete older takes first.',
-    'Failed updating audio in IndexedDB.',
+    tKey(uiLanguage, 'errors.idbAudioEditUnavailable'),
+    tKey(uiLanguage, 'errors.idbQuotaAudioEdit'),
+    tKey(uiLanguage, 'errors.idbAudioEditFailed'),
     (tx) => {
       const store = tx.objectStore(IDB_RECORDINGS_STORE);
       const req = store.get(id);
@@ -431,11 +437,12 @@ export interface StoredVideoProject {
 }
 
 export function saveVideoProjectToIdb(project: StoredVideoProject): Promise<IdbWriteResult> {
+  const uiLanguage = loadUiLanguagePreference();
   return runIdbWrite(
     IDB_PROJECTS_STORE,
-    'IndexedDB unavailable',
-    'Device storage quota full while saving video project.',
-    'Project write failed',
+    tKey(uiLanguage, 'errors.idbProjectUnavailable'),
+    tKey(uiLanguage, 'errors.idbProjectQuota'),
+    tKey(uiLanguage, 'errors.idbProjectFailed'),
     (tx) => tx.objectStore(IDB_PROJECTS_STORE).put(project),
   );
 }
@@ -483,6 +490,25 @@ export function saveUiLanguagePreference(language: string): void {
   if (typeof window === 'undefined' || !window.localStorage) return;
   try {
     window.localStorage.setItem(UI_LANG_STORAGE_KEY, language.trim() || 'English');
+  } catch {
+    // ignore small pref write error
+  }
+}
+
+export function loadDubLanguagePreference(): string {
+  if (typeof window === 'undefined' || !window.localStorage) return 'English';
+  try {
+    const val = window.localStorage.getItem(DUB_LANG_STORAGE_KEY);
+    return val && val.trim() ? val.trim() : loadUiLanguagePreference();
+  } catch {
+    return 'English';
+  }
+}
+
+export function saveDubLanguagePreference(language: string): void {
+  if (typeof window === 'undefined' || !window.localStorage) return;
+  try {
+    window.localStorage.setItem(DUB_LANG_STORAGE_KEY, language.trim() || 'English');
   } catch {
     // ignore small pref write error
   }
@@ -851,11 +877,12 @@ export function validateProviderConfigInput(
   apiKey: string,
   modelId?: string,
   baseUrl?: string,
+  uiLanguage = 'English',
 ): {valid: boolean; reason?: string} {
-  const keyResult = validateProviderApiKey(provider, apiKey, baseUrl);
+  const keyResult = validateProviderApiKey(provider, apiKey, baseUrl, uiLanguage);
   if (!keyResult.valid) return keyResult;
   if (typeof modelId === 'string' && modelId.trim().length > 140) {
-    return {valid: false, reason: 'Model ID appears unusually long.'};
+    return {valid: false, reason: tKey(uiLanguage, 'settings.providers.validation.modelIdTooLong')};
   }
   return {valid: true};
 }
@@ -1068,12 +1095,12 @@ export async function clearAllUserProgressAsync(): Promise<void> {
   await clearStoredRecordingsFromIdb();
 }
 
-export function getXpRankTitle(level: number): string {
-  if (level >= 10) return 'Supreme Director';
-  if (level >= 7) return 'Lead Voice Actor';
-  if (level >= 4) return 'ADR Specialist';
-  if (level >= 2) return 'Booth Contender';
-  return 'Studio Rookie';
+export function getXpRankTitle(level: number, uiLanguage = 'English'): string {
+  if (level >= 10) return tKey(uiLanguage, 'progress.rankSupreme', undefined, 'Supreme Director');
+  if (level >= 7) return tKey(uiLanguage, 'progress.rankLead', undefined, 'Lead Voice Actor');
+  if (level >= 4) return tKey(uiLanguage, 'progress.rankSpecialist', undefined, 'ADR Specialist');
+  if (level >= 2) return tKey(uiLanguage, 'progress.rankContender', undefined, 'Booth Contender');
+  return tKey(uiLanguage, 'progress.rankRookie', undefined, 'Studio Rookie');
 }
 
 export function computeProgressSummary(

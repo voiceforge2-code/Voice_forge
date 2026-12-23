@@ -583,8 +583,16 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
   // Create Custom Room Handler
   const handleCreateRoom = (e: React.FormEvent) => {
     e.preventDefault();
+    const cleanTitle = newRoomTitle.trim();
+    if (cleanTitle.length < 3) {
+      setStatusBanner({
+        type: 'err',
+        text: 'Please enter a room name (at least 3 characters) before launching a battle room.',
+      });
+      return;
+    }
     const {state: nextState, createdMatch} = createArenaRoom(arenaState, {
-      title: newRoomTitle,
+      title: cleanTitle,
       format: newRoomFormat,
       promptTitle: `${newRoomGenre} Challenge`,
       sceneScript: newRoomScript,
@@ -893,7 +901,13 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
   const userVoteReceipt = activeMatch ? arenaState.votedMatchMap[activeMatch.id] : undefined;
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto pb-16">
+    <div className="space-y-6 w-full max-w-7xl mx-auto pb-16 overflow-x-hidden">
+      {/* Honest Local Demo Mode Disclosure */}
+      <div className="rounded-xl border border-amber-400/30 bg-amber-500/10 px-4 py-2.5 text-xs text-amber-100">
+        <strong className="font-bold text-amber-200">Local Demo Mode:</strong>{' '}
+        Matches, votes, and rankings currently sync locally in your browser (BroadcastChannel + IndexedDB). Tier rewards shown below are preview XP tiers — no real cash payouts or physical prizes are active yet.
+      </div>
+
       {/* Top Arena Header */}
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 border-b border-white/[0.07] pb-5">
         <div className="vf-text-plate-compact space-y-1.5">
@@ -2117,7 +2131,7 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
 
               {claimTierModal === 'contender' ? (
                 <p className="text-xs text-slate-300">
-                  Climb into the Top 1000 via 1v1–8v8 matches to unlock vouchers, cash prizes, or creator gear.
+                  Climb local practice ranks via 1v1–8v8 demo matches to preview XP badge tiers (no real cash or prizes).
                 </p>
               ) : (
                 <form onSubmit={handleSubmitClaim} className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -2152,10 +2166,10 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
                   <div>
                     <label htmlFor="arena-claim-detail" className="block text-[11px] text-slate-400 mb-1">
                       {claimTierModal === 'physical_gifts'
-                        ? 'Shipping City & Phone'
+                        ? 'Favorite Voice Style (Demo Note)'
                         : claimTierModal === 'cash_prize'
-                          ? 'UPI / PayPal / Wise Payout Handle'
-                          : 'Preferred Store Voucher Region'}
+                          ? 'Preferred Badge Theme (Demo Note)'
+                          : 'Practice Goal Note (Demo Only)'}
                     </label>
                     <input
                       id="arena-claim-detail"
@@ -2246,7 +2260,7 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
               </div>
             </div>
 
-            <div className="vf-text-plate-compact overflow-x-auto">
+            <div className="vf-text-plate-compact overflow-x-auto max-w-full">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
                   <tr className="border-b border-white/[0.12] vf-font-oswald uppercase tracking-wider vf-ink-warm">
@@ -2306,11 +2320,11 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
                           }
                         >
                           {row.rewardTier === 'physical_gifts'
-                            ? 'Top 1–10 Physical Gifts'
+                            ? 'Top 1–10 Mythic Badge'
                             : row.rewardTier === 'cash_prize'
-                              ? 'Top 11–100 Cash Prize'
+                              ? 'Top 11–100 Master Badge'
                               : row.rewardTier === 'gift_voucher'
-                                ? 'Top 101–1000 Voucher'
+                                ? 'Top 101–1000 Pro Badge'
                                 : 'Contender'}
                         </span>
                       </td>
@@ -2348,7 +2362,7 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
                   <strong className="vf-ink-white">3. One Vote Per Session:</strong> Each match enforces a single verified session vote. Duplicate votes and spoofing are blocked during Season audits.
                 </p>
                 <p>
-                  <strong className="vf-ink-white">4. Reward Verification:</strong> Top 1–10 physical gifts and Top 11–100 cash prizes require identity verification and 5+ audited matches; Top 101–1000 vouchers ship digitally.
+                  <strong className="vf-ink-white">4. Demo Badge Tiers:</strong> Top 1–10 Mythic, Top 11–100 Master, and Top 101–1000 Pro badges are local practice previews only—no real cash, vouchers, or physical prizes are active.
                 </p>
               </div>
             </div>

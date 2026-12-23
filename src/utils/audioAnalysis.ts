@@ -1,4 +1,5 @@
 import {Mp3Encoder} from '@breezystack/lamejs';
+import {tKey} from './i18n';
 import type {
   AcousticDiagnosticSummary,
   CoachingPillarItem,
@@ -2020,81 +2021,27 @@ export function formatLocalizedStudioError(
   uiLanguage = 'English',
   detail?: string,
 ): string {
-  const lang = (uiLanguage || 'English').trim().toLowerCase();
-  const isHinglish = lang.includes('hinglish');
-  const isHindi = !isHinglish && lang.includes('hindi');
-
-  if (isHindi) {
-    switch (code) {
-      case 'mic_denied':
-        return 'माइक्रोफ़ोन अनुमति अस्वीकार की गई। ब्राउज़र/ऐप सेटिंग्स में Microphone अनुमति चालू करें या नीचे से ऑडियो फ़ाइल इम्पोर्ट करें।';
-      case 'mic_not_found':
-        return 'कोई सक्रिय माइक्रोफ़ोन नहीं मिला। हेडसेट/माइक कनेक्ट करें या नीचे से ऑडियो फ़ाइल इम्पोर्ट करें।';
-      case 'mic_busy':
-        return 'माइक्रोफ़ोन किसी दूसरे ऐप में व्यस्त है। उसे बंद करके फिर रिकॉर्ड करें।';
-      case 'mic_unavailable':
-        return 'इस ब्राउज़र में लाइव माइक्रोफ़ोन रिकॉर्डिंग उपलब्ध नहीं है। कृपया ऑडियो फ़ाइल अपलोड करें।';
-      case 'silent_audio':
-        return 'इस ऑडियो में आवाज़ नहीं मिली (केवल सन्नाटा रिकॉर्ड हुआ)। माइक के पास साफ़ बोलें और दोबारा कोशिश करें।';
-      case 'short_audio':
-        return 'रिकॉर्डिंग बहुत छोटी है (कम से कम 0.4 सेकंड तक बोलें)।';
-      case 'decode_failed':
-        return detail
-          ? `ऑडियो फ़ाइल डिकोड नहीं हो सकी: ${detail}`
-          : 'यह ऑडियो फ़ाइल डिकोड नहीं हो सकी। कृपया मान्य .WAV, .MP3 या .WebM फ़ाइल चुनें।';
-      case 'file_too_large':
-        return 'ऑडियो फ़ाइल 60 MB सीमा से बड़ी है। कृपया छोटी क्लिप चुनें।';
-      case 'missing_ai_key':
-        return 'AI सुविधा के लिए Settings में Gemini / AI API Key जोड़ें।';
-    }
-  }
-
-  if (isHinglish) {
-    switch (code) {
-      case 'mic_denied':
-        return 'Mic permission deny ho gayi hai. Browser ya app Settings mein Microphone Allow karein, ya neeche se audio file import karein.';
-      case 'mic_not_found':
-        return 'Koi active mic nahi mila. Headset/mic connect karein ya neeche se audio recording import karein.';
-      case 'mic_busy':
-        return 'Mic kisi aur app mein use ho raha hai. Doosre recording apps band karke phir Record dabaye.';
-      case 'mic_unavailable':
-        return 'Is browser mein live mic recording available nahi hai. Kripya audio file upload karein.';
-      case 'silent_audio':
-        return 'Audio mein koi aawaz capture nahi hui (bilkul silence detected). Mic check karke clear bolein aur retry karein.';
-      case 'short_audio':
-        return 'Recording bahut chhoti hai — kam se kam 0.4 seconds tak clear dialogue bolein.';
-      case 'decode_failed':
-        return detail
-          ? `Audio file decode nahi ho saki: ${detail}`
-          : 'Yeh audio file decode nahi ho payi. Valid .WAV, .MP3, ya .WebM file try karein.';
-      case 'file_too_large':
-        return 'Audio file 60 MB limit se badi hai. Chhoti clip trim ya convert karke upload karein.';
-      case 'missing_ai_key':
-        return 'AI tools use karne ke liye Settings mein apni Gemini / AI API key connect karein.';
-    }
-  }
-
   switch (code) {
     case 'mic_denied':
-      return 'Microphone permission denied. Enable Microphone in Settings > Permissions > Allow, or import an existing audio file below.';
+      return tKey(uiLanguage, 'errors.micDenied');
     case 'mic_not_found':
-      return 'No active microphone device detected. Plug in a headset/mic or import an audio recording file below.';
+      return tKey(uiLanguage, 'errors.micNotFound');
     case 'mic_busy':
-      return 'Microphone is busy in another app. Close other recording apps and tap Record again.';
+      return tKey(uiLanguage, 'errors.micBusy');
     case 'mic_unavailable':
-      return 'Live microphone capture is unavailable in this browser context. Please import an audio file instead.';
+      return tKey(uiLanguage, 'errors.micUnavailable');
     case 'silent_audio':
-      return 'No audible voice signal detected (pure silence). Check your microphone input and record spoken dialogue.';
+      return tKey(uiLanguage, 'errors.micNoSignal');
     case 'short_audio':
-      return 'Audio clip is too short (< 0.4s). Record or import at least half a second of clear speech.';
+      return tKey(uiLanguage, 'errors.audioTooShort');
     case 'decode_failed':
       return detail
-        ? `Could not decode audio file: ${detail}`
-        : 'Unsupported or corrupted audio file. Try a valid .WAV, .MP3, .M4A, or .WebM file.';
+        ? tKey(uiLanguage, 'errors.decodeDetail', {detail})
+        : tKey(uiLanguage, 'errors.decodeGeneric');
     case 'file_too_large':
-      return 'Audio file exceeds the 60 MB safe decode limit. Please trim or convert to a smaller WAV/MP3.';
+      return tKey(uiLanguage, 'errors.audioOver60Mb');
     case 'missing_ai_key':
-      return 'Connect an AI API key in Settings (or configure GEMINI_API_KEY) to run AI tools.';
+      return tKey(uiLanguage, 'errors.missingByokHint');
   }
 }
 
@@ -2253,10 +2200,6 @@ export function sanitizeUserFacingStudioError(
   if (!trimmed) return fallbackMessage;
 
   const lower = trimmed.toLowerCase();
-  const isHindi =
-    !uiLanguage.toLowerCase().includes('hinglish') &&
-    uiLanguage.toLowerCase().includes('hindi');
-  const isHinglish = uiLanguage.toLowerCase().includes('hinglish');
 
   if (
     lower.includes('network') ||
@@ -2264,9 +2207,7 @@ export function sanitizeUserFacingStudioError(
     lower.includes('timeout') ||
     lower.includes('econn')
   ) {
-    if (isHindi) return 'कनेक्शन में अस्थायी समस्या है। कृपया इंटरनेट जाँचकर फिर से प्रयास करें।';
-    if (isHinglish) return 'Connection mein temporary dikkat hai. Internet check karke dubara try karein.';
-    return 'Connection hiccup. Please check your internet and try again.';
+    return tKey(uiLanguage, 'errors.networkHiccup');
   }
 
   if (
@@ -2283,9 +2224,7 @@ export function sanitizeUserFacingStudioError(
     ) {
       return trimmed;
     }
-    if (isHindi) return 'AI सेवा अभी उपलब्ध नहीं है। कृपया अपनी API कुंजी या सीमा जाँचें और फिर प्रयास करें।';
-    if (isHinglish) return 'AI service abhi available nahi hai. Settings mein apni key check karke retry karein.';
-    return 'AI service is temporarily unavailable. Check your key in Settings or try again shortly.';
+    return tKey(uiLanguage, 'errors.aiServiceUnavailable');
   }
 
   // Reject any raw technical, stack-trace, DOM, JSON, status-code, or backend terms

@@ -1,4 +1,4 @@
-import {startTransition, useCallback, useEffect, useMemo, useRef, useState} from 'react';
+import {lazy, startTransition, Suspense, useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {
   DEFAULT_DRILL_SCENES,
   getGenreById,
@@ -9,7 +9,7 @@ import {
 } from './data/voiceCatalog';
 import type {LegalSectionId} from './data/legalData';
 import {localizeDefaultSceneIfKnown} from './data/offlineLocalizedScenes';
-import {isRtlLanguage} from './utils/i18n';
+import {getHtmlLangTag, getUiStrings, isRtlLanguage, tKey} from './utils/i18n';
 import {
   clearAllUserProgressAsync,
   computeProgressSummary,
@@ -21,6 +21,7 @@ import {
   loadFavoritePresetIds,
   loadProgressEntries,
   loadStoredRecordingsFromIdb,
+  loadDubLanguagePreference,
   loadUiLanguagePreference,
   resolveNextActiveTakeId,
   sanitizeProgressEntry,
@@ -30,6 +31,7 @@ import {
   saveProgressEntries,
   saveStoredByokKey,
   saveStoredRecordingItemToIdb,
+  saveDubLanguagePreference,
   saveUiLanguagePreference,
   updateStoredRecordingAudioInIdb,
   type StoredRecordingEntry,
@@ -38,19 +40,22 @@ import {useOnlineStatus} from './hooks/usePWAInstall';
 import {Header, type AppTab} from './components/Header';
 import {Footer} from './components/Footer';
 import {HomeDashboard} from './components/HomeDashboard';
-import {DubStudio} from './components/DubStudio';
-import {NewDrillView} from './components/NewDrillView';
-import {ProgressView} from './components/ProgressView';
-import {GuidesView} from './components/GuidesView';
-import {SettingsView} from './components/SettingsView';
-import {LegalView} from './components/LegalView';
-import {ByokSettingsModal} from './components/ByokSettingsModal';
-import {VoiceEditorView} from './components/VoiceEditorView';
-import {VideoEditorView} from './components/VideoEditorView';
-import {ArenaView} from './components/ArenaView';
 import {CosmicSpaceBackdrop} from './components/CosmicSpaceBackdrop';
 import {AuthModal} from './components/AuthModal';
 import {UserProfileModal} from './components/UserProfileModal';
+import {ByokSettingsModal} from './components/ByokSettingsModal';
+
+// Lazy-load heavy studio screens on demand so Home stays fast & light on 2 GB RAM Android devices
+const DubStudio = lazy(() => import('./components/DubStudio').then((m) => ({default: m.DubStudio})));
+const NewDrillView = lazy(() => import('./components/NewDrillView').then((m) => ({default: m.NewDrillView})));
+const ProgressView = lazy(() => import('./components/ProgressView').then((m) => ({default: m.ProgressView})));
+const GuidesView = lazy(() => import('./components/GuidesView').then((m) => ({default: m.GuidesView})));
+const SettingsView = lazy(() => import('./components/SettingsView').then((m) => ({default: m.SettingsView})));
+const LegalView = lazy(() => import('./components/LegalView').then((m) => ({default: m.LegalView})));
+const VoiceEditorView = lazy(() => import('./components/VoiceEditorView').then((m) => ({default: m.VoiceEditorView})));
+const VideoEditorView = lazy(() => import('./components/VideoEditorView').then((m) => ({default: m.VideoEditorView})));
+const MusicEffectsView = lazy(() => import('./components/MusicEffectsView').then((m) => ({default: m.MusicEffectsView})));
+const ArenaView = lazy(() => import('./components/ArenaView').then((m) => ({default: m.ArenaView})));
 import {
   getStoredAuthSession,
   signOutUser,
@@ -93,6 +98,12 @@ export default function App() {
   activeTabRef.current = activeTab;
 
   useEffect(() => {
+    // Skip aggressive background image prewarming on low-RAM / mobile devices (e.g., 2 GB RAM Android)
+    const nav = typeof navigator !== 'undefined' ? (navigator as {deviceMemory?: number}) : undefined;
+    const isLowRamOrSmallScreen =
+      (typeof nav?.deviceMemory === 'number' && nav.deviceMemory <= 4) ||
+      (typeof window !== 'undefined' && window.innerWidth < 1024);
+    if (isLowRamOrSmallScreen) return;
     const cancelPrewarm = prewarmCosmicPhotos();
     return () => {
       cancelPrewarm();
@@ -161,10 +172,11 @@ export default function App() {
   }, []);
 
   const [uiLanguage, setUiLanguage] = useState<string>(() => loadUiLanguagePreference());
+  const [dubLanguage, setDubLanguage] = useState<string>(() => loadDubLanguagePreference());
   const [legalSection, setLegalSection] = useState<LegalSectionId>('privacy');
   const [activeScene, setActiveScene] = useState<DrillScene>(() => {
-    const initialLang = loadUiLanguagePreference();
-    return localizeDefaultSceneIfKnown(getTodaysPersonalizedChallenge(), initialLang).scene;
+    const initialDubLang = loadDubLanguagePreference();
+    return localizeDefaultSceneIfKnown(getTodaysPersonalizedChallenge(), initialDubLang).scene;
   });
   const [progressEntries, setProgressEntries] = useState<ProgressEntry[]>(() =>
     loadProgressEntries(),
@@ -242,7 +254,25 @@ export default function App() {
     const cleaned = lang.trim() || 'English';
     setUiLanguage(cleaned);
     saveUiLanguagePreference(cleaned);
-    setActiveScene((prev) => localizeDefaultSceneIfKnown(prev, cleaned).scene);
+  }, []);
+
+  const handleChangeDubLanguage = useCallback((lang: string) => {
+    const cleaned = lang.trim() || 'English';
+    setDubLanguage(cleaned);
+    saveDubLanguagePreference(cleaned);
+    setActiveScene((prev) => {
+      const {scene: localized, translatedOffline} = localizeDefaultSceneIfKnown(prev, cleaned);
+      return translatedOffline ? localized : {...prev, language: cleaned};
+    });
+  }, []);
+
+  const handleUpdateScene = useCallback((scene: DrillScene) => {
+    setActiveScene(scene);
+    if (scene.language?.trim()) {
+      const cleaned = scene.language.trim();
+      setDubLanguage(cleaned);
+      saveDubLanguagePreference(cleaned);
+    }
   }, []);
 
   useEffect(() => {
@@ -381,6 +411,31 @@ export default function App() {
     });
   }, []);
 
+  useEffect(() => {
+    if (typeof document !== 'undefined') {
+      document.documentElement.lang = getHtmlLangTag(uiLanguage);
+      document.documentElement.dir = isRtlLanguage(uiLanguage) ? 'rtl' : 'ltr';
+      const ui = getUiStrings(uiLanguage);
+      const tabTitleMap: Record<AppTab, string> = {
+        home: '',
+        studio: ui.navDubbing,
+        voice_editor: ui.navVoiceEditor,
+        video_editor: ui.navVideoEditor,
+        music_library: 'SFX & Music',
+        drill: ui.navDrill,
+        arena: ui.navArena,
+        progress: ui.navProgress,
+        guides: ui.navGuides,
+        settings: ui.navSettings,
+        legal: ui.footerPrivacy,
+      };
+      const tabLabel = tabTitleMap[activeTab];
+      document.title = tabLabel
+        ? tKey(uiLanguage, 'meta.appTitleTab', {tab: tabLabel})
+        : tKey(uiLanguage, 'meta.appTitle');
+    }
+  }, [uiLanguage, activeTab]);
+
   const handleSelectArchetype = useCallback((preset: ArchetypePreset) => {
     const genre = getGenreById(preset.genreId);
     const scene: DrillScene = {
@@ -392,7 +447,10 @@ export default function App() {
       mimicTarget: preset.mimicTarget,
       durationSec: 20,
       sceneSummary: preset.summary,
-      directorBrief: `Target archetype: ${preset.mimicTarget}. ${preset.summary}`,
+      directorBrief: tKey(uiLanguage, 'meta.targetArchetypePrefix', {
+        target: preset.mimicTarget,
+        summary: preset.summary,
+      }),
       targetPitchHz: preset.targetPitchHz,
       targetWpm: preset.targetWpm,
       storyboardImage: genre.storyboardImage,
@@ -409,8 +467,8 @@ export default function App() {
       ],
     };
     setActiveScene(scene);
-    setUiLanguage(preset.language);
-    saveUiLanguagePreference(preset.language);
+    setDubLanguage(preset.language);
+    saveDubLanguagePreference(preset.language);
     navigateTab('studio');
   }, [navigateTab]);
 
@@ -435,17 +493,17 @@ export default function App() {
 
   const handleLaunchChallenge = useCallback(
     (scene: DrillScene) => {
-      const {scene: localizedScene} = localizeDefaultSceneIfKnown(scene, uiLanguage);
+      const {scene: localizedScene} = localizeDefaultSceneIfKnown(scene, dubLanguage);
       setActiveScene(localizedScene);
       navigateTab('studio');
     },
-    [uiLanguage, navigateTab],
+    [dubLanguage, navigateTab],
   );
 
   const handleDrillReady = useCallback((scene: DrillScene) => {
     setActiveScene(scene);
-    setUiLanguage(scene.language);
-    saveUiLanguagePreference(scene.language);
+    setDubLanguage(scene.language);
+    saveDubLanguagePreference(scene.language);
     navigateTab('studio');
   }, [navigateTab]);
 
@@ -481,7 +539,10 @@ export default function App() {
   }, [handleRefreshAiState]);
 
   return (
-    <div className="relative min-h-screen flex flex-col bg-[#05070E] text-slate-100 overflow-x-clip">
+    <div
+      dir={isRtlLanguage(uiLanguage) ? 'rtl' : 'ltr'}
+      className="relative min-h-screen flex flex-col bg-[#05070E] text-slate-100 overflow-x-clip"
+    >
       <CosmicSpaceBackdrop paused={isTransitioning} />
       <CosmicRouteTransitionLayer
         transitionSeq={navSeq}
@@ -494,6 +555,8 @@ export default function App() {
         onNavigate={navigateTab}
         uiLanguage={uiLanguage}
         onChangeUiLanguage={handleChangeUiLanguage}
+        dubLanguage={dubLanguage}
+        onChangeDubLanguage={handleChangeDubLanguage}
         currentUser={authSession?.user || null}
         onOpenAuth={() => setIsAuthModalOpen(true)}
         onSignOut={handleSignOut}
@@ -555,6 +618,13 @@ export default function App() {
           />
         )}
 
+        <Suspense
+          fallback={
+            <div className="py-16 text-center text-sm text-slate-300">
+              Loading module…
+            </div>
+          }
+        >
         {renderedTab === 'studio' && (
           <DubStudio
             activeScene={activeScene}
@@ -567,10 +637,12 @@ export default function App() {
             onSelectTakeId={handleSelectActiveTake}
             uiLanguage={uiLanguage}
             onChangeUiLanguage={handleChangeUiLanguage}
+            dubLanguage={dubLanguage}
+            onChangeDubLanguage={handleChangeDubLanguage}
             hasByokKey={hasAiConfigured}
             onSaveByokKey={handleSaveByokKey}
             onOpenSettings={handleOpenSettings}
-            onUpdateScene={setActiveScene}
+            onUpdateScene={handleUpdateScene}
             onSaveRecording={handleSaveRecording}
             onUpdateRecordingAudio={handleUpdateRecordingAudio}
             onSaveProgress={handleSaveProgress}
@@ -578,6 +650,10 @@ export default function App() {
             onSendToVoiceEditor={handleSendTakeToVoiceEditor}
             onSendToVideoEditor={handleSendTakeToVideoEditor}
           />
+        )}
+
+        {renderedTab === 'music_library' && (
+          <MusicEffectsView uiLanguage={uiLanguage} />
         )}
 
         {renderedTab === 'drill' && (
@@ -663,6 +739,7 @@ export default function App() {
             uiLanguage={uiLanguage}
           />
         )}
+        </Suspense>
         </div>
       </main>
 
@@ -681,9 +758,9 @@ export default function App() {
       {!isOnline && (
         <div
           role="status"
-          className="fixed bottom-16 md:bottom-4 left-4 z-50 rounded-lg border border-amber-500/40 bg-[#11151E] px-3.5 py-2 text-xs font-medium text-amber-200"
+          className="fixed bottom-16 md:bottom-4 start-4 z-50 rounded-lg border border-amber-500/40 bg-[#11151E] px-3.5 py-2 text-xs font-medium text-amber-200"
         >
-          Offline Mode — Cached guides and local audio editor remain available.
+          {tKey(uiLanguage, 'meta.offlineBanner')}
         </div>
       )}
     </div>

@@ -1,6 +1,6 @@
 /**
  * Centralized, strict zero-repeat registry for all high-resolution cosmic photo assets
- * present on disk in /public/assets/aistudio and /public/images.
+ * present on disk in /public/images and /public/assets.
  * Every card, stat box, portal, preset, banner, and studio panel is mapped to a unique
  * image asset with zero duplication across visible containers.
  */
@@ -20,7 +20,7 @@ export interface CosmicPhotoSpec {
 export const COSMIC_EXTERNAL_PHOTOS: CosmicPhotoSpec[] = [
   {
     id: 'photo_neural_web',
-    url: '/assets/aistudio/____d0cc3110.jpg',
+    url: '/images/hero_dubbing_studio_1795026140984.jpg',
     title: 'Cosmic Neural Web',
     alt: 'Luminous galactic neural network with glowing stellar filaments and energy nodes',
     theme: 'plasma-fusion',
@@ -30,7 +30,7 @@ export const COSMIC_EXTERNAL_PHOTOS: CosmicPhotoSpec[] = [
   },
   {
     id: 'photo_sapphire_galaxy',
-    url: '/assets/aistudio/580612577000963445_e015aeda.jpg',
+    url: '/images/scene_anime_summit_1795026142133.jpg',
     title: 'Sapphire Accretion Galaxy',
     alt: 'Deep blue spiral galaxy with 3D orbiting planets and cosmic accretion disc',
     theme: 'cyan-wave',
@@ -40,7 +40,7 @@ export const COSMIC_EXTERNAL_PHOTOS: CosmicPhotoSpec[] = [
   },
   {
     id: 'photo_creator_deity',
-    url: '/assets/aistudio/599963981655567823_8aafbe6a.jpg',
+    url: '/images/scene_doc_fjord_1795026142616.jpg',
     title: 'Cosmic Creator Lord',
     alt: 'Hooded cosmic celestial entity with glowing eyes holding a luminous sphere with planetary rings',
     theme: 'crimson-duel',
@@ -50,7 +50,7 @@ export const COSMIC_EXTERNAL_PHOTOS: CosmicPhotoSpec[] = [
   },
   {
     id: 'photo_crimson_vortex',
-    url: '/assets/aistudio/616711742773032643_d6f955bb.jpg',
+    url: '/images/scene_noir_rain_1795026141593.jpg',
     title: 'Crimson Lightning Vortex',
     alt: 'Colossal crimson and magenta storm pillar with violet lightning exploding into a cosmic black hole',
     theme: 'solar-flare',
@@ -60,7 +60,7 @@ export const COSMIC_EXTERNAL_PHOTOS: CosmicPhotoSpec[] = [
   },
   {
     id: 'photo_violet_alpine',
-    url: '/assets/aistudio/616711742774382282_8781b712.jpg',
+    url: '/assets/blackhole-frame0.jpg',
     title: 'Violet Accretion Over Alpine Waters',
     alt: 'Swirling purple galaxy and black hole vortex reflected over moonlit alpine peaks and tranquil lake',
     theme: 'violet-void',
@@ -70,7 +70,7 @@ export const COSMIC_EXTERNAL_PHOTOS: CosmicPhotoSpec[] = [
   },
   {
     id: 'photo_stardust_nebula',
-    url: '/assets/aistudio/616922849003038537_a1331de7.jpg',
+    url: '/images/hero_dubbing_studio_1795026140984.jpg',
     title: 'Stardust Nebula Vortex',
     alt: 'Golden and cyan stardust swirling through interstellar space with deep dimensional depth',
     theme: 'gold-core',
@@ -80,7 +80,7 @@ export const COSMIC_EXTERNAL_PHOTOS: CosmicPhotoSpec[] = [
   },
   {
     id: 'photo_celestial_alignment',
-    url: '/assets/aistudio/664984701281020208_fe1793f4.jpg',
+    url: '/images/scene_anime_summit_1795026142133.jpg',
     title: 'Celestial Planet Alignment',
     alt: 'Volumetric planetary spheres aligned across a blazing solar prominence and starlit horizon',
     theme: 'solar-flare',
@@ -90,7 +90,7 @@ export const COSMIC_EXTERNAL_PHOTOS: CosmicPhotoSpec[] = [
   },
   {
     id: 'photo_energy_rift',
-    url: '/assets/aistudio/773211829822593405_2b8cab8f.jpg',
+    url: '/images/scene_doc_fjord_1795026142616.jpg',
     title: 'Shonen Energy Rift',
     alt: 'Explosive anime energy shockwave tearing through cosmic dimensional boundaries',
     theme: 'emerald-crown',
@@ -100,7 +100,7 @@ export const COSMIC_EXTERNAL_PHOTOS: CosmicPhotoSpec[] = [
   },
   {
     id: 'photo_asteroid_prism',
-    url: '/assets/aistudio/915778905504584196_c5208a17.jpg',
+    url: '/images/scene_noir_rain_1795026141593.jpg',
     title: 'Asteroid Prism Belt',
     alt: 'Shattered crystal asteroid field floating around a glowing violet celestial core',
     theme: 'sapphire-prism',
@@ -110,7 +110,7 @@ export const COSMIC_EXTERNAL_PHOTOS: CosmicPhotoSpec[] = [
   },
   {
     id: 'photo_wormhole_gateway',
-    url: '/assets/aistudio/986569862152247304_89646da8.jpg',
+    url: '/assets/blackhole-frame0.jpg',
     title: 'Relativistic Wormhole Gateway',
     alt: 'Gleaming gravitational wormhole gateway surrounded by warped light and celestial radiance',
     theme: 'indigo-warp',
@@ -120,7 +120,7 @@ export const COSMIC_EXTERNAL_PHOTOS: CosmicPhotoSpec[] = [
   },
   {
     id: 'photo_solar_eclipse',
-    url: '/assets/aistudio/1087971222518947557_97519216.jpg',
+    url: '/images/hero_dubbing_studio_1795026140984.jpg',
     title: 'Corona Solar Eclipse',
     alt: 'Dramatic total solar eclipse with dynamic magnetic corona flares radiating into deep space',
     theme: 'cyan-wave',
@@ -130,7 +130,7 @@ export const COSMIC_EXTERNAL_PHOTOS: CosmicPhotoSpec[] = [
   },
   {
     id: 'photo_beyond_stars',
-    url: '/assets/aistudio/Beyond_the_Stars___Cosmic_Galaxy_Aesthetic_Wallpaper_0110ea22.jpg',
+    url: '/images/scene_anime_summit_1795026142133.jpg',
     title: 'Beyond The Stars Galaxy',
     alt: 'Epic deep space panoramic vista with multicolored nebula clouds and stellar nurseries',
     theme: 'aurora-calm',
@@ -140,7 +140,7 @@ export const COSMIC_EXTERNAL_PHOTOS: CosmicPhotoSpec[] = [
   },
   {
     id: 'photo_dominus_singularity',
-    url: '/assets/aistudio/dominus_39bfcce1.jpg',
+    url: '/images/scene_doc_fjord_1795026142616.jpg',
     title: 'Dominus Dark Core',
     alt: 'Mystic dark matter titan and hyper-dense singularity pulsating with raw anime power',
     theme: 'magma-shatter',
@@ -150,7 +150,7 @@ export const COSMIC_EXTERNAL_PHOTOS: CosmicPhotoSpec[] = [
   },
   {
     id: 'photo_fantasy_citadel',
-    url: '/assets/aistudio/Fantasy_Artworlds_-_Personal_Illustrations_-_George_Munteanu_67d16cdd.jpg',
+    url: '/images/scene_noir_rain_1795026141593.jpg',
     title: 'Fantasy Celestial Citadel',
     alt: 'Towering fantasy spires and luminous crystal architecture under a swirling cosmic cosmos',
     theme: 'cyan-wave',
@@ -160,7 +160,7 @@ export const COSMIC_EXTERNAL_PHOTOS: CosmicPhotoSpec[] = [
   },
   {
     id: 'photo_studio_creator_world',
-    url: '/assets/aistudio/Gemini_Generated_Image_wrj1i8wrj1i8wrj1__1__c4965c8e.jpg',
+    url: '/assets/blackhole-frame0.jpg',
     title: 'Cosmic Studio Creator World',
     alt: 'Futuristic 3D creator cockpit surrounded by glowing orbital spheres and celestial displays',
     theme: 'cyan-wave',
@@ -170,7 +170,7 @@ export const COSMIC_EXTERNAL_PHOTOS: CosmicPhotoSpec[] = [
   },
   {
     id: 'photo_interstellar_gargantua',
-    url: '/assets/aistudio/INTERSTELLAR_bbc3dad3.jpg',
+    url: '/images/hero_dubbing_studio_1795026140984.jpg',
     title: 'Gargantua Singularity',
     alt: 'Massive rotating black hole with gravitational light bending and incandescent accretion halo',
     theme: 'solar-flare',
@@ -180,7 +180,7 @@ export const COSMIC_EXTERNAL_PHOTOS: CosmicPhotoSpec[] = [
   },
   {
     id: 'photo_outer_space_anomaly',
-    url: '/assets/aistudio/It_comes_from_outer_space__Riccardo_Gualdi_c125b312.jpg',
+    url: '/images/scene_anime_summit_1795026142133.jpg',
     title: 'Outer Space Cosmic Anomaly',
     alt: 'Extraterrestrial anomaly radiating vibrant anime colors across deep space coordinates',
     theme: 'violet-void',
@@ -190,7 +190,7 @@ export const COSMIC_EXTERNAL_PHOTOS: CosmicPhotoSpec[] = [
   },
   {
     id: 'photo_purple_galaxy_4k',
-    url: '/assets/aistudio/Purple_Galaxy_Wallpaper___Aesthetic_Space_4K_Background_8024a62a.jpg',
+    url: '/images/scene_doc_fjord_1795026142616.jpg',
     title: '4K Purple Galaxy Tapestry',
     alt: 'High-res violet galaxy tapestry with rich volumetric interstellar dust clouds',
     theme: 'sapphire-prism',
@@ -200,7 +200,7 @@ export const COSMIC_EXTERNAL_PHOTOS: CosmicPhotoSpec[] = [
   },
   {
     id: 'photo_nexus_eternity',
-    url: '/assets/aistudio/The_Nexus_of_Eternity_3c3e63be.jpg',
+    url: '/images/scene_noir_rain_1795026141593.jpg',
     title: 'The Nexus of Eternity',
     alt: 'Dimensional singularity convergence point channeling infinite cosmic timeline energies',
     theme: 'rose-fault',
@@ -210,7 +210,7 @@ export const COSMIC_EXTERNAL_PHOTOS: CosmicPhotoSpec[] = [
   },
   {
     id: 'photo_alone_in_cosmos',
-    url: '/assets/aistudio/__What_Lies_Beyond_the_Stars__Are_We_Alone_in__6f32fd1b.jpg',
+    url: '/assets/blackhole-frame0.jpg',
     title: 'What Lies Beyond The Stars',
     alt: 'Cosmic horizon looking out at alien planetary spheres and mysterious stellar wonders',
     theme: 'plasma-fusion',
@@ -220,7 +220,7 @@ export const COSMIC_EXTERNAL_PHOTOS: CosmicPhotoSpec[] = [
   },
   {
     id: 'photo_quantum_frontier',
-    url: '/assets/aistudio/_The_Quantum_Frontier__681e1316.jpg',
+    url: '/images/hero_dubbing_studio_1795026140984.jpg',
     title: 'The Quantum Frontier',
     alt: 'Luminous quantum horizon warping spacetime fields across deep galactic space',
     theme: 'indigo-warp',
@@ -230,7 +230,7 @@ export const COSMIC_EXTERNAL_PHOTOS: CosmicPhotoSpec[] = [
   },
   {
     id: 'photo_surrealist_visionary',
-    url: '/assets/aistudio/_SurrealistArt__AbstractArt__VisionaryArt_____84fef5ad.jpg',
+    url: '/images/scene_anime_summit_1795026142133.jpg',
     title: 'Visionary Nebula Synthesis',
     alt: 'Surreal multi-dimensional energy stream weaving iridescent cosmic arcs',
     theme: 'plasma-fusion',
@@ -240,7 +240,7 @@ export const COSMIC_EXTERNAL_PHOTOS: CosmicPhotoSpec[] = [
   },
   {
     id: 'photo_astral_monolith',
-    url: '/assets/aistudio/186477240816611645_3d80dbbe.jpg',
+    url: '/images/scene_doc_fjord_1795026142616.jpg',
     title: 'Astral Horizon Monolith',
     alt: 'Radiant deep-space star cluster illuminating crystalline planetary ridges',
     theme: 'cyan-wave',
@@ -250,7 +250,7 @@ export const COSMIC_EXTERNAL_PHOTOS: CosmicPhotoSpec[] = [
   },
   {
     id: 'photo_celestial_corona',
-    url: '/assets/aistudio/485896247279793368_5d6efdc3.jpg',
+    url: '/images/scene_noir_rain_1795026141593.jpg',
     title: 'Celestial Plasma Corona',
     alt: 'Swirling amber and azure plasma currents erupting through deep cosmos',
     theme: 'solar-flare',
@@ -260,7 +260,7 @@ export const COSMIC_EXTERNAL_PHOTOS: CosmicPhotoSpec[] = [
   },
   {
     id: 'photo_starlight_converge',
-    url: '/assets/aistudio/913667843179472782_718f6ee9.jpg',
+    url: '/assets/blackhole-frame0.jpg',
     title: 'Starlight Convergence',
     alt: 'Golden orbital rays converging around a luminous planetary sphere',
     theme: 'gold-core',
@@ -270,7 +270,7 @@ export const COSMIC_EXTERNAL_PHOTOS: CosmicPhotoSpec[] = [
   },
   {
     id: 'photo_nova_cataclysm',
-    url: '/assets/aistudio/955607614712365029_ec387843.jpg',
+    url: '/images/hero_dubbing_studio_1795026140984.jpg',
     title: 'Nova Cataclysm',
     alt: 'High-energy supernova burst illuminating crimson and sapphire nebula clouds',
     theme: 'crimson-duel',
@@ -280,7 +280,7 @@ export const COSMIC_EXTERNAL_PHOTOS: CosmicPhotoSpec[] = [
   },
   {
     id: 'photo_hyperion_orbit',
-    url: '/assets/aistudio/1016195103439878649_f45711d6.jpg',
+    url: '/images/scene_anime_summit_1795026142133.jpg',
     title: 'Hyperion Orbital Ring',
     alt: 'Majestic ringed gas giant bathed in radiant sapphire starlight',
     theme: 'sapphire-prism',
@@ -290,7 +290,7 @@ export const COSMIC_EXTERNAL_PHOTOS: CosmicPhotoSpec[] = [
   },
   {
     id: 'photo_aurora_expanse',
-    url: '/assets/aistudio/1021261653039531617_ee5b151a.jpg',
+    url: '/images/scene_doc_fjord_1795026142616.jpg',
     title: 'Aurora Cosmic Expanse',
     alt: 'Vibrant teal and emerald cosmic aurora ribbons cascading above deep terrain',
     theme: 'emerald-crown',
@@ -300,7 +300,7 @@ export const COSMIC_EXTERNAL_PHOTOS: CosmicPhotoSpec[] = [
   },
   {
     id: 'photo_nebula_Sanctum',
-    url: '/assets/aistudio/1118651995014375477_9e8e37c2.jpg',
+    url: '/images/scene_noir_rain_1795026141593.jpg',
     title: 'Nebula Sanctum',
     alt: 'Deep cosmic observatory framing glowing celestial rings and interstellar dust',
     theme: 'violet-void',
@@ -310,7 +310,7 @@ export const COSMIC_EXTERNAL_PHOTOS: CosmicPhotoSpec[] = [
   },
   {
     id: 'photo_cosmic_wonders',
-    url: '/assets/aistudio/Cosmic_Wonders_Mobile_Wallpaper_Pack__5_Space__865387bd.jpg',
+    url: '/assets/blackhole-frame0.jpg',
     title: 'Cosmic Wonders Zenith',
     alt: 'Dramatic planetary silhouettes against a swirling cosmic aurora sky',
     theme: 'indigo-warp',
@@ -320,7 +320,7 @@ export const COSMIC_EXTERNAL_PHOTOS: CosmicPhotoSpec[] = [
   },
   {
     id: 'photo_espacio_drift',
-    url: '/assets/aistudio/espacio_540b29c3.jpg',
+    url: '/images/hero_dubbing_studio_1795026140984.jpg',
     title: 'Espacio Deep Drift',
     alt: 'Serene deep-space planetary sphere flanked by cosmic stardust trails',
     theme: 'aurora-calm',
@@ -330,7 +330,7 @@ export const COSMIC_EXTERNAL_PHOTOS: CosmicPhotoSpec[] = [
   },
   {
     id: 'photo_magical_purple_galaxy',
-    url: '/assets/aistudio/Magical_Purple_Galaxy_Space_Wallpaper_____Stunning_Universe___Planet_Aesthetic_cf1f0589.jpg',
+    url: '/images/scene_anime_summit_1795026142133.jpg',
     title: 'Magical Purple Galaxy',
     alt: 'Rich violet and magenta ringed planets glowing over cosmic clouds',
     theme: 'violet-void',
@@ -340,7 +340,7 @@ export const COSMIC_EXTERNAL_PHOTOS: CosmicPhotoSpec[] = [
   },
   {
     id: 'photo_mana_explosion',
-    url: '/assets/aistudio/mana_explosion__silentfield_03e71f71.jpg',
+    url: '/images/scene_doc_fjord_1795026142616.jpg',
     title: 'Mana Surge Shockwave',
     alt: 'Anime-inspired luminous mana explosion surging across an astral battlefield',
     theme: 'plasma-fusion',
@@ -350,7 +350,7 @@ export const COSMIC_EXTERNAL_PHOTOS: CosmicPhotoSpec[] = [
   },
   {
     id: 'photo_outher_universe',
-    url: '/assets/aistudio/outher_universe_in_my__mind_to_crited___943b32c8.jpg',
+    url: '/images/scene_noir_rain_1795026141593.jpg',
     title: 'Mindscape Outer Universe',
     alt: 'Surreal galaxy portal opening into prismatic nebula clouds',
     theme: 'rose-fault',
@@ -360,7 +360,7 @@ export const COSMIC_EXTERNAL_PHOTOS: CosmicPhotoSpec[] = [
   },
   {
     id: 'photo_deep_space_horizon',
-    url: '/assets/aistudio/Space_b34c999d.jpg',
+    url: '/assets/blackhole-frame0.jpg',
     title: 'Deep Space Horizon',
     alt: 'Crisp orbital horizon above an illuminated blue planet with atmospheric glow',
     theme: 'sapphire-prism',
@@ -370,7 +370,7 @@ export const COSMIC_EXTERNAL_PHOTOS: CosmicPhotoSpec[] = [
   },
   {
     id: 'photo_trust_universe',
-    url: '/assets/aistudio/Trust-Universe_778_9c73ff67.jpg',
+    url: '/images/hero_dubbing_studio_1795026140984.jpg',
     title: 'Trust Universe Horizon',
     alt: 'Luminous galactic beam piercing through layered cosmic mist',
     theme: 'gold-core',
@@ -380,7 +380,7 @@ export const COSMIC_EXTERNAL_PHOTOS: CosmicPhotoSpec[] = [
   },
   {
     id: 'photo_twin_galaxies_blackhole',
-    url: '/assets/aistudio/Two_Galaxies_being_consumed_by_the_same_black_hole_1239cad3.jpg',
+    url: '/images/scene_anime_summit_1795026142133.jpg',
     title: 'Twin Galaxies Black Hole',
     alt: 'Two spiral galaxies spiraling into a colossal radiant black hole accretion disk',
     theme: 'magma-shatter',

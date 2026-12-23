@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import {
   AI_PROVIDER_ORDER,
+  getLocalizedProviderMeta,
   getProviderMeta,
   normalizeBaseUrl,
   validateProviderBaseUrl,
@@ -32,7 +33,13 @@ import {
 } from '../utils/gateAndStorage';
 import {formatCalmVerificationError} from '../services/aiProviderEngine';
 import {testAiProviderConnection} from '../services/geminiClient';
-import {getUiStrings} from '../utils/i18n';
+import {
+  getUiStrings,
+  msg,
+  resolveUiMessage,
+  tKey,
+  type UiMessage,
+} from '../utils/i18n';
 import {AiApiKeyGuideSection} from './AiApiKeyGuideSection';
 import {getCardTypography} from '../utils/cosmicTypography';
 
@@ -50,9 +57,9 @@ interface ProviderDraft {
 
 interface VerificationBannerState {
   status: 'verifying' | 'verified' | 'unverified' | 'saved_locally' | 'cleared';
-  providerName: string;
+  providerId: AiProviderId;
   modelId: string;
-  detail: string;
+  detail: UiMessage;
 }
 
 function buildInitialDrafts(store: StoredAiStudioConfig): Record<AiProviderId, ProviderDraft> {
@@ -75,34 +82,44 @@ function buildInitialDrafts(store: StoredAiStudioConfig): Record<AiProviderId, P
 function buildBannerFromSlot(
   provider: AiProviderId,
   store: StoredAiStudioConfig,
+  uiLanguage = 'English',
 ): VerificationBannerState | null {
   const slot = store.providers[provider];
   const meta = getProviderMeta(provider);
+  const locMeta = getLocalizedProviderMeta(provider, uiLanguage);
   const status: AiProviderVerificationStatus = slot?.verificationStatus || 'none';
   if (status === 'verified' && slot?.apiKey?.trim()) {
+    const model = slot.modelId || meta.defaultModelId;
     return {
       status: 'verified',
-      providerName: meta.shortName,
-      modelId: slot.modelId || meta.defaultModelId,
-      detail: `${meta.shortName} · ${slot.modelId || meta.defaultModelId} — Key checked and ready to use.`,
+      providerId: provider,
+      modelId: model,
+      detail: msg('settings.vault.bannerVerifiedDesc', {
+        provider: locMeta.shortName,
+        model,
+      }),
     };
   }
   if (status === 'saved_locally' && slot?.apiKey?.trim()) {
+    const model = slot.modelId || meta.defaultModelId;
     return {
       status: 'saved_locally',
-      providerName: meta.shortName,
-      modelId: slot.modelId || meta.defaultModelId,
-      detail: `${meta.shortName} · ${slot.modelId || meta.defaultModelId} — Stored on this device without an online check.`,
+      providerId: provider,
+      modelId: model,
+      detail: msg('settings.vault.bannerSavedLocalDesc', {
+        provider: locMeta.shortName,
+        model,
+      }),
     };
   }
   if (status === 'unverified') {
     return {
       status: 'unverified',
-      providerName: meta.shortName,
+      providerId: provider,
       modelId: slot?.modelId || meta.defaultModelId,
       detail:
         slot?.verificationMessage ||
-        `We couldn't verify this ${meta.shortName} key yet. Double-check the key or choose Save Without Test.`,
+        msg('settings.vault.bannerUnverifiedDesc', {provider: locMeta.shortName}),
     };
   }
   return null;
@@ -136,8 +153,8 @@ export const AiProviderVault: React.FC<AiProviderVaultProps> = ({
       getProviderMeta(initialStore.activeProvider).defaultBaseUrl,
   );
   const [showKey, setShowKey] = useState(false);
-  const [validationError, setValidationError] = useState('');
-  const [clipboardHint, setClipboardHint] = useState('');
+  const [validationError, setValidationError] = useState<UiMessage>(null);
+  const [clipboardHint, setClipboardHint] = useState<UiMessage>(null);
   const [isTesting, setIsTesting] = useState(false);
   const [customModelMode, setCustomModelMode] = useState<boolean>(() => {
     const p = initialStore.activeProvider;
@@ -145,13 +162,14 @@ export const AiProviderVault: React.FC<AiProviderVaultProps> = ({
     return !getProviderMeta(p).presetModels.includes(m.trim());
   });
   const [bannerState, setBannerState] = useState<VerificationBannerState | null>(() =>
-    buildBannerFromSlot(initialStore.activeProvider, initialStore),
+    buildBannerFromSlot(initialStore.activeProvider, initialStore, uiLanguage),
   );
 
   const CUSTOM_MODEL_OPTION = '__custom__';
   const showCustomModelInput = customModelMode || selectedProvider === 'custom';
 
   const meta = getProviderMeta(selectedProvider);
+  const locMeta = getLocalizedProviderMeta(selectedProvider, uiLanguage);
   const currentSlot = vault.providers[selectedProvider];
   const hasSavedKeyForTab = Boolean(currentSlot?.apiKey?.trim());
   const isTabActiveProvider = vault.activeProvider === selectedProvider;
@@ -199,16 +217,16 @@ export const AiProviderVault: React.FC<AiProviderVaultProps> = ({
     setDraftModel(resolvedModel);
     setDraftBaseUrl(resolvedBaseUrl);
     setCustomModelMode(!nextMeta.presetModels.includes(resolvedModel.trim()));
-    setValidationError('');
-    setClipboardHint('');
-    setBannerState(buildBannerFromSlot(provider, updatedStore));
+    setValidationError(null);
+    setClipboardHint(null);
+    setBannerState(buildBannerFromSlot(provider, updatedStore, uiLanguage));
     onConfigUpdated(updatedStore.providers.gemini.apiKey);
   };
 
   const handleModelChange = (nextModel: string, persistPref = false) => {
     setDraftModel(nextModel);
     commitDraftToRef(selectedProvider, {modelId: nextModel});
-    setValidationError('');
+    setValidationError(null);
     if (persistPref) {
       const updated = updateAiProviderPreferences(selectedProvider, {
         modelId: nextModel.trim() || meta.defaultModelId,
@@ -220,27 +238,27 @@ export const AiProviderVault: React.FC<AiProviderVaultProps> = ({
   const handleBaseUrlChange = (nextUrl: string) => {
     setDraftBaseUrl(nextUrl);
     commitDraftToRef(selectedProvider, {baseUrl: nextUrl});
-    setValidationError('');
+    setValidationError(null);
   };
 
   const handlePasteFromClipboard = async () => {
-    setValidationError('');
-    setClipboardHint('');
+    setValidationError(null);
+    setClipboardHint(null);
     if (typeof navigator === 'undefined' || !navigator.clipboard?.readText) {
-      setClipboardHint(t.clipboardBlockedHint);
+      setClipboardHint(msg('ui.clipboardBlockedHint'));
       return;
     }
     try {
       const text = await navigator.clipboard.readText();
       const cleaned = text.trim();
       if (!cleaned) {
-        setClipboardHint(t.clipboardBlockedHint);
+        setClipboardHint(msg('ui.clipboardBlockedHint'));
         return;
       }
       setDraftKey(cleaned);
       commitDraftToRef(selectedProvider, {apiKey: cleaned});
     } catch {
-      setClipboardHint(t.clipboardBlockedHint);
+      setClipboardHint(msg('ui.clipboardBlockedHint'));
     }
   };
 
@@ -248,9 +266,10 @@ export const AiProviderVault: React.FC<AiProviderVaultProps> = ({
     const baseCheck = validateProviderBaseUrl(
       draftBaseUrl || meta.defaultBaseUrl,
       selectedProvider === 'custom',
+      uiLanguage,
     );
     if (!baseCheck.valid) {
-      setValidationError(baseCheck.reason || 'Please enter a valid HTTPS endpoint URL.');
+      setValidationError(baseCheck.reason || msg('settings.vault.enterValidUrl'));
       return false;
     }
     const keyCheck = validateProviderConfigInput(
@@ -258,9 +277,12 @@ export const AiProviderVault: React.FC<AiProviderVaultProps> = ({
       keyCandidate,
       draftModel,
       baseCheck.normalized || meta.defaultBaseUrl,
+      uiLanguage,
     );
     if (!keyCheck.valid) {
-      setValidationError(keyCheck.reason || `Please check your ${meta.shortName} API key format.`);
+      setValidationError(
+        keyCheck.reason || msg('settings.vault.checkKeyFormat', {provider: locMeta.shortName}),
+      );
       return false;
     }
     return true;
@@ -268,8 +290,8 @@ export const AiProviderVault: React.FC<AiProviderVaultProps> = ({
 
   const handleTestAndSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    setValidationError('');
-    setClipboardHint('');
+    setValidationError(null);
+    setClipboardHint(null);
 
     const keyCandidate = draftKey.trim() || currentSlot?.apiKey?.trim() || '';
     if (!validateCurrentInputs(keyCandidate)) return;
@@ -280,9 +302,12 @@ export const AiProviderVault: React.FC<AiProviderVaultProps> = ({
     setIsTesting(true);
     setBannerState({
       status: 'verifying',
-      providerName: meta.shortName,
+      providerId: selectedProvider,
       modelId: cleanModel,
-      detail: `Checking ${meta.shortName} (${cleanModel})...`,
+      detail: msg('settings.vault.checkingModel', {
+        provider: locMeta.shortName,
+        model: cleanModel,
+      }),
     });
 
     try {
@@ -299,7 +324,9 @@ export const AiProviderVault: React.FC<AiProviderVaultProps> = ({
         baseUrl: cleanBase,
         makeActive: true,
         verificationStatus: 'verified',
-        verificationMessage: `Verified with ${verifiedModel}`,
+        verificationMessage: tKey(uiLanguage, 'settings.vault.statusVerifiedWith', {
+          model: verifiedModel,
+        }),
       });
       draftsRef.current[selectedProvider] = {
         apiKey: updated.providers[selectedProvider].apiKey,
@@ -313,13 +340,16 @@ export const AiProviderVault: React.FC<AiProviderVaultProps> = ({
       onConfigUpdated(updated.providers.gemini.apiKey);
       setBannerState({
         status: 'verified',
-        providerName: meta.shortName,
+        providerId: selectedProvider,
         modelId: verifiedModel,
-        detail: `${meta.shortName} · ${verifiedModel} — Key verified and active.`,
+        detail: msg('settings.vault.detailVerifiedActive', {
+          provider: locMeta.shortName,
+          model: verifiedModel,
+        }),
       });
     } catch (err) {
       console.error(`[VoiceForge] Provider verification failed for ${selectedProvider}:`, err);
-      const calmMessage = formatCalmVerificationError(selectedProvider, err);
+      const calmMessage = formatCalmVerificationError(selectedProvider, err, uiLanguage);
       const updated = updateAiProviderPreferences(selectedProvider, {
         modelId: cleanModel,
         baseUrl: cleanBase,
@@ -329,7 +359,7 @@ export const AiProviderVault: React.FC<AiProviderVaultProps> = ({
       setVault(updated);
       setBannerState({
         status: 'unverified',
-        providerName: meta.shortName,
+        providerId: selectedProvider,
         modelId: cleanModel,
         detail: calmMessage,
       });
@@ -339,8 +369,8 @@ export const AiProviderVault: React.FC<AiProviderVaultProps> = ({
   };
 
   const handleSaveWithoutVerify = () => {
-    setValidationError('');
-    setClipboardHint('');
+    setValidationError(null);
+    setClipboardHint(null);
 
     const keyCandidate = draftKey.trim();
     if (!validateCurrentInputs(keyCandidate)) return;
@@ -354,7 +384,9 @@ export const AiProviderVault: React.FC<AiProviderVaultProps> = ({
       baseUrl: cleanBase,
       makeActive: true,
       verificationStatus: 'saved_locally',
-      verificationMessage: `Saved locally (${maskByokKey(keyCandidate)})`,
+      verificationMessage: tKey(uiLanguage, 'settings.vault.statusSavedMasked', {
+        masked: maskByokKey(keyCandidate),
+      }),
     });
     draftsRef.current[selectedProvider] = {
       apiKey: updated.providers[selectedProvider].apiKey,
@@ -368,9 +400,13 @@ export const AiProviderVault: React.FC<AiProviderVaultProps> = ({
     onConfigUpdated(updated.providers.gemini.apiKey);
     setBannerState({
       status: 'saved_locally',
-      providerName: meta.shortName,
+      providerId: selectedProvider,
       modelId: cleanModel,
-      detail: `${meta.shortName} · ${cleanModel} (${maskByokKey(keyCandidate)}) — Saved on this device without an online check.`,
+      detail: msg('settings.vault.detailSavedLocal', {
+        provider: locMeta.shortName,
+        model: cleanModel,
+        masked: maskByokKey(keyCandidate),
+      }),
     });
   };
 
@@ -378,7 +414,7 @@ export const AiProviderVault: React.FC<AiProviderVaultProps> = ({
     const updated = setActiveAiProvider(selectedProvider);
     setVault(updated);
     onConfigUpdated(updated.providers.gemini.apiKey);
-    setBannerState(buildBannerFromSlot(selectedProvider, updated));
+    setBannerState(buildBannerFromSlot(selectedProvider, updated, uiLanguage));
   };
 
   const handleRemoveKey = () => {
@@ -389,19 +425,19 @@ export const AiProviderVault: React.FC<AiProviderVaultProps> = ({
       ...draftsRef.current[selectedProvider],
       apiKey: '',
     };
-    setValidationError('');
-    setClipboardHint('');
+    setValidationError(null);
+    setClipboardHint(null);
     onConfigUpdated(updated.providers.gemini.apiKey);
     setBannerState({
       status: 'cleared',
-      providerName: meta.shortName,
+      providerId: selectedProvider,
       modelId: draftModel || meta.defaultModelId,
-      detail: `${meta.shortName} key removed from browser storage.`,
+      detail: msg('settings.vault.detailRemoved', {provider: locMeta.shortName}),
     });
   };
 
   const activeEndpointPreview =
-    normalizeBaseUrl(draftBaseUrl, meta.defaultBaseUrl) || meta.endpointDisplay;
+    normalizeBaseUrl(draftBaseUrl, meta.defaultBaseUrl) || locMeta.endpointDisplay;
 
   return (
     <div className="space-y-4">
@@ -410,7 +446,7 @@ export const AiProviderVault: React.FC<AiProviderVaultProps> = ({
         <span className="block text-xs font-semibold text-slate-200">{t.aiProviderLabel}</span>
         <div className="flex flex-wrap gap-1.5" role="tablist" aria-label={t.aiProviderLabel}>
           {AI_PROVIDER_ORDER.map((id) => {
-            const pMeta = getProviderMeta(id);
+            const pMeta = getLocalizedProviderMeta(id, uiLanguage);
             const hasKey = Boolean(vault.providers[id]?.apiKey?.trim());
             const isVerified =
               hasKey && vault.providers[id]?.verificationStatus === 'verified';
@@ -468,10 +504,10 @@ export const AiProviderVault: React.FC<AiProviderVaultProps> = ({
               <>
                 <ShieldCheck className="w-4 h-4 shrink-0 text-emerald-300" />
                 <span>
-                  {meta.shortName}{' '}
+                  {locMeta.shortName}{' '}
                   {currentSlot?.verificationStatus === 'verified'
-                    ? 'Verified & Saved'
-                    : 'Saved Locally'}{' '}
+                    ? tKey(uiLanguage, 'settings.vault.statusVerifiedSaved')
+                    : tKey(uiLanguage, 'settings.vault.statusSavedLocally')}{' '}
                   · {maskByokKey(currentSlot.apiKey)}
                 </span>
               </>
@@ -479,13 +515,15 @@ export const AiProviderVault: React.FC<AiProviderVaultProps> = ({
               <>
                 <ShieldAlert className="w-4 h-4 shrink-0 text-amber-300" />
                 <span>
-                  {meta.shortName}: {t.byokStatusMissing}
+                  {locMeta.shortName}: {t.byokStatusMissing}
                 </span>
               </>
             )}
           </div>
           <p className="text-[11px] text-slate-300 break-all">
-            Active context: <strong className="text-white">{meta.name}</strong> · Endpoint:{' '}
+            {tKey(uiLanguage, 'settings.vault.activeContext')}{' '}
+            <strong className="text-white">{locMeta.name}</strong>{' '}
+            {tKey(uiLanguage, 'settings.vault.endpointPrefix')}{' '}
             <span className="font-mono text-amber-200">{activeEndpointPreview}</span>
           </p>
         </div>
@@ -498,7 +536,10 @@ export const AiProviderVault: React.FC<AiProviderVaultProps> = ({
               className="min-h-[38px] inline-flex items-center gap-1.5 rounded-lg border border-emerald-400/60 bg-emerald-950/80 hover:bg-emerald-900 px-3 py-1.5 text-xs font-semibold vf-font-montserrat text-emerald-100"
             >
               <CheckCircle2 className="w-3.5 h-3.5" />
-              <span>Set {meta.shortName} Active</span>
+              <span>
+                {tKey(uiLanguage, 'settings.vault.setBadge')} {locMeta.shortName}{' '}
+                {tKey(uiLanguage, 'settings.vault.activeBadge')}
+              </span>
             </button>
           )}
 
@@ -509,7 +550,7 @@ export const AiProviderVault: React.FC<AiProviderVaultProps> = ({
             data-testid="get-ai-api-key-link"
             className="min-h-[38px] inline-flex items-center justify-center gap-2 rounded-lg bg-amber-400 hover:bg-amber-300 px-3.5 py-1.5 text-xs font-extrabold vf-font-montserrat text-slate-950 transition-colors whitespace-nowrap"
           >
-            <span>{meta.keyPortalLabel}</span>
+            <span>{locMeta.keyPortalLabel}</span>
             <ExternalLink className="w-3.5 h-3.5 shrink-0" />
           </a>
         </div>
@@ -526,7 +567,7 @@ export const AiProviderVault: React.FC<AiProviderVaultProps> = ({
               htmlFor={`byok-key-${selectedProvider}`}
               className={`text-xs sm:text-sm font-bold text-white ${formTypo.titleClass}`}
             >
-              {meta.name} — {t.byokInputLabel}
+              {locMeta.name} — {t.byokInputLabel}
             </label>
             <button
               type="button"
@@ -548,18 +589,18 @@ export const AiProviderVault: React.FC<AiProviderVaultProps> = ({
                 const nextVal = e.target.value;
                 setDraftKey(nextVal);
                 commitDraftToRef(selectedProvider, {apiKey: nextVal});
-                setValidationError('');
+                setValidationError(null);
               }}
-              placeholder={meta.keyPlaceholder}
+              placeholder={locMeta.keyPlaceholder}
               autoComplete="off"
               spellCheck={false}
-              className="w-full min-h-[44px] rounded-lg border border-slate-600 bg-[#05080F] pl-3.5 pr-11 text-sm font-mono text-white placeholder:text-slate-400 focus:border-amber-400 focus:outline-none"
+              className="w-full min-h-[44px] rounded-lg border border-slate-600 bg-[#05080F] ps-3.5 pe-11 text-sm font-mono text-white placeholder:text-slate-400 focus:border-amber-400 focus:outline-none"
             />
             <button
               type="button"
               onClick={() => setShowKey((prev) => !prev)}
               aria-label={showKey ? t.hideKeyLbl : t.showKeyLbl}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-300 hover:text-white"
+              className="absolute end-3 top-1/2 -translate-y-1/2 text-slate-300 hover:text-white"
             >
               {showKey ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
             </button>
@@ -571,7 +612,8 @@ export const AiProviderVault: React.FC<AiProviderVaultProps> = ({
           >
             <Info className="w-3.5 h-3.5 text-amber-300 shrink-0" />
             <span>
-              Expected format: <strong className="text-amber-200">{meta.keyFormatHint}</strong>
+              {tKey(uiLanguage, 'settings.vault.expectedFormat')}{' '}
+              <strong className="text-amber-200">{locMeta.keyFormatHint}</strong>
             </span>
           </div>
         </div>
@@ -583,12 +625,18 @@ export const AiProviderVault: React.FC<AiProviderVaultProps> = ({
               htmlFor={`model-id-${selectedProvider}`}
               className="block text-xs font-semibold text-slate-100"
             >
-              {t.modelIdLabel} ({meta.shortName})
+              {tKey(uiLanguage, 'settings.vault.modelIdWithProvider', {
+                label: t.modelIdLabel,
+                provider: locMeta.shortName,
+              })}
             </label>
             <select
               id={`model-id-${selectedProvider}`}
               name="modelId"
-              aria-label={`${t.modelIdLabel} (${meta.shortName})`}
+              aria-label={tKey(uiLanguage, 'settings.vault.modelIdWithProvider', {
+                label: t.modelIdLabel,
+                provider: locMeta.shortName,
+              })}
               value={
                 customModelMode
                   ? CUSTOM_MODEL_OPTION
@@ -612,7 +660,9 @@ export const AiProviderVault: React.FC<AiProviderVaultProps> = ({
                   {preset}
                 </option>
               ))}
-              <option value={CUSTOM_MODEL_OPTION}>Custom Model...</option>
+              <option value={CUSTOM_MODEL_OPTION}>
+                {tKey(uiLanguage, 'settings.vault.customModelOption')}
+              </option>
             </select>
             {showCustomModelInput && (
               <input
@@ -622,8 +672,13 @@ export const AiProviderVault: React.FC<AiProviderVaultProps> = ({
                 value={draftModel}
                 onChange={(e) => handleModelChange(e.target.value, false)}
                 onBlur={() => handleModelChange(draftModel, true)}
-                placeholder={`Enter custom ${meta.shortName} model ID`}
-                aria-label={`Custom ${meta.shortName} ${t.modelIdLabel}`}
+                placeholder={tKey(uiLanguage, 'settings.vault.enterCustomModelPlaceholder', {
+                  provider: locMeta.shortName,
+                })}
+                aria-label={tKey(uiLanguage, 'settings.vault.customModelAria', {
+                  provider: locMeta.shortName,
+                  label: t.modelIdLabel,
+                })}
                 spellCheck={false}
                 className="w-full min-h-[38px] rounded-lg border border-amber-400/60 bg-[#05080F] px-3 text-xs font-mono text-white placeholder:text-slate-400 focus:border-amber-300 focus:outline-none"
               />
@@ -677,17 +732,21 @@ export const AiProviderVault: React.FC<AiProviderVaultProps> = ({
               spellCheck={false}
               className="w-full min-h-[40px] rounded-lg border border-slate-600 bg-[#05080F] px-3 text-xs font-mono text-white placeholder:text-slate-400 focus:border-amber-400 focus:outline-none"
             />
-            <p className="text-xs text-slate-300 leading-snug">{meta.corsNote}</p>
+            <p className="text-xs text-slate-300 leading-snug">{locMeta.corsNote}</p>
           </div>
         </div>
 
-        {clipboardHint && <p className="text-xs font-medium text-amber-200">{clipboardHint}</p>}
+        {clipboardHint && (
+          <p className="text-xs font-medium text-amber-200">
+            {resolveUiMessage(uiLanguage, clipboardHint)}
+          </p>
+        )}
         {validationError && (
           <div
             role="alert"
             className="rounded-lg border border-rose-400/60 bg-rose-950/90 px-3.5 py-2.5 text-xs font-medium text-rose-100"
           >
-            {validationError}
+            {resolveUiMessage(uiLanguage, validationError)}
           </div>
         )}
 
@@ -761,20 +820,23 @@ export const AiProviderVault: React.FC<AiProviderVaultProps> = ({
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-xs font-extrabold uppercase tracking-wide">
                   {bannerState.status === 'verifying'
-                    ? 'Verifying key...'
+                    ? tKey(uiLanguage, 'settings.vault.verifyingKey')
                     : bannerState.status === 'verified'
-                      ? 'Verified & Saved'
+                      ? tKey(uiLanguage, 'settings.vault.statusVerifiedSaved')
                       : bannerState.status === 'unverified'
-                        ? 'Not Verified / Check Key'
+                        ? tKey(uiLanguage, 'settings.vault.statusNotVerified')
                         : bannerState.status === 'saved_locally'
-                          ? 'Saved Locally'
-                          : 'Key Removed'}
+                          ? tKey(uiLanguage, 'settings.vault.statusSavedLocally')
+                          : tKey(uiLanguage, 'settings.vault.statusKeyRemoved')}
                 </span>
                 <span className="rounded border border-white/20 bg-black/30 px-2 py-0.5 text-[11px] font-mono">
-                  {bannerState.providerName} · {bannerState.modelId}
+                  {getLocalizedProviderMeta(bannerState.providerId, uiLanguage).shortName}{' '}
+                  {tKey(uiLanguage, 'meta.separatorDot')} {bannerState.modelId}
                 </span>
               </div>
-              <p className="text-xs leading-relaxed opacity-95">{bannerState.detail}</p>
+              <p className="text-xs leading-relaxed opacity-95">
+                {resolveUiMessage(uiLanguage, bannerState.detail)}
+              </p>
             </div>
           </div>
         )}

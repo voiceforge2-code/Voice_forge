@@ -31,7 +31,16 @@ import {
   type VocalAcousticDiagnostics,
 } from '../utils/audioAnalysis';
 import {ByokBanner} from './ByokBanner';
-import {getUiStrings} from '../utils/i18n';
+import {
+  formatLocaleNumber,
+  formatLocalePercent,
+  formatLocaleSeconds,
+  getUiStrings,
+  msg,
+  resolveUiMessage,
+  tKey,
+  type UiMessage,
+} from '../utils/i18n';
 import type {StudioTake} from './ProAudioEditor';
 import {Tactile3DButton} from './Studio3DControls';
 import {CosmicProcessSimulation, useCosmicSimulation} from './CosmicProcessSimulation';
@@ -54,7 +63,7 @@ interface AICoachPanelProps {
   genreId: string;
   analysis: VoiceAnalysisReport | null;
   isAnalyzing: boolean;
-  analysisError: string;
+  analysisError: UiMessage;
   onRunAnalysis: () => void;
   onRetryAnalysis?: () => void;
   hasRecordedTake: boolean;
@@ -74,21 +83,25 @@ interface StoredAiRefAudio {
   durationSec: number | null;
 }
 
-function formatBreakTypeLabel(type: VocalBreakFinding['type']): string {
+function formatBreakTypeLabel(type: VocalBreakFinding['type'], uiLanguage: string): string {
   switch (type) {
     case 'voice_crack':
-      return 'Voice Crack / Register Flip';
+      return tKey(uiLanguage, 'coach.breakCrack');
     case 'pitch_dropout':
-      return 'Cord Closure Dropout';
+      return tKey(uiLanguage, 'coach.breakDropout');
     case 'thin_strain':
-      return 'Throat Strain / Thinning';
+      return tKey(uiLanguage, 'coach.breakStrain');
     case 'breath_drop':
-      return 'Sentence-Tail Breath Fade';
+      return tKey(uiLanguage, 'coach.breakBreath');
     case 'clipping_peak':
-      return 'Mic Clipping Overload';
+      return tKey(uiLanguage, 'coach.breakClipping');
     default:
-      return 'Vocal Instability';
+      return tKey(uiLanguage, 'coach.breakInstability');
   }
+}
+
+function signedNum(uiLanguage: string, n: number): string {
+  return formatLocaleNumber(uiLanguage, n, {signDisplay: 'exceptZero'});
 }
 
 export const AICoachPanel: React.FC<AICoachPanelProps> = React.memo(({
@@ -129,7 +142,7 @@ export const AICoachPanel: React.FC<AICoachPanelProps> = React.memo(({
   const [toneCue, setToneCue] = useState(genre.cueStyle);
   const [isGeneratingDemo, setIsGeneratingDemo] = useState(false);
   const [isPlayingDemo, setIsPlayingDemo] = useState(false);
-  const [demoError, setDemoError] = useState('');
+  const [demoError, setDemoError] = useState<UiMessage>(null);
 
   const [aiRefAudio, setAiRefAudio] = useState<StoredAiRefAudio | null>(null);
   const [isDownloadingMp3, setIsDownloadingMp3] = useState(false);
@@ -140,7 +153,7 @@ export const AICoachPanel: React.FC<AICoachPanelProps> = React.memo(({
   const [coachVoiceMuted, setCoachVoiceMuted] = useState(false);
   const [isSpeakingCoach, setIsSpeakingCoach] = useState(false);
   const [isSynthesizingCoach, setIsSynthesizingCoach] = useState(false);
-  const [coachSpeechNotice, setCoachSpeechNotice] = useState('');
+  const [coachSpeechNotice, setCoachSpeechNotice] = useState<UiMessage>(null);
 
   const coachSim = useCosmicSimulation(
     isAnalyzing || isGeneratingDemo || isSynthesizingCoach,
@@ -160,6 +173,7 @@ export const AICoachPanel: React.FC<AICoachPanelProps> = React.memo(({
   const providerCapability = describeProviderAcousticCapability(
     activeProvider.provider,
     activeProvider.slot.modelId,
+    uiLanguage,
   );
 
   useEffect(() => {
@@ -212,10 +226,10 @@ export const AICoachPanel: React.FC<AICoachPanelProps> = React.memo(({
     textToSpeak: string,
     onStart?: () => void,
     onEnd?: () => void,
-    onError?: (msg: string) => void,
+    onError?: (message: UiMessage) => void,
   ) => {
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
-      onError?.('Browser Speech Synthesis is unavailable in this environment.');
+      onError?.(msg('coach.ttsUnavailable'));
       return;
     }
     window.speechSynthesis.cancel();
@@ -238,7 +252,7 @@ export const AICoachPanel: React.FC<AICoachPanelProps> = React.memo(({
 
     utterance.onstart = () => onStart?.();
     utterance.onend = () => onEnd?.();
-    utterance.onerror = () => onError?.('Speech synthesis could not play on this device.');
+    utterance.onerror = () => onError?.(msg('coach.speechPlaybackFailed'));
     window.speechSynthesis.speak(utterance);
   };
 
@@ -254,10 +268,10 @@ export const AICoachPanel: React.FC<AICoachPanelProps> = React.memo(({
         setIsPlayingDemo(false);
         setComparePhase('idle');
       },
-      (msg) => {
+      (errMsg) => {
         setIsPlayingDemo(false);
         setComparePhase('idle');
-        setDemoError((prev) => prev || msg);
+        setDemoError((prev) => prev || errMsg);
       },
     );
   };
@@ -303,21 +317,19 @@ export const AICoachPanel: React.FC<AICoachPanelProps> = React.memo(({
     } catch {
       setIsPlayingDemo(false);
       setComparePhase('idle');
-      setDemoError('Audio playback was blocked or interrupted. Click Play to retry.');
+      setDemoError(msg('coach.audioBlockedRetry'));
     }
   };
 
   const executeVoiceDemo = async () => {
     if (!scriptText.trim()) return;
-    setDemoError('');
+    setDemoError(null);
     stopAllComparisonAudio();
     abCancelledRef.current = false;
 
     if (demoEngine === 'browser' || !hasByokKey) {
       if (demoEngine === 'gemini' && !hasByokKey) {
-        setDemoError(
-          'No AI key configured — using browser speech synthesis. Add an AI key in Settings for studio voice reference.',
-        );
+        setDemoError(msg('coach.noAiKeyFallback'));
       }
       playBrowserSpeechDemo();
       return;
@@ -342,12 +354,12 @@ export const AICoachPanel: React.FC<AICoachPanelProps> = React.memo(({
       setAiRefAudio(stored);
       await playStoredAiAudio(stored, false);
     } catch (err) {
-      const rawMsg = err instanceof Error ? err.message : 'TTS demo failed';
+      const rawMsg = err instanceof Error ? err.message : tKey(uiLanguage, 'coach.ttsDemoFailed');
       const cleanedMsg = rawMsg.replace(/^TTS_UNSUPPORTED_ON_PROVIDER:/, '');
       setDemoError(
         rawMsg.startsWith('TTS_UNSUPPORTED_ON_PROVIDER:')
           ? cleanedMsg
-          : `${cleanedMsg} — playing instant Speech Synthesis fallback.`,
+          : msg('coach.ttsFallbackReason', {reason: cleanedMsg}),
       );
       playBrowserSpeechDemo();
     } finally {
@@ -365,19 +377,23 @@ export const AICoachPanel: React.FC<AICoachPanelProps> = React.memo(({
       analysis?.spokenCoachScript ||
       analysis?.directorNote ||
       (acousticDiagnostics && acousticDiagnostics.breakEvents.length > 0
-        ? `Measured ${acousticDiagnostics.breakEvents.length} vocal instability points with ${acousticDiagnostics.constancyScore} percent constancy. ${acousticDiagnostics.breakEvents[0].physicalFix}`
+        ? tKey(uiLanguage, 'coach.localCoachFallback', {
+            count: formatLocaleNumber(uiLanguage, acousticDiagnostics.breakEvents.length),
+            constancy: formatLocaleNumber(uiLanguage, acousticDiagnostics.constancyScore),
+            fix: acousticDiagnostics.breakEvents[0].physicalFix,
+          })
         : '');
     if (!guidanceText.trim()) return;
 
     stopAllComparisonAudio();
-    setCoachSpeechNotice('');
+    setCoachSpeechNotice(null);
 
     if (hasByokKey && activeProvider.meta.supportsNativeTts) {
       setIsSynthesizingCoach(true);
       try {
         const res = await generateAiVoiceDemo({
           text: guidanceText,
-          styleCue: 'Warm, grounded studio voice coach speaking clearly and calmly',
+          styleCue: tKey('English', 'coach.coachVoicePersona'),
           voiceName: 'Zephyr',
         });
         if (abCancelledRef.current || coachVoiceMuted) return;
@@ -396,17 +412,15 @@ export const AICoachPanel: React.FC<AICoachPanelProps> = React.memo(({
         }
         return;
       } catch {
-        setCoachSpeechNotice(
-          'Using instant browser speech fallback for coach voice guidance.',
-        );
+        setCoachSpeechNotice(msg('coach.instantCoachFallback'));
       } finally {
         setIsSynthesizingCoach(false);
       }
     } else {
       setCoachSpeechNotice(
         hasByokKey
-          ? `${activeProvider.meta.shortName} text models do not offer native TTS — speaking coach guidance via browser speech synthesis.`
-          : 'Speaking coach guidance via browser speech synthesis (add a Gemini or OpenAI key for Studio AI coach voice).',
+          ? msg('coach.providerNoTtsFallback', {provider: activeProvider.meta.shortName})
+          : msg('coach.browserCoachFallback'),
       );
     }
 
@@ -414,9 +428,9 @@ export const AICoachPanel: React.FC<AICoachPanelProps> = React.memo(({
       guidanceText,
       () => setIsSpeakingCoach(true),
       () => setIsSpeakingCoach(false),
-      (msg) => {
+      (errMsg) => {
         setIsSpeakingCoach(false);
-        setCoachSpeechNotice(msg);
+        setCoachSpeechNotice(errMsg);
       },
     );
   };
@@ -569,7 +583,7 @@ export const AICoachPanel: React.FC<AICoachPanelProps> = React.memo(({
 
   const handleDownloadAiAudio = async (format: 'wav' | 'mp3') => {
     if (!aiRefAudio) return;
-    setDemoError('');
+    setDemoError(null);
     try {
       const wavBytes = base64ToBytes(aiRefAudio.audioBase64);
       if (format === 'wav') {
@@ -598,7 +612,9 @@ export const AICoachPanel: React.FC<AICoachPanelProps> = React.memo(({
     } catch (err) {
       setIsDownloadingMp3(false);
       setDemoError(
-        err instanceof Error ? `AI audio export failed: ${err.message}` : 'AI audio export failed.',
+        err instanceof Error
+          ? msg('coach.exportFailedDetail', {detail: err.message})
+          : msg('coach.exportFailed'),
       );
     }
   };
@@ -619,35 +635,35 @@ export const AICoachPanel: React.FC<AICoachPanelProps> = React.memo(({
   const metricRows = analysis
     ? [
         {
-          label: 'Pacing (WPM)',
+          label: tKey(uiLanguage, 'coach.pillarPacing'),
           userVal: analysis.userMetrics.wpm,
           targetVal: analysis.targetMetrics.wpm,
           max: 210,
           unit: ' WPM',
         },
         {
-          label: 'Pitch Stability',
+          label: tKey(uiLanguage, 'coach.pillarStability'),
           userVal: analysis.userMetrics.pitchStability,
           targetVal: analysis.targetMetrics.pitchStability,
           max: 100,
           unit: '%',
         },
         {
-          label: 'Vocal Dynamics / Projection',
+          label: tKey(uiLanguage, 'coach.pillarDynamics'),
           userVal: analysis.userMetrics.vocalDynamics,
           targetVal: analysis.targetMetrics.vocalDynamics,
           max: 100,
           unit: '%',
         },
         {
-          label: 'Clarity & Diction',
+          label: tKey(uiLanguage, 'coach.pillarClarity'),
           userVal: analysis.userMetrics.clarity,
           targetVal: analysis.targetMetrics.clarity,
           max: 100,
           unit: '%',
         },
         {
-          label: 'Emotion Match',
+          label: tKey(uiLanguage, 'coach.pillarEmotion'),
           userVal: analysis.userMetrics.emotionMatch,
           targetVal: analysis.targetMetrics.emotionMatch,
           max: 100,
@@ -686,7 +702,7 @@ export const AICoachPanel: React.FC<AICoachPanelProps> = React.memo(({
               <span>{t.analyzingBtn}</span>
             </>
           ) : (
-            <span>{scriptText.trim() ? t.runAnalysisBtn : 'Analyze Recording'}</span>
+            <span>{scriptText.trim() ? t.runAnalysisBtn : tKey(uiLanguage, 'coach.analyzeRecordingBtn')}</span>
           )}
         </Tactile3DButton>
       </div>
@@ -698,12 +714,12 @@ export const AICoachPanel: React.FC<AICoachPanelProps> = React.memo(({
         compact
         label={
           isAnalyzing
-            ? 'Igniting AI Acoustic & Emotion Audit...'
+            ? tKey(uiLanguage, 'coach.analyzingAudit')
             : isGeneratingDemo
-              ? 'Synthesizing Studio Reference Voice...'
-              : 'Synthesizing Spoken Director Notes...'
+              ? tKey(uiLanguage, 'coach.synthesizingRef')
+              : tKey(uiLanguage, 'coach.synthesizingCoach')
         }
-        sublabel="Reading raw vocal constancy, register breaks, breath support & pacing curves"
+        sublabel={tKey(uiLanguage, 'coach.analyzingSublabel')}
       />
 
       {!hasByokKey && (
@@ -722,7 +738,7 @@ export const AICoachPanel: React.FC<AICoachPanelProps> = React.memo(({
         >
           <div className="flex items-start gap-2.5">
             <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
-            <span>{analysisError}</span>
+            <span>{resolveUiMessage(uiLanguage, analysisError)}</span>
           </div>
           <div className="flex flex-wrap items-center gap-2 shrink-0">
             {!hasByokKey && (
@@ -741,7 +757,7 @@ export const AICoachPanel: React.FC<AICoachPanelProps> = React.memo(({
               className="min-h-[36px] inline-flex items-center gap-1.5 rounded-md border border-red-400/50 bg-red-950/60 hover:bg-red-900/70 px-3 py-1.5 text-xs font-semibold text-red-100"
             >
               <RefreshCw className="w-3.5 h-3.5" />
-              <span>Retry Analysis</span>
+              <span>{tKey(uiLanguage, 'coach.retryAnalysisBtn')}</span>
             </button>
           </div>
         </div>
@@ -759,31 +775,31 @@ export const AICoachPanel: React.FC<AICoachPanelProps> = React.memo(({
               <Activity className="w-4 h-4 text-amber-400 shrink-0" />
               <div>
                 <h3 className={`${forensicsTypo.titleClass} text-sm sm:text-base font-bold`}>
-                  Vocal Forensics &amp; Break Map
+                  {tKey(uiLanguage, 'coach.forensicsTitle')}
                 </h3>
                 <p className={`${forensicsTypo.bodyClass} text-xs`}>
-                  Frame-by-frame check for pitch stability, breath tail, and vocal strain
+                  {tKey(uiLanguage, 'coach.forensicsDesc')}
                 </p>
               </div>
             </div>
             <span className={`${forensicsTypo.badgeDarkClass} text-xs`}>
               {acousticDiagnostics.micDistanceStatus === 'too_close_clipping'
-                ? 'Mic: Clipping — Step Back'
+                ? tKey(uiLanguage, 'coach.micClippingStatus')
                 : acousticDiagnostics.micDistanceStatus === 'too_far_quiet'
-                  ? 'Mic: Quiet — Move Closer'
-                  : 'Mic: Clear Headroom'}
+                  ? tKey(uiLanguage, 'coach.micQuietStatus')
+                  : tKey(uiLanguage, 'coach.micClearStatus')}
             </span>
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 rounded-lg border border-white/[0.08] vf-cosmic-subcard divide-y sm:divide-y-0 sm:divide-x divide-white/[0.06]">
             <CosmicSceneBackdrop variant={displayedBreaks.length > 0 ? 'coach_fracture_map' : 'coach_continuity_halo'} accentIndex={2} />
             {[
-              {label: 'Constancy', value: `${acousticDiagnostics.constancyScore}%`, cls: 'vf-ink-warm'},
-              {label: 'Breath Support', value: `${acousticDiagnostics.breathSupportScore}%`, cls: 'vf-ink-emerald'},
-              {label: 'Dynamic Range', value: `${acousticDiagnostics.dynamicRangeDb.toFixed(1)} dB`, cls: 'vf-ink-ice'},
-              {label: 'Chest Warmth', value: `${acousticDiagnostics.chestWarmthRatio}%`, cls: 'vf-ink-white'},
-              {label: 'Pitch Span', value: `${acousticDiagnostics.pitchRangeSemitones.toFixed(1)} st`, cls: 'vf-ink-white'},
-              {label: 'Breaks / Cracks', value: displayedBreaks.length, cls: displayedBreaks.length > 0 ? 'text-red-300' : 'vf-ink-emerald'},
+              {label: tKey(uiLanguage, 'coach.metricConstancy'), value: formatLocalePercent(uiLanguage, acousticDiagnostics.constancyScore), cls: 'vf-ink-warm'},
+              {label: tKey(uiLanguage, 'coach.metricBreath'), value: formatLocalePercent(uiLanguage, acousticDiagnostics.breathSupportScore), cls: 'vf-ink-emerald'},
+              {label: tKey(uiLanguage, 'coach.metricDynamicRange'), value: `${formatLocaleNumber(uiLanguage, acousticDiagnostics.dynamicRangeDb, {minimumFractionDigits: 1, maximumFractionDigits: 1})} dB`, cls: 'vf-ink-ice'},
+              {label: tKey(uiLanguage, 'coach.metricChestWarmth'), value: formatLocalePercent(uiLanguage, acousticDiagnostics.chestWarmthRatio), cls: 'vf-ink-white'},
+              {label: tKey(uiLanguage, 'coach.metricPitchSpan'), value: `${formatLocaleNumber(uiLanguage, acousticDiagnostics.pitchRangeSemitones, {minimumFractionDigits: 1, maximumFractionDigits: 1})} st`, cls: 'vf-ink-white'},
+              {label: tKey(uiLanguage, 'coach.metricBreaks'), value: formatLocaleNumber(uiLanguage, displayedBreaks.length), cls: displayedBreaks.length > 0 ? 'text-red-300' : 'vf-ink-emerald'},
             ].map((card, cardIdx) => {
               const cardTypo = getCardTypography('studio', cardIdx);
               return (
@@ -801,12 +817,12 @@ export const AICoachPanel: React.FC<AICoachPanelProps> = React.memo(({
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-md border border-white/[0.08] vf-cosmic-subcard px-3.5 py-2.5 text-xs">
               <CosmicSceneBackdrop variant="coach_continuity_halo" accentIndex={1} />
               <span className="text-slate-200 font-medium">
-                vs. {previousTake.title}: {takeComparison.headline}
+                {previousTake.title}: {takeComparison.headline}
               </span>
-              <span className="font-mono text-[11px] text-slate-400 tabular-nums shrink-0">
-                Constancy {takeComparison.constancyDelta >= 0 ? `+${takeComparison.constancyDelta}` : takeComparison.constancyDelta}% · Breath{' '}
-                {takeComparison.breathSupportDelta >= 0 ? `+${takeComparison.breathSupportDelta}` : takeComparison.breathSupportDelta}% · Breaks{' '}
-                {takeComparison.breakCountDelta >= 0 ? `+${takeComparison.breakCountDelta}` : takeComparison.breakCountDelta}
+              <span className="font-mono text-[11px] text-slate-400 tabular-nums shrink-0 vf-ltr-media">
+                {tKey(uiLanguage, 'coach.metricConstancy')} {signedNum(uiLanguage, takeComparison.constancyDelta)}% ·{' '}
+                {tKey(uiLanguage, 'coach.breathShort')} {signedNum(uiLanguage, takeComparison.breathSupportDelta)}% ·{' '}
+                {tKey(uiLanguage, 'coach.breaksShort')} {signedNum(uiLanguage, takeComparison.breakCountDelta)}
               </span>
             </div>
           )}
@@ -814,7 +830,7 @@ export const AICoachPanel: React.FC<AICoachPanelProps> = React.memo(({
           {displayedBreaks.length > 0 ? (
             <div className="space-y-2">
               <div className="text-xs font-semibold text-slate-200">
-                Timestamped Breaks &amp; Fixes (tap Listen to isolate)
+                {tKey(uiLanguage, 'coach.timestampedBreaksTitle')}
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
                 {displayedBreaks.map((brk, brkIdx) => {
@@ -830,11 +846,11 @@ export const AICoachPanel: React.FC<AICoachPanelProps> = React.memo(({
                       <div className="vf-text-plate-compact space-y-1.5">
                         <div className="flex items-center justify-between gap-2">
                           <span className={`${brkTypo.titleClass} text-xs sm:text-sm font-bold`}>
-                            {formatBreakTypeLabel(brk.type)}
+                            {formatBreakTypeLabel(brk.type, uiLanguage)}
                           </span>
                           <div className="flex items-center gap-2 shrink-0">
                             <span className={`${brkTypo.valueClass} text-[11px] vf-ink-warm`}>
-                              {brk.startSec.toFixed(2)}s–{brk.endSec.toFixed(2)}s
+                              {formatLocaleSeconds(uiLanguage, brk.startSec, 2)}–{formatLocaleSeconds(uiLanguage, brk.endSec, 2)}
                             </span>
                             {activeTake && (
                               <button
@@ -847,14 +863,14 @@ export const AICoachPanel: React.FC<AICoachPanelProps> = React.memo(({
                                 ) : (
                                   <Play className="w-2.5 h-2.5 fill-current text-amber-400" />
                                 )}
-                                <span>{isPlayingThis ? 'Stop' : 'Listen'}</span>
+                                <span>{isPlayingThis ? tKey(uiLanguage, 'coach.stopBtn') : tKey(uiLanguage, 'coach.listenBtn')}</span>
                               </button>
                             )}
                           </div>
                         </div>
                         <p className={`${brkTypo.bodyClass} text-xs leading-relaxed`}>{brk.summary}</p>
                         <p className={`${brkTypo.subtitleClass} text-xs vf-ink-emerald leading-relaxed`}>
-                          Fix: {brk.physicalFix}
+                          {tKey(uiLanguage, 'coach.fixPrefix')} {brk.physicalFix}
                         </p>
                       </div>
                     </div>
@@ -864,7 +880,7 @@ export const AICoachPanel: React.FC<AICoachPanelProps> = React.memo(({
             </div>
           ) : (
             <div className="text-xs vf-font-poppins vf-ink-emerald">
-              Clean vocal continuity — no cracks, dropouts, breath fades, or clipping detected.
+              {tKey(uiLanguage, 'coach.cleanContinuity')}
             </div>
           )}
         </div>
@@ -883,7 +899,7 @@ export const AICoachPanel: React.FC<AICoachPanelProps> = React.memo(({
               <p className={`${demoTypo.bodyClass} text-xs`}>
                 {scriptText.trim()
                   ? t.aiDemoSubtitle
-                  : 'Freestyle Mode — paste script lines above for a spoken demo, or play Spoken Coach Feedback below.'}
+                  : tKey(uiLanguage, 'coach.freestyleDemoHint')}
               </p>
             </div>
           </div>
@@ -920,7 +936,7 @@ export const AICoachPanel: React.FC<AICoachPanelProps> = React.memo(({
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-1">
           <div className="space-y-1.5">
             <label htmlFor="demo-engine" className="block text-xs font-medium text-slate-400">
-              Demo Voice Engine
+              {tKey(uiLanguage, 'coach.demoEngineLabel')}
             </label>
             <select
               id="demo-engine"
@@ -929,15 +945,21 @@ export const AICoachPanel: React.FC<AICoachPanelProps> = React.memo(({
               onChange={(e) => setDemoEngine(e.target.value as 'gemini' | 'browser')}
               className="w-full min-h-[38px] rounded-md border border-slate-700 bg-[#11151E] px-2.5 text-xs text-slate-100"
             >
-              <option value="gemini">Studio AI TTS ({genre.recommendedVoice})</option>
-              <option value="browser">Instant Speech Synth ({langInfo.speechLang})</option>
+              <option value="gemini">
+                {tKey(uiLanguage, 'coach.studioAiTts', {provider: genre.recommendedVoice})}
+              </option>
+              <option value="browser">
+                {tKey(uiLanguage, 'coach.instantSpeechSynth', {label: langInfo.speechLang})}
+              </option>
             </select>
           </div>
 
           <div className="space-y-1.5">
             <div className="flex justify-between text-xs">
-              <label htmlFor="demo-rate" className="text-slate-400">Pace Rate (0.5x–2.0x)</label>
-              <span className="font-mono text-slate-200 tabular-nums">{demoRate.toFixed(2)}x</span>
+              <label htmlFor="demo-rate" className="text-slate-400">{tKey(uiLanguage, 'coach.paceRateLabel')}</label>
+              <span className="font-mono text-slate-200 tabular-nums">
+                {formatLocaleNumber(uiLanguage, demoRate, {minimumFractionDigits: 2, maximumFractionDigits: 2})}x
+              </span>
             </div>
             <input
               id="demo-rate"
@@ -955,8 +977,10 @@ export const AICoachPanel: React.FC<AICoachPanelProps> = React.memo(({
           {demoEngine === 'browser' ? (
             <div className="space-y-1.5">
               <div className="flex justify-between text-xs">
-                <label htmlFor="demo-pitch" className="text-slate-400">Synth Pitch</label>
-                <span className="font-mono text-slate-200 tabular-nums">{demoPitch.toFixed(2)}</span>
+                <label htmlFor="demo-pitch" className="text-slate-400">{tKey(uiLanguage, 'coach.synthPitchLabel')}</label>
+                <span className="font-mono text-slate-200 tabular-nums">
+                  {formatLocaleNumber(uiLanguage, demoPitch, {minimumFractionDigits: 2, maximumFractionDigits: 2})}
+                </span>
               </div>
               <input
                 id="demo-pitch"
@@ -973,9 +997,12 @@ export const AICoachPanel: React.FC<AICoachPanelProps> = React.memo(({
           ) : (
             <div className="rounded-md border border-white/[0.08] vf-cosmic-subcard px-3 py-2 flex flex-col justify-center">
               <CosmicSceneBackdrop variant="coach_voice_badge" />
-              <span className="text-[11px] font-medium text-slate-300">Voice Character</span>
+              <span className="text-[11px] font-medium text-slate-300">
+                {tKey(uiLanguage, 'coach.voiceCharacterLabel')}:{' '}
+                <strong className="text-amber-400">{genre.recommendedVoice}</strong>
+              </span>
               <span className="text-[11px] text-slate-400">
-                Studio TTS uses <strong className="text-amber-400">{genre.recommendedVoice}</strong> natural phrasing (pitch shift in Pro Editor)
+                {tKey(uiLanguage, 'coach.studioTtsNote')}
               </span>
             </div>
           )}
@@ -983,7 +1010,7 @@ export const AICoachPanel: React.FC<AICoachPanelProps> = React.memo(({
 
         <div className="space-y-1.5">
           <label htmlFor="demo-tone-cue" className="block text-xs font-medium text-slate-400">
-            Character Tone &amp; Delivery Cue
+            {tKey(uiLanguage, 'coach.toneCueLabel')}
           </label>
           <input
             id="demo-tone-cue"
@@ -997,7 +1024,7 @@ export const AICoachPanel: React.FC<AICoachPanelProps> = React.memo(({
 
         {demoError && (
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-300">
-            <span>{demoError}</span>
+            <span>{resolveUiMessage(uiLanguage, demoError)}</span>
             <button
               type="button"
               disabled={isGeneratingDemo || !scriptText.trim()}
@@ -1005,7 +1032,7 @@ export const AICoachPanel: React.FC<AICoachPanelProps> = React.memo(({
               className="inline-flex items-center gap-1 rounded border border-amber-400/50 bg-amber-500/20 px-2.5 py-1 text-[11px] font-semibold text-amber-200 hover:bg-amber-500/30"
             >
               <RefreshCw className="w-3 h-3" />
-              <span>Retry AI Demo</span>
+              <span>{tKey(uiLanguage, 'coach.retryAiDemoBtn')}</span>
             </button>
           </div>
         )}
@@ -1059,10 +1086,10 @@ export const AICoachPanel: React.FC<AICoachPanelProps> = React.memo(({
                 </div>
                 <span className={`${abAiTypo.valueClass} text-[11px] vf-ink-warm`}>
                   {aiRefAudio
-                    ? `${aiRefAudio.voiceName} · ${demoRate.toFixed(2)}x${
-                        aiRefAudio.durationSec ? ` · ${aiRefAudio.durationSec.toFixed(1)}s` : ''
+                    ? `${aiRefAudio.voiceName} · ${formatLocaleNumber(uiLanguage, demoRate, {minimumFractionDigits: 2, maximumFractionDigits: 2})}x${
+                        aiRefAudio.durationSec ? ` · ${formatLocaleSeconds(uiLanguage, aiRefAudio.durationSec, 1)}` : ''
                       }`
-                    : 'Not generated yet'}
+                    : tKey(uiLanguage, 'coach.notGeneratedYet')}
                 </span>
               </div>
 
@@ -1085,12 +1112,16 @@ export const AICoachPanel: React.FC<AICoachPanelProps> = React.memo(({
                   {isPlayingDemo ? (
                     <>
                       <Square className="w-3 h-3 fill-current text-amber-400" />
-                      <span>Stop AI</span>
+                      <span>{tKey(uiLanguage, 'coach.stopAiBtn')}</span>
                     </>
                   ) : (
                     <>
                       <Play className="w-3 h-3 fill-current text-amber-400" />
-                      <span>{aiRefAudio ? 'Replay AI Voice' : 'Generate AI Voice'}</span>
+                      <span>
+                        {aiRefAudio
+                          ? tKey(uiLanguage, 'coach.replayAiBtn')
+                          : tKey(uiLanguage, 'coach.generateAiBtn')}
+                      </span>
                     </>
                   )}
                 </button>
@@ -1140,8 +1171,12 @@ export const AICoachPanel: React.FC<AICoachPanelProps> = React.memo(({
                 </div>
                 <span className={`${abUserTypo.valueClass} text-[11px] vf-ink-emerald`}>
                   {activeTake
-                    ? `${activeTake.durationSec.toFixed(1)}s · ${activeTake.avgPitchHz} Hz · ${activeTake.pitchStability}% stable`
-                    : 'No recording yet'}
+                    ? tKey(uiLanguage, 'coach.stableSummary', {
+                        duration: formatLocaleSeconds(uiLanguage, activeTake.durationSec, 1),
+                        pitch: formatLocaleNumber(uiLanguage, activeTake.avgPitchHz),
+                        stability: formatLocalePercent(uiLanguage, activeTake.pitchStability),
+                      })
+                    : tKey(uiLanguage, 'coach.noRecordingYet')}
                 </span>
               </div>
 
@@ -1161,12 +1196,12 @@ export const AICoachPanel: React.FC<AICoachPanelProps> = React.memo(({
                   {isPlayingUserTake ? (
                     <>
                       <Square className="w-3 h-3 fill-current text-emerald-400" />
-                      <span>Stop Your Take</span>
+                      <span>{tKey(uiLanguage, 'coach.stopTakeBtn')}</span>
                     </>
                   ) : (
                     <>
                       <Play className="w-3 h-3 fill-current text-emerald-400" />
-                      <span>Play Your Take</span>
+                      <span>{tKey(uiLanguage, 'coach.playTakeBtn')}</span>
                     </>
                   )}
                 </button>
@@ -1196,12 +1231,12 @@ export const AICoachPanel: React.FC<AICoachPanelProps> = React.memo(({
               <div className="vf-text-plate-compact space-y-0.5">
                 <div className="flex flex-wrap items-center gap-2 text-xs">
                   <span className={`${guidanceTypo.titleClass} text-sm font-bold vf-ink-warm`}>
-                    Spoken Coach Feedback
+                    {tKey(uiLanguage, 'coach.spokenFeedbackTitle')}
                   </span>
                   <span className={`${guidanceTypo.valueClass} text-[11px] vf-ink-light`}>
                     ({analysis.analysisMode === 'raw_audio_multimodal'
-                      ? 'Raw Audio'
-                      : 'DSP-Guided'}
+                      ? tKey(uiLanguage, 'coach.rawAudioBadge')
+                      : tKey(uiLanguage, 'settings.providers.capability.dspGuidedTitle')}
                     {analysis.modelUsed ? ` · ${analysis.modelUsed}` : ''})
                   </span>
                 </div>
@@ -1213,7 +1248,11 @@ export const AICoachPanel: React.FC<AICoachPanelProps> = React.memo(({
               <div className="flex items-center gap-2 shrink-0">
                 <button
                   type="button"
-                  aria-label={coachVoiceMuted ? 'Unmute coach guidance voice' : 'Mute coach guidance voice'}
+                  aria-label={
+                    coachVoiceMuted
+                      ? tKey(uiLanguage, 'coach.unmuteCoachAria')
+                      : tKey(uiLanguage, 'coach.muteCoachAria')
+                  }
                   onClick={() => {
                     const next = !coachVoiceMuted;
                     setCoachVoiceMuted(next);
@@ -1226,7 +1265,11 @@ export const AICoachPanel: React.FC<AICoachPanelProps> = React.memo(({
                   }`}
                 >
                   {coachVoiceMuted ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
-                  <span>{coachVoiceMuted ? 'Muted' : 'Audio On'}</span>
+                  <span>
+                    {coachVoiceMuted
+                      ? tKey(uiLanguage, 'coach.mutedBadge')
+                      : tKey(uiLanguage, 'coach.audioOnBadge')}
+                  </span>
                 </button>
                 <Tactile3DButton
                   type="button"
@@ -1238,24 +1281,26 @@ export const AICoachPanel: React.FC<AICoachPanelProps> = React.memo(({
                   {isSynthesizingCoach ? (
                     <>
                       <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                      <span>Preparing Voice...</span>
+                      <span>{tKey(uiLanguage, 'coach.preparingVoice')}</span>
                     </>
                   ) : isSpeakingCoach ? (
                     <>
                       <Square className="w-3.5 h-3.5 fill-current" />
-                      <span>Stop</span>
+                      <span>{tKey(uiLanguage, 'coach.stopBtn')}</span>
                     </>
                   ) : (
                     <>
                       <Play className="w-3.5 h-3.5 fill-current" />
-                      <span>Play Feedback</span>
+                      <span>{tKey(uiLanguage, 'coach.playFeedbackBtn')}</span>
                     </>
                   )}
                 </Tactile3DButton>
               </div>
             </div>
             {coachSpeechNotice && (
-              <p className="text-[11px] vf-font-poppins vf-ink-light">{coachSpeechNotice}</p>
+              <p className="text-[11px] vf-font-poppins vf-ink-light">
+                {resolveUiMessage(uiLanguage, coachSpeechNotice)}
+              </p>
             )}
           </div>
 
@@ -1265,14 +1310,16 @@ export const AICoachPanel: React.FC<AICoachPanelProps> = React.memo(({
               <div className="vf-text-plate-compact flex items-baseline justify-between border-b border-white/[0.07] pb-3">
                 <div>
                   <h3 className={`${compareTypo.titleClass} text-sm sm:text-base font-bold`}>
-                    Target vs. Your Voice Comparison
+                    {tKey(uiLanguage, 'coach.comparisonTitle')}
                   </h3>
                   <p className={`${compareTypo.bodyClass} text-xs mt-0.5`}>{analysis.directorNote}</p>
                 </div>
-                <div className="text-right shrink-0 pl-3">
-                  <span className={`${compareTypo.kickerClass} block text-[10px]`}>Director Score</span>
-                  <span className={`${compareTypo.valueClass} text-2xl font-bold vf-ink-warm`}>
-                    {analysis.overallScore}/100
+                <div className="text-end shrink-0 ps-3">
+                  <span className={`${compareTypo.kickerClass} block text-[10px]`}>
+                    {tKey(uiLanguage, 'coach.directorScoreLabel')}
+                  </span>
+                  <span className={`${compareTypo.valueClass} text-2xl font-bold vf-ink-warm vf-ltr-media`}>
+                    {formatLocaleNumber(uiLanguage, analysis.overallScore)}/{formatLocaleNumber(uiLanguage, 100)}
                   </span>
                 </div>
               </div>
@@ -1286,8 +1333,10 @@ export const AICoachPanel: React.FC<AICoachPanelProps> = React.memo(({
                       <div className="flex justify-between text-xs">
                         <span className={`${compareTypo.subtitleClass} font-semibold vf-ink-white`}>{m.label}</span>
                         <span className={`${compareTypo.valueClass} vf-ink-light`}>
-                          You: <strong className="vf-ink-warm">{m.userVal}{m.unit}</strong> · Target:{' '}
-                          <strong className="vf-ink-emerald">{m.targetVal}{m.unit}</strong>
+                          {tKey(uiLanguage, 'coach.youPrefix')}{' '}
+                          <strong className="vf-ink-warm">{formatLocaleNumber(uiLanguage, m.userVal)}{m.unit}</strong> ·{' '}
+                          {tKey(uiLanguage, 'coach.targetPrefix')}{' '}
+                          <strong className="vf-ink-emerald">{formatLocaleNumber(uiLanguage, m.targetVal)}{m.unit}</strong>
                         </span>
                       </div>
                       <div className="space-y-1">
@@ -1342,12 +1391,12 @@ export const AICoachPanel: React.FC<AICoachPanelProps> = React.memo(({
                                   : 'vf-ink-light'
                             }`}
                           >
-                            Priority: {item.severity}
+                            {tKey(uiLanguage, 'coach.priorityPrefix')} {item.severity}
                           </span>
                         </div>
                         <p className={`${shardTypo.bodyClass} text-xs leading-relaxed`}>{item.finding}</p>
                         <p className={`${shardTypo.subtitleClass} text-xs vf-ink-emerald`}>
-                          Fix: {item.fixAction}
+                          {tKey(uiLanguage, 'coach.fixPrefix')} {item.fixAction}
                         </p>
                       </div>
                     </div>
@@ -1362,7 +1411,7 @@ export const AICoachPanel: React.FC<AICoachPanelProps> = React.memo(({
             <div className="space-y-3 pt-2 border-t border-white/[0.07]">
               <div className="vf-text-plate-compact inline-block">
                 <h3 className={`${pillarsHeadTypo.titleClass} text-sm sm:text-base font-bold`}>
-                  Vocal Technique Breakdown
+                  {tKey(uiLanguage, 'coach.pillarsTitle')}
                 </h3>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -1390,15 +1439,15 @@ export const AICoachPanel: React.FC<AICoachPanelProps> = React.memo(({
                             }`}
                           >
                             {pillar.status === 'strong'
-                              ? 'Strong'
+                              ? tKey(uiLanguage, 'coach.statusStrong')
                               : pillar.status === 'critical'
-                                ? 'Critical Focus'
-                                : 'Refine'}
+                                ? tKey(uiLanguage, 'coach.statusCritical')
+                                : tKey(uiLanguage, 'coach.statusRefine')}
                           </span>
                         </div>
                         <p className={`${pillarTypo.bodyClass} text-xs leading-relaxed`}>{pillar.insight}</p>
                         <p className={`${pillarTypo.subtitleClass} text-xs vf-ink-emerald leading-relaxed`}>
-                          Drill: {pillar.drillFix}
+                          {tKey(uiLanguage, 'coach.drillPrefix')} {pillar.drillFix}
                         </p>
                       </div>
                     </div>

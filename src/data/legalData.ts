@@ -15,7 +15,7 @@ export const LEGAL_DOCUMENTS: Record<LegalSectionId, LegalDocument> = {
     sections: [
       {
         heading: '1. Data Collection & Device Permission Transparency',
-        body: 'VoiceForge (voice-forge.in) processes personal and device data strictly to operate your voice-over and dubbing workstation. We collect account/profile identifiers (verified email address and display name) only when you explicitly register through a configured authentication provider. Device permissions requested: Microphone (used for live vocal recording, pitch telemetry, and rehearsal drills, active strictly while recording), Camera (optional, used for lip-sync and visual expression review, active strictly upon manual activation), and browser storage (IndexedDB/localStorage) for saving your studio takes and offline preferences. VoiceForge acts solely as an Application and Data Fiduciary and does NOT act as or claim to be a registered "Consent Manager" entity.',
+        body: 'VoiceForge (voice-forge.in) processes personal and device data strictly to operate your voice-over and dubbing workstation. We collect account/profile identifiers (verified email address and display name) only when you explicitly register through Supabase Auth. Device permissions requested: Microphone only (used for live vocal recording, pitch telemetry, and rehearsal drills, active strictly while recording), and browser storage (IndexedDB/localStorage) for saving your studio takes, projects, and offline preferences. VoiceForge acts solely as an Application and Data Fiduciary and does NOT act as or claim to be a registered "Consent Manager" entity.',
       },
       {
         heading: '2. Vendor Processing Responsibility & Under-18 Safeguards',
@@ -195,7 +195,7 @@ const LEGAL_DOCUMENTS_HINGLISH: Record<LegalSectionId, LegalDocument> = {
     sections: [
       {
         heading: '1. Data Collection & Device Permissions Transparency',
-        body: 'VoiceForge (voice-forge.in) sirf aapke voice-over aur dubbing studio ko chalane ke liye data process karta hai. Configured auth provider se register karne par hum account identifiers (verified email aur display name) collect karte hain. Device permissions: Microphone (live vocal recording aur pitch check ke liye, sirf recording ke dauran active), Camera (optional lip-sync review ke liye, sirf aapke manual start karne par), aur local browser storage (IndexedDB/localStorage). VoiceForge ek standard Data Fiduciary / App hai aur koi registered "Consent Manager" hone ka daava nahi karta.',
+        body: 'VoiceForge (voice-forge.in) sirf aapke voice-over aur dubbing studio ko chalane ke liye data process karta hai. Supabase Auth se register karne par hum account identifiers (verified email aur display name) collect karte hain. Device permissions: sirf Microphone (live vocal recording aur pitch check ke liye, sirf recording ke dauran active), aur local browser storage (IndexedDB/localStorage). VoiceForge ek standard Data Fiduciary / App hai aur koi registered "Consent Manager" hone ka daava nahi karta.',
       },
       {
         heading: '2. Vendor Responsibility & Under-18 (Minors) Safeguards',

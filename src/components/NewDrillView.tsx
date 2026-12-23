@@ -11,7 +11,15 @@ import {
 } from '../data/voiceCatalog';
 import {generateAiDrill, isMissingByokKeyError} from '../services/geminiClient';
 import {buildTimedScriptLines} from '../utils/scriptBuilder';
-import {getUiStrings} from '../utils/i18n';
+import {
+  formatLocaleNumber,
+  getUiStrings,
+  msg,
+  resolveUiMessage,
+  tKey,
+  toUiMessage,
+  type UiMessage,
+} from '../utils/i18n';
 import {getCardTypography, getPageTypography, type CardTypographyTokens} from '../utils/cosmicTypography';
 import {ByokBanner} from './ByokBanner';
 import {
@@ -55,7 +63,7 @@ const GenreOptionTile: React.FC<{
         triggerVfx(e, 'amber');
         onSelect(genre.id);
       }}
-      className={`group relative overflow-hidden text-left rounded-xl p-3.5 transition-all ${
+      className={`group relative overflow-hidden text-start rounded-xl p-3.5 transition-all ${
         active
           ? 'vf-3d-portal border-amber-400/75 ring-1 ring-amber-400/30'
           : 'vf-3d-key hover:border-slate-500/60'
@@ -74,7 +82,7 @@ const GenreOptionTile: React.FC<{
             {genre.targetPitchMinHz}-{genre.targetPitchMaxHz} Hz
           </span>
         </div>
-        <p className={`${typo.bodyClass} text-xs leading-relaxed sm:pl-7`}>{genre.description}</p>
+        <p className={`${typo.bodyClass} text-xs leading-relaxed sm:ps-7`}>{genre.description}</p>
       </div>
       <InteractionVfxLayer pulses={pulses} />
     </button>
@@ -123,7 +131,7 @@ export const NewDrillView: React.FC<NewDrillViewProps> = React.memo(({
   const [pastedTitle, setPastedTitle] = useState('');
   const [mimicTarget, setMimicTarget] = useState('');
   const [isGenerating, setIsGenerating] = useState(false);
-  const [errorMsg, setErrorMsg] = useState('');
+  const [errorMsg, setErrorMsg] = useState<UiMessage>(null);
   const drillSim = useCosmicSimulation(isGenerating, false, Boolean(errorMsg));
 
   const selectedGenre = useMemo(
@@ -132,7 +140,7 @@ export const NewDrillView: React.FC<NewDrillViewProps> = React.memo(({
   );
 
   const executeGeneration = async () => {
-    setErrorMsg('');
+    setErrorMsg(null);
     setIsGenerating(true);
     try {
       const data = await generateAiDrill({
@@ -145,7 +153,9 @@ export const NewDrillView: React.FC<NewDrillViewProps> = React.memo(({
 
       const scene: DrillScene = {
         id: `drill-${Date.now()}`,
-        title: data.title || `${selectedGenre.shortName} Practice`,
+        title:
+          data.title ||
+          tKey(uiLanguage, 'drill.defaultPracticeTitle', {genre: selectedGenre.shortName}),
         language,
         genreId: selectedGenre.id,
         genreName: selectedGenre.name,
@@ -163,7 +173,7 @@ export const NewDrillView: React.FC<NewDrillViewProps> = React.memo(({
       };
       onDrillReady(scene);
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Failed to generate AI drill');
+      setErrorMsg(toUiMessage(err, 'drill.generateFailed'));
     } finally {
       setIsGenerating(false);
     }
@@ -171,27 +181,33 @@ export const NewDrillView: React.FC<NewDrillViewProps> = React.memo(({
 
   const handleLaunch = (e: React.FormEvent) => {
     e.preventDefault();
-    setErrorMsg('');
+    setErrorMsg(null);
 
     if (mode === 'paste') {
       if (pastedScript.trim().length < 8) {
-        setErrorMsg('Please paste your custom voiceover script (at least 8 characters).');
+        setErrorMsg(msg('drill.pasteShortError'));
         return;
       }
       const {lines, totalDurationSec} = buildTimedScriptLines(
         pastedScript,
         selectedGenre.targetWpm,
-        mimicTarget.trim() || 'TALENT',
+        mimicTarget.trim() || undefined,
+        uiLanguage,
       );
       const scene: DrillScene = {
         id: `pasted-${Date.now()}`,
-        title: pastedTitle.trim() || `${selectedGenre.shortName} Custom Script`,
+        title:
+          pastedTitle.trim() ||
+          tKey(uiLanguage, 'drill.customScriptTitle', {genre: selectedGenre.shortName}),
         language,
         genreId: selectedGenre.id,
         genreName: selectedGenre.name,
         mimicTarget: mimicTarget.trim() || undefined,
         durationSec: totalDurationSec,
-        sceneSummary: `Custom user-pasted script calibrated for ${selectedGenre.name} at ${selectedGenre.targetWpm} WPM.`,
+        sceneSummary: tKey(uiLanguage, 'drill.customScriptSummary', {
+          genre: selectedGenre.name,
+          wpm: formatLocaleNumber(uiLanguage, selectedGenre.targetWpm),
+        }),
         directorBrief: selectedGenre.cueStyle,
         targetPitchHz: Math.round((selectedGenre.targetPitchMinHz + selectedGenre.targetPitchMaxHz) / 2),
         targetWpm: selectedGenre.targetWpm,
@@ -203,7 +219,7 @@ export const NewDrillView: React.FC<NewDrillViewProps> = React.memo(({
     }
 
     if (mode === 'custom' && customPrompt.trim().length < 6) {
-      setErrorMsg('Please describe your custom scene or character prompt (at least 6 characters).');
+      setErrorMsg(msg('drill.promptShortError'));
       return;
     }
     void executeGeneration();
@@ -277,7 +293,7 @@ export const NewDrillView: React.FC<NewDrillViewProps> = React.memo(({
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             <div className="space-y-2">
               <label htmlFor="drill-language" className={`block ${formTypo.kickerClass} text-xs`}>
-                Target Language
+                {tKey(uiLanguage, 'drill.targetLanguageLabel')}
               </label>
               <select
                 id="drill-language"
@@ -291,7 +307,9 @@ export const NewDrillView: React.FC<NewDrillViewProps> = React.memo(({
             </div>
 
             <div className="space-y-2">
-              <span className={`block ${formTypo.kickerClass} text-xs`}>Drill Duration</span>
+              <span className={`block ${formTypo.kickerClass} text-xs`}>
+                {tKey(uiLanguage, 'drill.durationLabel')}
+              </span>
               <div className="grid grid-cols-2 gap-3">
                 {([15, 30] as const).map((sec) => (
                   <Tactile3DButton
@@ -303,7 +321,7 @@ export const NewDrillView: React.FC<NewDrillViewProps> = React.memo(({
                     onClick={() => setDurationSec(sec)}
                     className="min-h-[44px] inline-flex items-center justify-center gap-2 rounded-lg text-sm vf-font-montserrat tabular-nums"
                   >
-                    <span>{sec} Seconds</span>
+                    <span>{formatLocaleNumber(uiLanguage, sec)} {tKey(uiLanguage, 'drill.secondsUnit')}</span>
                   </Tactile3DButton>
                 ))}
               </div>
@@ -313,7 +331,7 @@ export const NewDrillView: React.FC<NewDrillViewProps> = React.memo(({
           {/* Genre Selector (8 Genres — each tile gets its own distinct font from the 10-font pool) */}
           <div className="space-y-2.5">
             <span className={`block ${formTypo.kickerClass} text-xs`}>
-              {t.presetsHeading || 'Genre & Vocal Style'}
+              {tKey(uiLanguage, 'drill.genreStyleLabel')}
             </span>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {localizedGenres.map((genre, idx) => (
@@ -331,7 +349,7 @@ export const NewDrillView: React.FC<NewDrillViewProps> = React.memo(({
           {/* Optional Mimicry Target */}
           <div className="space-y-2">
             <label htmlFor="mimic-target" className={`block ${formTypo.kickerClass} text-xs`}>
-              Character Inspiration (Optional)
+              {tKey(uiLanguage, 'drill.characterInspoLabel')}
             </label>
             <input
               id="mimic-target"
@@ -339,7 +357,7 @@ export const NewDrillView: React.FC<NewDrillViewProps> = React.memo(({
               type="text"
               value={mimicTarget}
               onChange={(e) => setMimicTarget(e.target.value)}
-              placeholder="e.g., Gravelly Action Hero, Calm Nature Narrator, Energetic Shonen Rival..."
+              placeholder={tKey(uiLanguage, 'drill.characterInspoPlaceholder')}
               className="w-full min-h-[44px] rounded-lg border border-slate-700 bg-[#090C12] px-3.5 py-2 vf-font-poppins text-sm text-white placeholder:text-slate-500 focus:border-amber-400 focus:outline-none"
             />
           </div>
@@ -350,7 +368,7 @@ export const NewDrillView: React.FC<NewDrillViewProps> = React.memo(({
           {mode === 'custom' && (
             <div className="space-y-2">
               <label htmlFor="custom-scene-prompt" className="block text-sm font-medium text-slate-300">
-                Custom Scene Prompt
+                {tKey(uiLanguage, 'drill.customPromptLabel')}
               </label>
               <textarea
                 id="custom-scene-prompt"
@@ -358,7 +376,7 @@ export const NewDrillView: React.FC<NewDrillViewProps> = React.memo(({
                 rows={4}
                 value={customPrompt}
                 onChange={(e) => setCustomPrompt(e.target.value)}
-                placeholder="Describe the scene, stakes, character conflict, or product commercial you want your AI provider to write..."
+                placeholder={tKey(uiLanguage, 'drill.customPromptPlaceholder')}
                 className="w-full rounded-lg border border-slate-700 bg-[#090C12] px-3.5 py-2.5 text-sm text-slate-100 placeholder:text-slate-500 focus:border-amber-400 focus:outline-none"
               />
             </div>
@@ -368,7 +386,7 @@ export const NewDrillView: React.FC<NewDrillViewProps> = React.memo(({
             <div className="space-y-4">
               <div className="space-y-2">
                 <label htmlFor="pasted-script-title" className="block text-sm font-medium text-slate-300">
-                  Scene / Project Title (Optional)
+                  {tKey(uiLanguage, 'drill.sceneTitleLabel')}
                 </label>
                 <input
                   id="pasted-script-title"
@@ -376,13 +394,13 @@ export const NewDrillView: React.FC<NewDrillViewProps> = React.memo(({
                   type="text"
                   value={pastedTitle}
                   onChange={(e) => setPastedTitle(e.target.value)}
-                  placeholder="e.g., My Trailer Audition or Hinglish Reel Dub"
+                  placeholder={tKey(uiLanguage, 'drill.sceneTitlePlaceholder')}
                   className="w-full min-h-[44px] rounded-lg border border-slate-700 bg-[#090C12] px-3.5 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:border-amber-400 focus:outline-none"
                 />
               </div>
               <div className="space-y-2">
                 <label htmlFor="pasted-script-body" className="block text-sm font-medium text-slate-300">
-                  Paste Your Script (Each line or sentence becomes a timed cue)
+                  {tKey(uiLanguage, 'drill.pasteScriptLabel')}
                 </label>
                 <textarea
                   id="pasted-script-body"
@@ -390,7 +408,7 @@ export const NewDrillView: React.FC<NewDrillViewProps> = React.memo(({
                   rows={5}
                   value={pastedScript}
                   onChange={(e) => setPastedScript(e.target.value)}
-                  placeholder={"NARRATOR: In a world without silence...\nHERO: We take the city back tonight!"}
+                  placeholder={tKey(uiLanguage, 'drill.pasteScriptPlaceholder')}
                   className="w-full rounded-lg border border-slate-700 bg-[#090C12] px-3.5 py-2.5 text-sm text-slate-100 placeholder:text-slate-500 focus:border-amber-400 focus:outline-none"
                 />
               </div>
@@ -403,21 +421,21 @@ export const NewDrillView: React.FC<NewDrillViewProps> = React.memo(({
           phase={drillSim.phase}
           theme="planet_coalesce"
           compact
-          label="Coalescing Custom Voice Scene..."
-          sublabel="Generating timed cue beats, director brief & vocal cadence targets"
+          label={tKey(uiLanguage, 'drill.loadingLabel')}
+          sublabel={tKey(uiLanguage, 'drill.loadingSublabel')}
         />
 
         {errorMsg && (
           <div role="alert" className="rounded-lg border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-300 flex flex-wrap items-center justify-between gap-2">
-            <span>{errorMsg}</span>
+            <span>{resolveUiMessage(uiLanguage, errorMsg)}</span>
             <div className="flex flex-wrap items-center gap-2">
-              {(!hasByokKey || isMissingByokKeyError(errorMsg)) && (
+              {(!hasByokKey || isMissingByokKeyError(resolveUiMessage(uiLanguage, errorMsg))) && (
                 <button
                   type="button"
                   onClick={onOpenSettings}
                   className="rounded-md bg-amber-500 hover:bg-amber-400 px-3 py-1 text-xs font-semibold text-slate-950"
                 >
-                  Connect Key
+                  {tKey(uiLanguage, 'drill.connectKeyBtn')}
                 </button>
               )}
               {mode !== 'paste' && (
@@ -426,7 +444,7 @@ export const NewDrillView: React.FC<NewDrillViewProps> = React.memo(({
                   onClick={() => void executeGeneration()}
                   className="rounded-md bg-red-500/20 hover:bg-red-500/30 px-3 py-1 text-xs font-semibold text-red-200"
                 >
-                  Retry
+                  {tKey(uiLanguage, 'drill.retryBtn')}
                 </button>
               )}
             </div>
@@ -435,8 +453,10 @@ export const NewDrillView: React.FC<NewDrillViewProps> = React.memo(({
 
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-2 border-t border-white/[0.07]">
           <div className="text-xs text-slate-400">
-            Target pace: <span className="font-mono text-slate-200">{selectedGenre.targetWpm} WPM</span> ·
-            Reference voice: <span className="font-mono text-slate-200">{selectedGenre.recommendedVoice}</span>
+            {tKey(uiLanguage, 'drill.targetPaceLabel')}{' '}
+            <span className="font-mono text-slate-200">{formatLocaleNumber(uiLanguage, selectedGenre.targetWpm)} WPM</span> ·{' '}
+            {tKey(uiLanguage, 'drill.referenceVoiceLabel')}{' '}
+            <span className="font-mono text-slate-200">{selectedGenre.recommendedVoice}</span>
           </div>
           <Tactile3DButton
             type="submit"
@@ -449,7 +469,7 @@ export const NewDrillView: React.FC<NewDrillViewProps> = React.memo(({
             {isGenerating ? (
               <>
                 <Loader2 className="w-4 h-4 animate-spin" />
-                <span>Creating Scene...</span>
+                <span>{tKey(uiLanguage, 'drill.creatingScene')}</span>
               </>
             ) : (
               <span>{t.practiceInStudioBtn}</span>

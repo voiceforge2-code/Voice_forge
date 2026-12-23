@@ -1,6 +1,11 @@
 import React from 'react';
 import {ExternalLink, Globe, KeyRound, ShieldAlert, ShieldCheck} from 'lucide-react';
-import {AI_PROVIDER_ORDER, getProviderMeta, type AiProviderId} from '../config/aiProviders';
+import {
+  AI_PROVIDER_ORDER,
+  getLocalizedProviderMeta,
+  getProviderMeta,
+  type AiProviderId,
+} from '../config/aiProviders';
 import {getUiStrings} from '../utils/i18n';
 import {getCardTypography} from '../utils/cosmicTypography';
 
@@ -41,7 +46,7 @@ export const AiApiKeyGuideSection: React.FC<AiApiKeyGuideSectionProps> = ({
             onClick={() => onSelectProvider('custom')}
             className="vf-font-raleway text-[11px] font-semibold text-amber-300 hover:text-amber-200 underline underline-offset-2"
           >
-            {getProviderMeta('custom').shortName}
+            {getLocalizedProviderMeta('custom', uiLanguage).shortName}
           </button>
         )}
       </div>
@@ -50,6 +55,7 @@ export const AiApiKeyGuideSection: React.FC<AiApiKeyGuideSectionProps> = ({
       <div className={`grid gap-2 ${compact ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1 sm:grid-cols-2'}`}>
         {directProviders.map((id, idx) => {
           const p = getProviderMeta(id);
+          const locP = getLocalizedProviderMeta(id, uiLanguage);
           const isCurrent = activeProvider === id;
           const tileTypo = getCardTypography('settings', idx);
           return (
@@ -66,15 +72,15 @@ export const AiApiKeyGuideSection: React.FC<AiApiKeyGuideSectionProps> = ({
                   <button
                     type="button"
                     onClick={() => onSelectProvider(id)}
-                    className={`text-left text-xs sm:text-sm font-bold ${tileTypo.titleClass} text-white hover:text-amber-300 leading-snug break-words block w-full`}
+                    className={`text-start text-xs sm:text-sm font-bold ${tileTypo.titleClass} text-white hover:text-amber-300 leading-snug break-words block w-full`}
                   >
-                    {p.name}
+                    {locP.name}
                   </button>
                 ) : (
-                  <div className={`text-xs sm:text-sm font-bold ${tileTypo.titleClass} text-white leading-snug break-words`}>{p.name}</div>
+                  <div className={`text-xs sm:text-sm font-bold ${tileTypo.titleClass} text-white leading-snug break-words`}>{locP.name}</div>
                 )}
-                <div className={`text-[11px] ${tileTypo.valueClass} text-slate-300 leading-snug break-all`} title={p.endpointDisplay}>
-                  {t.endpointLabel}: {p.endpointDisplay}
+                <div className={`text-[11px] ${tileTypo.valueClass} text-slate-300 leading-snug break-all`} title={locP.endpointDisplay}>
+                  {t.endpointLabel}: {locP.endpointDisplay}
                 </div>
               </div>
 
@@ -83,7 +89,7 @@ export const AiApiKeyGuideSection: React.FC<AiApiKeyGuideSectionProps> = ({
                 target="_blank"
                 rel="noopener noreferrer"
                 data-testid={`get-api-link-${id}`}
-                aria-label={`${t.getApiShortBtn} — ${p.name}`}
+                aria-label={`${t.getApiShortBtn} — ${locP.name}`}
                 className="shrink-0 min-h-[30px] inline-flex items-center gap-1 rounded-md border border-amber-400/60 bg-amber-500/20 hover:bg-amber-500/35 px-2.5 py-1 text-[11px] font-bold vf-font-montserrat text-amber-200 whitespace-nowrap transition-colors"
               >
                 <span>{t.getApiShortBtn}</span>
@@ -114,7 +120,7 @@ export const AiApiKeyGuideSection: React.FC<AiApiKeyGuideSectionProps> = ({
                 onClick={() => onSelectProvider('custom')}
                 className="rounded border border-slate-600 bg-[#060911] hover:border-amber-400 px-2.5 py-1 text-[11px] font-bold vf-font-montserrat text-white hover:text-amber-200"
               >
-                {getProviderMeta('custom').shortName}
+                {getLocalizedProviderMeta('custom', uiLanguage).shortName}
               </button>
             )}
             <a

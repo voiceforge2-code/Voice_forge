@@ -31,13 +31,18 @@ class CosmicAudioEngine {
   private listeners = new Set<(muted: boolean) => void>();
 
   constructor() {
-    let initialMuted = false;
+    // Default UI sound effects are OFF (saves AudioContext memory & CPU on 2GB RAM Android devices).
+    // Sound only turns on if the user explicitly unmutes it via the Header toggle.
+    let initialMuted = true;
     try {
       if (typeof window !== 'undefined' && window.localStorage) {
-        initialMuted = window.localStorage.getItem(MUTE_STORAGE_KEY) === '1';
+        const stored = window.localStorage.getItem(MUTE_STORAGE_KEY);
+        if (stored === '0') {
+          initialMuted = false;
+        }
       }
     } catch {
-      initialMuted = false;
+      initialMuted = true;
     }
     this.muted = initialMuted;
   }

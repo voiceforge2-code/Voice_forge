@@ -1,4 +1,5 @@
 import {
+  getLocalizedProviderMeta,
   getProviderMeta,
   isAudioCapableModel,
   normalizeBaseUrl,
@@ -8,9 +9,11 @@ import {
 import {
   getActiveAiProviderSlot,
   getStoredAiStudioConfig,
+  loadUiLanguagePreference,
   type AiProviderSlotConfig,
 } from '../utils/gateAndStorage';
 import {bytesToBase64} from '../utils/audioAnalysis';
+import {LocalizedError, tKey} from '../utils/i18n';
 
 export interface ProviderTextRequest {
   provider: Exclude<AiProviderId, 'gemini'>;
@@ -50,10 +53,13 @@ const OPENAI_VOICE_MAP: Record<string, string> = {
 };
 
 function resolveEndpoint(provider: AiProviderId, baseUrl: string | undefined, suffix: string) {
-  const meta = getProviderMeta(provider);
-  const urlCheck = validateProviderBaseUrl(normalizeBaseUrl(baseUrl, meta.defaultBaseUrl), true);
+  const uiLanguage = loadUiLanguagePreference();
+  const meta = getLocalizedProviderMeta(provider, uiLanguage);
+  const urlCheck = validateProviderBaseUrl(normalizeBaseUrl(baseUrl, meta.defaultBaseUrl), true, uiLanguage);
   if (!urlCheck.valid) {
-    throw new Error(urlCheck.reason || `Invalid ${meta.shortName} Base URL`);
+    throw new Error(
+      urlCheck.reason || tKey(uiLanguage, 'settings.aiErrors.invalidBaseUrl', {provider: meta.shortName}),
+    );
   }
   const endpoint = urlCheck.normalized.endsWith(suffix)
     ? urlCheck.normalized
@@ -75,7 +81,7 @@ async function fetchWithTimeout(
     });
   } catch (err) {
     if (err instanceof Error && err.name === 'AbortError') {
-      throw new Error(`AI request timed out after ${Math.round(timeoutMs / 1000)}s.`);
+      throw new LocalizedError('settings.aiErrors.timedOutSec', {sec: Math.round(timeoutMs / 1000)});
     }
     throw err;
   } finally {
@@ -87,8 +93,12 @@ export function formatProviderError(
   provider: AiProviderId,
   err: unknown,
   fallbackMsg: string,
+  uiLanguage: string = loadUiLanguagePreference(),
 ): string {
-  const meta = getProviderMeta(provider);
+  const meta = getLocalizedProviderMeta(provider, uiLanguage);
+  if (err instanceof LocalizedError) {
+    return tKey(uiLanguage, err.key, err.vars, err.message);
+  }
   const raw = err instanceof Error ? err.message : String(err);
   let extracted = raw.trim();
   if (!extracted) return fallbackMsg;
@@ -115,25 +125,32 @@ export function formatProviderError(
     lower.includes('unauthorized') ||
     lower.includes('401')
   ) {
-    return `Your ${meta.shortName} API key was rejected (401). Double-check your key or model permissions in AI Provider Settings.`;
+    return tKey(uiLanguage, 'settings.aiErrors.rejected401', {provider: meta.shortName});
   }
   if (lower.includes('permission_denied') || lower.includes('403') || lower.includes('forbidden')) {
-    return `${meta.shortName} returned permission denied (403). Check your key scope, credit balance, or CORS policy.`;
+    return tKey(uiLanguage, 'settings.aiErrors.denied403', {provider: meta.shortName});
   }
   if (lower.includes('429') || lower.includes('rate limit') || lower.includes('quota') || lower.includes('insufficient_quota')) {
-    return `${meta.shortName} rate limit or quota reached (429). Wait briefly or verify billing on your ${meta.shortName} account.`;
+    return tKey(uiLanguage, 'settings.aiErrors.quota429', {provider: meta.shortName});
   }
   if (lower.includes('failed to fetch') || lower.includes('networkerror') || lower.includes('cors')) {
-    return `Could not reach ${meta.shortName} directly from the browser. Verify your internet connection, Base URL, and endpoint CORS support.`;
+    return tKey(uiLanguage, 'settings.aiErrors.networkCors', {provider: meta.shortName});
   }
   if (lower.includes('model') && (lower.includes('not found') || lower.includes('does not exist') || lower.includes('404'))) {
-    return `Model not found on ${meta.shortName}. Check the custom Model ID spelling in AI Provider Settings.`;
+    return tKey(uiLanguage, 'settings.aiErrors.modelNotFound', {provider: meta.shortName});
   }
   return extracted;
 }
 
-export function formatCalmVerificationError(provider: AiProviderId, err: unknown): string {
-  const meta = getProviderMeta(provider);
+export function formatCalmVerificationError(
+  provider: AiProviderId,
+  err: unknown,
+  uiLanguage: string = loadUiLanguagePreference(),
+): string {
+  const meta = getLocalizedProviderMeta(provider, uiLanguage);
+  if (err instanceof LocalizedError) {
+    return tKey(uiLanguage, err.key, err.vars, err.message);
+  }
   const raw = err instanceof Error ? err.message : String(err || '');
   let extracted = raw.trim();
 
@@ -162,7 +179,7 @@ export function formatCalmVerificationError(provider: AiProviderId, err: unknown
     lower.includes('was rejected') ||
     lower.includes('401')
   ) {
-    return `Your ${meta.shortName} key wasn't accepted. Double-check that you copied the full key for ${meta.shortName} and try again.`;
+    return tKey(uiLanguage, 'settings.aiErrors.calmRejected', {provider: meta.shortName});
   }
   if (
     lower.includes('permission_denied') ||
@@ -172,7 +189,7 @@ export function formatCalmVerificationError(provider: AiProviderId, err: unknown
     lower.includes('billing') ||
     lower.includes('403')
   ) {
-    return `${meta.shortName} declined access for this key. Check your account permissions or active balance, then try again.`;
+    return tKey(uiLanguage, 'settings.aiErrors.calmDeclined', {provider: meta.shortName});
   }
   if (
     lower.includes('rate limit') ||
@@ -181,7 +198,7 @@ export function formatCalmVerificationError(provider: AiProviderId, err: unknown
     lower.includes('insufficient_quota') ||
     lower.includes('429')
   ) {
-    return `${meta.shortName} is busy or out of usage quota right now. Wait a moment or check your plan limits.`;
+    return tKey(uiLanguage, 'settings.aiErrors.calmQuota', {provider: meta.shortName});
   }
   if (
     (lower.includes('model') &&
@@ -191,7 +208,7 @@ export function formatCalmVerificationError(provider: AiProviderId, err: unknown
         lower.includes('404'))) ||
     lower.includes('is not found for api version')
   ) {
-    return `The selected model isn't available for this ${meta.shortName} key. Choose another model option and try again.`;
+    return tKey(uiLanguage, 'settings.aiErrors.calmModelMissing', {provider: meta.shortName});
   }
   if (
     lower.includes('failed to fetch') ||
@@ -202,7 +219,7 @@ export function formatCalmVerificationError(provider: AiProviderId, err: unknown
     lower.includes('load failed') ||
     lower.includes('could not reach')
   ) {
-    return `Couldn't reach ${meta.shortName} from your browser. Check your internet connection or endpoint URL, or choose Save Without Test.`;
+    return tKey(uiLanguage, 'settings.aiErrors.calmUnreachable', {provider: meta.shortName});
   }
   if (
     lower.includes('must use https') ||
@@ -212,7 +229,7 @@ export function formatCalmVerificationError(provider: AiProviderId, err: unknown
     return extracted;
   }
 
-  return `We couldn't verify this ${meta.shortName} key right now. Check the key and selected model, or use Save Without Test.`;
+  return tKey(uiLanguage, 'settings.aiErrors.calmGeneric', {provider: meta.shortName});
 }
 
 export async function callClaudeText(req: ProviderTextRequest): Promise<ProviderTextResponse> {
@@ -247,7 +264,9 @@ export async function callClaudeText(req: ProviderTextRequest): Promise<Provider
   };
 
   if (!response.ok) {
-    throw new Error(
+    throw new LocalizedError(
+      'settings.aiErrors.claudeFailed',
+      {status: response.status},
       payload?.error?.message || `Anthropic Claude request failed (${response.status}).`,
     );
   }
@@ -259,7 +278,7 @@ export async function callClaudeText(req: ProviderTextRequest): Promise<Provider
     .trim();
 
   if (!text) {
-    throw new Error('Claude returned an empty response.');
+    throw new LocalizedError('settings.aiErrors.claudeEmpty');
   }
 
   return {
@@ -366,7 +385,9 @@ export async function callOpenAiCompatibleText(
   }
 
   if (!attempt.response.ok) {
-    throw new Error(
+    throw new LocalizedError(
+      'settings.aiErrors.providerFailed',
+      {provider: meta.shortName, status: attempt.response.status},
       attempt.payload?.error?.message ||
         attempt.payload?.message ||
         `${meta.shortName} request failed (${attempt.response.status}).`,
@@ -375,7 +396,7 @@ export async function callOpenAiCompatibleText(
 
   const content = attempt.payload?.choices?.[0]?.message?.content?.trim() || '';
   if (!content) {
-    throw new Error(`${meta.shortName} returned an empty response.`);
+    throw new LocalizedError('settings.aiErrors.providerEmpty', {provider: meta.shortName});
   }
 
   return {
@@ -425,14 +446,16 @@ export async function callOpenAiTtsSpeech(params: {
     const errPayload = (await response.json().catch(() => ({}))) as {
       error?: {message?: string};
     };
-    throw new Error(
+    throw new LocalizedError(
+      'settings.aiErrors.openAiTtsFailed',
+      {status: response.status},
       errPayload?.error?.message || `OpenAI TTS failed (${response.status}).`,
     );
   }
 
   const buf = new Uint8Array(await response.arrayBuffer());
   if (buf.length === 0) {
-    throw new Error('OpenAI TTS returned empty audio.');
+    throw new LocalizedError('settings.aiErrors.openAiTtsEmpty');
   }
 
   return {

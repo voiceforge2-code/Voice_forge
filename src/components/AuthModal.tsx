@@ -1,4 +1,4 @@
-import React, {useEffect, useMemo, useState} from 'react';
+import React, {useEffect, useState} from 'react';
 import {
   X,
   Lock,
@@ -19,6 +19,13 @@ import {
   validatePasswordStrength,
   type AuthSession,
 } from '../utils/auth';
+import {
+  isRtlLanguage,
+  msg,
+  resolveUiMessage,
+  tKey,
+  type UiMessage,
+} from '../utils/i18n';
 import {Tactile3DButton} from './Studio3DControls';
 import {CosmicSceneBackdrop} from './CosmicFeatureScenes';
 
@@ -58,110 +65,6 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   onAuthenticated,
   onOpenLegal,
 }) => {
-  const langLower = uiLanguage.toLowerCase();
-  const isHinglish = langLower.includes('hinglish');
-  const isHindi = !isHinglish && (langLower.includes('hindi') || langLower.includes('हिन्दी'));
-
-  const copy = useMemo(() => {
-    if (isHindi) {
-      return {
-        signupTitle: 'वॉइसफोर्ज खाता बनाएँ',
-        forgotTitle: 'पासवर्ड रीसेट करें',
-        loginTitle: 'वॉइसफोर्ज में साइन इन करें',
-        subtitle: 'अपनी स्टूडियो प्रोफ़ाइल और प्रगति सहेजें',
-        continueGoogle: 'Google से जारी रखें',
-        openingGoogle: 'Google खुल रहा है...',
-        orEmail: 'या ईमेल से',
-        displayNameLabel: 'डिस्प्ले नाम',
-        displayNamePlaceholder: 'उदा. आरव शर्मा',
-        emailLabel: 'ईमेल पता',
-        passwordLabel: 'पासवर्ड (कम से कम 8 अक्षर, A-Z, a-z, अंक/चिह्न)',
-        forgotLink: 'पासवर्ड भूल गए?',
-        acceptTermsPrefix: 'मैं स्वीकार करता हूँ',
-        termsLabel: 'नियम और शर्तें',
-        privacyLabel: 'गोपनीयता नीति और डेटा प्रकटीकरण',
-        requiredTag: 'आवश्यक',
-        marketingLabel: 'स्टूडियो अपडेट और नए फीचर्स की जानकारी प्राप्त करें (वैकल्पिक)',
-        under18Note: '18 वर्ष से कम आयु के उपयोगकर्ताओं के लिए अभिभावक की सहमति आवश्यक है।',
-        processing: 'कृपया प्रतीक्षा करें...',
-        signupBtn: 'खाता बनाएँ',
-        forgotBtn: 'रीसेट लिंक भेजें',
-        loginBtn: 'साइन इन करें',
-        noAccount: 'खाता नहीं है?',
-        signUpLink: 'साइन अप करें',
-        haveAccount: 'पहले से खाता है?',
-        signInLink: 'साइन इन करें',
-        consentError: 'खाता बनाने के लिए नियम और शर्तें तथा गोपनीयता नीति स्वीकार करना अनिवार्य है।',
-        googleConsentError: 'Google से साइन अप करने के लिए कृपया नियम और शर्तें तथा गोपनीयता नीति स्वीकार करें।',
-        legalNote: 'जारी रखने से पहले हमारी नीतियाँ पढ़ें:',
-      };
-    }
-    if (isHinglish) {
-      return {
-        signupTitle: 'VoiceForge Account Banayein',
-        forgotTitle: 'Password Reset Karein',
-        loginTitle: 'VoiceForge mein Sign In Karein',
-        subtitle: 'Apni studio profile aur progress save karein',
-        continueGoogle: 'Continue with Google',
-        openingGoogle: 'Google khul raha hai...',
-        orEmail: 'ya email se',
-        displayNameLabel: 'Display Name',
-        displayNamePlaceholder: 'jaise Star Performer',
-        emailLabel: 'Email Address',
-        passwordLabel: 'Password (min 8 chars, A-Z, a-z, number/symbol)',
-        forgotLink: 'Password bhool gaye?',
-        acceptTermsPrefix: 'Main accept karta hoon',
-        termsLabel: 'Terms & Conditions',
-        privacyLabel: 'Privacy Policy aur Data Disclosure',
-        requiredTag: 'zaroori',
-        marketingLabel: 'Studio updates aur naye features paayein (optional)',
-        under18Note: '18 saal se kam umr ke users ke liye parent/guardian consent zaroori hai.',
-        processing: 'Please wait...',
-        signupBtn: 'Create Account',
-        forgotBtn: 'Send Reset Link',
-        loginBtn: 'Sign In',
-        noAccount: 'Account nahi hai?',
-        signUpLink: 'Sign Up Karein',
-        haveAccount: 'Pehle se account hai?',
-        signInLink: 'Sign In Karein',
-        consentError: 'Account banane ke liye Terms & Conditions aur Privacy Policy accept karna zaroori hai.',
-        googleConsentError: 'Google se sign up karne ke liye Terms & Conditions aur Privacy Policy accept karein.',
-        legalNote: 'Aage badhne se pehle hamari policies dekhein:',
-      };
-    }
-    return {
-      signupTitle: 'Create VoiceForge Account',
-      forgotTitle: 'Reset Password',
-      loginTitle: 'Sign In to VoiceForge',
-      subtitle: 'Save your studio profile and vocal progress',
-      continueGoogle: 'Continue with Google',
-      openingGoogle: 'Opening Google...',
-      orEmail: 'or continue with email',
-      displayNameLabel: 'Display Name',
-      displayNamePlaceholder: 'e.g. Star Performer',
-      emailLabel: 'Email Address',
-      passwordLabel: 'Password (min 8 chars, A-Z, a-z, number/symbol)',
-      forgotLink: 'Forgot password?',
-      acceptTermsPrefix: 'I accept the',
-      termsLabel: 'Terms & Conditions',
-      privacyLabel: 'Privacy Policy & Data Disclosure',
-      requiredTag: 'required',
-      marketingLabel: 'Receive studio updates & feature news (optional)',
-      under18Note: 'Users under 18 require verifiable parental or guardian consent.',
-      processing: 'Signing in...',
-      signupBtn: 'Create Account',
-      forgotBtn: 'Send Reset Instructions',
-      loginBtn: 'Sign In',
-      noAccount: "Don't have an account?",
-      signUpLink: 'Sign Up',
-      haveAccount: 'Already have an account?',
-      signInLink: 'Sign In',
-      consentError: 'You must accept the Terms & Conditions and Privacy Policy to create an account.',
-      googleConsentError: 'Please accept the Terms & Conditions and Privacy Policy before signing up with Google.',
-      legalNote: 'Review our policies:',
-    };
-  }, [isHindi, isHinglish]);
-
   const [mode, setMode] = useState<'login' | 'signup' | 'forgot'>('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -170,8 +73,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   const [acceptTerms, setAcceptTerms] = useState(false);
   const [acceptPrivacy, setAcceptPrivacy] = useState(false);
   const [acceptMarketing, setAcceptMarketing] = useState(false);
-  const [errorMsg, setErrorMsg] = useState('');
-  const [noticeMsg, setNoticeMsg] = useState('');
+  const [errorMsg, setErrorMsg] = useState<UiMessage>(null);
+  const [noticeMsg, setNoticeMsg] = useState<UiMessage>(null);
   const [loadingAction, setLoadingAction] = useState<'idle' | 'email' | 'google'>('idle');
 
   const isBusy = loadingAction !== 'idle';
@@ -185,8 +88,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
   useEffect(() => {
     if (!isOpen) {
-      setErrorMsg('');
-      setNoticeMsg('');
+      setErrorMsg(null);
+      setNoticeMsg(null);
       setPassword('');
       setShowPassword(false);
       setLoadingAction('idle');
@@ -198,13 +101,13 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (isBusy) return;
-    setErrorMsg('');
-    setNoticeMsg('');
+    setErrorMsg(null);
+    setNoticeMsg(null);
 
     if (mode === 'forgot') {
       const emailCheck = validateEmailStrict(email, uiLanguage);
       if (!emailCheck.isValid) {
-        setErrorMsg(emailCheck.error || 'Please enter a valid email address.');
+        setErrorMsg(emailCheck.error || msg('auth.errors.emailInvalidFormat'));
         return;
       }
       setLoadingAction('email');
@@ -220,18 +123,18 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
     const emailCheck = validateEmailStrict(email, uiLanguage);
     if (!emailCheck.isValid) {
-      setErrorMsg(emailCheck.error || 'Please enter a valid email address.');
+      setErrorMsg(emailCheck.error || msg('auth.errors.emailInvalidFormat'));
       return;
     }
 
     const pwdCheck = validatePasswordStrength(password, uiLanguage);
     if (!pwdCheck.isValid) {
-      setErrorMsg(pwdCheck.error || 'Password does not meet security requirements.');
+      setErrorMsg(pwdCheck.error || msg('auth.profile.passwordRequirementsError'));
       return;
     }
 
     if (mode === 'signup' && (!acceptTerms || !acceptPrivacy)) {
-      setErrorMsg(copy.consentError);
+      setErrorMsg(msg('auth.modal.consentError'));
       return;
     }
 
@@ -255,11 +158,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
   const handleGoogleAuth = async () => {
     if (isBusy) return;
-    setErrorMsg('');
-    setNoticeMsg('');
+    setErrorMsg(null);
+    setNoticeMsg(null);
 
     if (mode === 'signup' && (!acceptTerms || !acceptPrivacy)) {
-      setErrorMsg(copy.googleConsentError);
+      setErrorMsg(msg('auth.modal.googleConsentError'));
       return;
     }
 
@@ -286,6 +189,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-labelledby="auth-modal-title"
+      dir={isRtlLanguage(uiLanguage) ? 'rtl' : 'ltr'}
       className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-md animate-fadeIn"
     >
       <div
@@ -303,12 +207,14 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             <div className="min-w-0">
               <h2 id="auth-modal-title" className="text-base font-bold vf-ink-white leading-snug break-words">
                 {mode === 'signup'
-                  ? copy.signupTitle
+                  ? tKey(uiLanguage, 'auth.modal.signupTitle')
                   : mode === 'forgot'
-                  ? copy.forgotTitle
-                  : copy.loginTitle}
+                  ? tKey(uiLanguage, 'auth.modal.forgotTitle')
+                  : tKey(uiLanguage, 'auth.modal.loginTitle')}
               </h2>
-              <p className="text-[11px] vf-ink-light leading-snug break-words">{copy.subtitle}</p>
+              <p className="text-[11px] vf-ink-light leading-snug break-words">
+                {tKey(uiLanguage, 'auth.modal.subtitle')}
+              </p>
             </div>
           </div>
           <button
@@ -316,23 +222,23 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             disabled={isBusy}
             onClick={onClose}
             className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 disabled:opacity-40 transition-colors shrink-0"
-            aria-label="Close sign-in window"
+            aria-label={tKey(uiLanguage, 'auth.modal.closeAria')}
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Non-Clipping Scrollable Body */}
-        <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar py-3 space-y-3.5 pr-0.5">
+        <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar py-3 space-y-3.5 pe-0.5">
           {errorMsg && (
             <div role="alert" className="rounded-lg border border-red-500/40 bg-red-500/10 p-3 text-xs text-red-200 leading-relaxed break-words">
-              {errorMsg}
+              {resolveUiMessage(uiLanguage, errorMsg)}
             </div>
           )}
 
           {noticeMsg && (
             <div role="status" className="rounded-lg border border-emerald-500/40 bg-emerald-500/10 p-3 text-xs vf-ink-emerald leading-relaxed break-words">
-              {noticeMsg}
+              {resolveUiMessage(uiLanguage, noticeMsg)}
             </div>
           )}
 
@@ -348,7 +254,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               ) : (
                 <GoogleMark className="w-4 h-4 shrink-0" />
               )}
-              <span>{loadingAction === 'google' ? copy.openingGoogle : copy.continueGoogle}</span>
+              <span>
+                {loadingAction === 'google'
+                  ? tKey(uiLanguage, 'auth.modal.openingGoogle')
+                  : tKey(uiLanguage, 'auth.modal.continueGoogle')}
+              </span>
             </button>
           )}
 
@@ -356,7 +266,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             <div className="relative flex py-0.5 items-center">
               <div className="flex-grow border-t border-white/[0.1]"></div>
               <span className="flex-shrink mx-3 text-[11px] text-slate-400 uppercase tracking-wider">
-                {copy.orEmail}
+                {tKey(uiLanguage, 'auth.modal.orEmail')}
               </span>
               <div className="flex-grow border-t border-white/[0.1]"></div>
             </div>
@@ -366,18 +276,18 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             {mode === 'signup' && (
               <div className="space-y-1">
                 <label htmlFor="auth-display-name" className="block text-xs font-medium vf-ink-light">
-                  {copy.displayNameLabel}
+                  {tKey(uiLanguage, 'auth.modal.displayNameLabel')}
                 </label>
                 <div className="relative">
-                  <User className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <User className="w-4 h-4 text-slate-400 absolute start-3 top-1/2 -translate-y-1/2" />
                   <input
                     id="auth-display-name"
                     type="text"
                     disabled={isBusy}
                     value={displayName}
                     onChange={(e) => setDisplayName(e.target.value)}
-                    placeholder={copy.displayNamePlaceholder}
-                    className="w-full min-h-[40px] rounded-xl border border-slate-700 bg-[#090C12] pl-10 pr-3 text-sm text-white focus:border-amber-400 focus:outline-none disabled:opacity-60"
+                    placeholder={tKey(uiLanguage, 'auth.modal.displayNamePlaceholder')}
+                    className="w-full min-h-[40px] rounded-xl border border-slate-700 bg-[#090C12] ps-10 pe-3 text-sm text-white focus:border-amber-400 focus:outline-none disabled:opacity-60"
                   />
                 </div>
               </div>
@@ -385,10 +295,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
             <div className="space-y-1">
               <label htmlFor="auth-email" className="block text-xs font-medium vf-ink-light">
-                {copy.emailLabel}
+                {tKey(uiLanguage, 'auth.modal.emailLabel')}
               </label>
               <div className="relative">
-                <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <Mail className="w-4 h-4 text-slate-400 absolute start-3 top-1/2 -translate-y-1/2" />
                 <input
                   id="auth-email"
                   type="email"
@@ -396,8 +306,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   disabled={isBusy}
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="name@domain.com"
-                  className="w-full min-h-[40px] rounded-xl border border-slate-700 bg-[#090C12] pl-10 pr-3 text-sm text-white focus:border-amber-400 focus:outline-none disabled:opacity-60"
+                  placeholder={tKey(uiLanguage, 'auth.modal.emailPlaceholder')}
+                  className="w-full min-h-[40px] rounded-xl border border-slate-700 bg-[#090C12] ps-10 pe-3 text-sm text-white focus:border-amber-400 focus:outline-none disabled:opacity-60"
                 />
               </div>
             </div>
@@ -406,7 +316,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               <div className="space-y-1">
                 <div className="flex items-center justify-between gap-2">
                   <label htmlFor="auth-password" className="block text-xs font-medium vf-ink-light">
-                    {copy.passwordLabel}
+                    {tKey(uiLanguage, 'auth.modal.passwordLabel')}
                   </label>
                   {mode === 'login' && (
                     <button
@@ -414,17 +324,17 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                       disabled={isBusy}
                       onClick={() => {
                         setMode('forgot');
-                        setErrorMsg('');
-                        setNoticeMsg('');
+                        setErrorMsg(null);
+                        setNoticeMsg(null);
                       }}
                       className="text-xs text-amber-400 hover:underline shrink-0 disabled:opacity-50"
                     >
-                      {copy.forgotLink}
+                      {tKey(uiLanguage, 'auth.modal.forgotLink')}
                     </button>
                   )}
                 </div>
                 <div className="relative">
-                  <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <Lock className="w-4 h-4 text-slate-400 absolute start-3 top-1/2 -translate-y-1/2" />
                   <input
                     id="auth-password"
                     type={showPassword ? 'text' : 'password'}
@@ -433,13 +343,17 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="••••••••"
-                    className="w-full min-h-[40px] rounded-xl border border-slate-700 bg-[#090C12] pl-10 pr-10 text-sm text-white focus:border-amber-400 focus:outline-none disabled:opacity-60"
+                    className="w-full min-h-[40px] rounded-xl border border-slate-700 bg-[#090C12] ps-10 pe-10 text-sm text-white focus:border-amber-400 focus:outline-none disabled:opacity-60"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword((v) => !v)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
-                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    className="absolute end-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
+                    aria-label={
+                      showPassword
+                        ? tKey(uiLanguage, 'auth.modal.hidePasswordAria')
+                        : tKey(uiLanguage, 'auth.modal.showPasswordAria')
+                    }
                   >
                     {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
@@ -459,7 +373,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     className="mt-0.5 rounded border-slate-700 bg-slate-900 text-amber-500 focus:ring-0 shrink-0"
                   />
                   <span>
-                    {copy.acceptTermsPrefix}{' '}
+                    {tKey(uiLanguage, 'auth.modal.acceptTermsPrefix')}{' '}
                     <button
                       type="button"
                       onClick={(e) => {
@@ -469,9 +383,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                       }}
                       className="text-amber-400 underline hover:text-amber-300 font-semibold"
                     >
-                      {copy.termsLabel}
+                      {tKey(uiLanguage, 'auth.modal.termsLabel')}
                     </button>{' '}
-                    ({copy.requiredTag})
+                    ({tKey(uiLanguage, 'auth.modal.requiredTag')})
                   </span>
                 </label>
 
@@ -485,7 +399,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     className="mt-0.5 rounded border-slate-700 bg-slate-900 text-amber-500 focus:ring-0 shrink-0"
                   />
                   <span>
-                    {copy.acceptTermsPrefix}{' '}
+                    {tKey(uiLanguage, 'auth.modal.acceptTermsPrefix')}{' '}
                     <button
                       type="button"
                       onClick={(e) => {
@@ -495,9 +409,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                       }}
                       className="text-amber-400 underline hover:text-amber-300 font-semibold"
                     >
-                      {copy.privacyLabel}
+                      {tKey(uiLanguage, 'auth.modal.privacyLabel')}
                     </button>{' '}
-                    ({copy.requiredTag})
+                    ({tKey(uiLanguage, 'auth.modal.requiredTag')})
                   </span>
                 </label>
 
@@ -510,10 +424,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     onChange={(e) => setAcceptMarketing(e.target.checked)}
                     className="mt-0.5 rounded border-slate-700 bg-slate-900 text-amber-500 focus:ring-0 shrink-0"
                   />
-                  <span>{copy.marketingLabel}</span>
+                  <span>{tKey(uiLanguage, 'auth.modal.marketingLabel')}</span>
                 </label>
 
-                <p className="text-[11px] text-slate-400 pt-0.5 leading-snug">{copy.under18Note}</p>
+                <p className="text-[11px] text-slate-400 pt-0.5 leading-snug">
+                  {tKey(uiLanguage, 'auth.modal.under18Note')}
+                </p>
               </div>
             )}
 
@@ -529,48 +445,48 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 )}
                 <span>
                   {loadingAction === 'email'
-                    ? copy.processing
+                    ? tKey(uiLanguage, 'auth.modal.processing')
                     : mode === 'signup'
-                    ? copy.signupBtn
+                    ? tKey(uiLanguage, 'auth.modal.signupBtn')
                     : mode === 'forgot'
-                    ? copy.forgotBtn
-                    : copy.loginBtn}
+                    ? tKey(uiLanguage, 'auth.modal.forgotBtn')
+                    : tKey(uiLanguage, 'auth.modal.loginBtn')}
                 </span>
-                {loadingAction !== 'email' && <ArrowRight className="w-4 h-4" />}
+                {loadingAction !== 'email' && <ArrowRight className="w-4 h-4 rtl-flip" />}
               </Tactile3DButton>
             </div>
 
             <div className="flex items-center justify-between pt-1 text-xs">
               {mode === 'login' ? (
                 <>
-                  <span className="text-slate-400">{copy.noAccount}</span>
+                  <span className="text-slate-400">{tKey(uiLanguage, 'auth.modal.noAccount')}</span>
                   <button
                     type="button"
                     disabled={isBusy}
                     onClick={() => {
                       setMode('signup');
-                      setErrorMsg('');
-                      setNoticeMsg('');
+                      setErrorMsg(null);
+                      setNoticeMsg(null);
                     }}
                     className="font-bold text-amber-400 hover:underline disabled:opacity-50"
                   >
-                    {copy.signUpLink}
+                    {tKey(uiLanguage, 'auth.modal.signUpLink')}
                   </button>
                 </>
               ) : (
                 <>
-                  <span className="text-slate-400">{copy.haveAccount}</span>
+                  <span className="text-slate-400">{tKey(uiLanguage, 'auth.modal.haveAccount')}</span>
                   <button
                     type="button"
                     disabled={isBusy}
                     onClick={() => {
                       setMode('login');
-                      setErrorMsg('');
-                      setNoticeMsg('');
+                      setErrorMsg(null);
+                      setNoticeMsg(null);
                     }}
                     className="font-bold text-amber-400 hover:underline disabled:opacity-50"
                   >
-                    {copy.signInLink}
+                    {tKey(uiLanguage, 'auth.modal.signInLink')}
                   </button>
                 </>
               )}
@@ -579,7 +495,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
           {mode !== 'signup' && (
             <div className="pt-2.5 border-t border-white/[0.08] flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
-              <span>{copy.legalNote}</span>
+              <span>{tKey(uiLanguage, 'auth.modal.legalNote')}</span>
               <div className="flex items-center gap-3">
                 <button
                   type="button"
@@ -590,7 +506,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   className="inline-flex items-center gap-1 text-amber-300 hover:text-amber-200 underline font-semibold"
                 >
                   <FileText className="w-3 h-3" />
-                  <span>{copy.termsLabel}</span>
+                  <span>{tKey(uiLanguage, 'auth.modal.termsLabel')}</span>
                 </button>
                 <button
                   type="button"
@@ -601,7 +517,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   className="inline-flex items-center gap-1 text-cyan-300 hover:text-cyan-200 underline font-semibold"
                 >
                   <ShieldCheck className="w-3 h-3" />
-                  <span>{copy.privacyLabel}</span>
+                  <span>{tKey(uiLanguage, 'auth.modal.privacyLabel')}</span>
                 </button>
               </div>
             </div>

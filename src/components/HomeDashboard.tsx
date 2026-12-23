@@ -10,7 +10,14 @@ import {
   type DrillScene,
 } from '../data/voiceCatalog';
 import {localizeDefaultSceneIfKnown} from '../data/offlineLocalizedScenes';
-import {getUiStrings} from '../utils/i18n';
+import {
+  formatLocaleNumber,
+  formatLocaleSeconds,
+  getUiStrings,
+  tKey,
+  tPlural,
+} from '../utils/i18n';
+import {getXpRankTitle} from '../utils/gateAndStorage';
 import {getCardTypography, getPageTypography, type CardTypographyTokens} from '../utils/cosmicTypography';
 import type {AppTab} from './Header';
 import {
@@ -99,6 +106,7 @@ const WorkspacePortalCard: React.FC<{
 });
 
 const ArchetypePresetCard: React.FC<{
+  uiLanguage: string;
   preset: ArchetypePreset;
   genreShortName: string;
   isFavorite: boolean;
@@ -107,7 +115,7 @@ const ArchetypePresetCard: React.FC<{
   targetLabel: string;
   onToggleFavorite: (presetId: string) => void;
   onSelectArchetype: (preset: ArchetypePreset) => void;
-}> = React.memo(({preset, genreShortName, isFavorite, typo, loadPresetLabel, targetLabel, onToggleFavorite, onSelectArchetype}) => {
+}> = React.memo(({uiLanguage, preset, genreShortName, isFavorite, typo, loadPresetLabel, targetLabel, onToggleFavorite, onSelectArchetype}) => {
   const cosmic = getPresetCosmicTheme(preset.id);
   return (
     <div
@@ -126,7 +134,11 @@ const ArchetypePresetCard: React.FC<{
             variant={isFavorite ? 'active' : 'dark'}
             vfxTone="amber"
             onClick={() => onToggleFavorite(preset.id)}
-            aria-label={isFavorite ? `Remove ${preset.title} from favorites` : `Save ${preset.title} to favorites`}
+            aria-label={
+              isFavorite
+                ? tKey(uiLanguage, 'home.favRemoveAria', {title: preset.title})
+                : tKey(uiLanguage, 'home.favAddAria', {title: preset.title})
+            }
             aria-pressed={isFavorite}
             className="min-h-[34px] min-w-[34px] inline-flex items-center justify-center rounded-md px-2"
           >
@@ -205,8 +217,8 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = React.memo(({
     () => [
       {
         id: 'studio',
-        title: t.navDubbing || 'AI Studio',
-        subtitle: t.portalStudioDesc || 'Live dubbing booth, pitch tracker & AI coach',
+        title: t.navDubbing || tKey(uiLanguage, 'home.portalStudioTitle'),
+        subtitle: t.portalStudioDesc || tKey(uiLanguage, 'home.portalStudioDesc'),
         icon: 'studio',
         tone: 'ice',
         portalKey: 'studio',
@@ -214,8 +226,8 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = React.memo(({
       },
       {
         id: 'drill',
-        title: t.navDrill || 'AI Drill',
-        subtitle: t.portalDrillDesc || 'Random scenes, custom prompts & script parser',
+        title: t.navDrill || tKey(uiLanguage, 'home.portalDrillTitle'),
+        subtitle: t.portalDrillDesc || tKey(uiLanguage, 'home.portalDrillDesc'),
         icon: 'drill',
         tone: 'amber',
         portalKey: 'drill',
@@ -223,8 +235,8 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = React.memo(({
       },
       {
         id: 'voice_editor',
-        title: t.navVoiceEditor || 'Voice Editing',
-        subtitle: t.portalVoiceDesc || 'OLA pitch, voice changer, stems & studio EQ',
+        title: t.navVoiceEditor || tKey(uiLanguage, 'home.portalVoiceTitle'),
+        subtitle: t.portalVoiceDesc || tKey(uiLanguage, 'home.portalVoiceDesc'),
         icon: 'voice',
         tone: 'cyan',
         portalKey: 'voice_editor',
@@ -232,15 +244,15 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = React.memo(({
       },
       {
         id: 'video_editor',
-        title: t.navVideoEditor || 'Video Editing',
-        subtitle: t.portalVideoDesc || 'Full-length cuts, live FX, lip-sync & 3-bus mix',
+        title: t.navVideoEditor || tKey(uiLanguage, 'home.portalVideoTitle'),
+        subtitle: t.portalVideoDesc || tKey(uiLanguage, 'home.portalVideoDesc'),
         icon: 'video',
         tone: 'amber',
         portalKey: 'video_editor',
         cosmicTheme: 'violet-void',
       },
     ],
-    [t.navDubbing, t.navDrill, t.navVoiceEditor, t.navVideoEditor, t.portalStudioDesc, t.portalDrillDesc, t.portalVoiceDesc, t.portalVideoDesc],
+    [t, uiLanguage],
   );
 
   const localizedPresets = useMemo(() => getLocalizedArchetypePresets(uiLanguage), [uiLanguage]);
@@ -259,7 +271,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = React.memo(({
     <div className="space-y-8">
       {/* Tactile 3D Studio Launchpad (4 Core Workspaces with Distinct Fonts & Living Celestial Interiors) */}
       {onNavigate && (
-        <section aria-label="Studio Workspaces" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <section aria-label={tKey(uiLanguage, 'home.workspacesAria')} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {portals.map((portal, idx) => (
             <WorkspacePortalCard
               key={portal.id}
@@ -300,15 +312,15 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = React.memo(({
 
             <div className="pt-1 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs sm:text-sm vf-ink-light tabular-nums">
               <span>
-                {t.targetPitchLbl || 'Target Pitch'}: <strong className={`${heroTypo.valueClass} vf-ink-ice font-bold`}>{challenge.targetPitchHz} Hz</strong>
+                {t.targetPitchLbl}: <strong className={`${heroTypo.valueClass} vf-ink-ice font-bold`}>{formatLocaleNumber(uiLanguage, challenge.targetPitchHz)} Hz</strong>
               </span>
               <span aria-hidden="true" className="text-slate-600">/</span>
               <span>
-                {t.targetPaceLbl || 'Target Pace'}: <strong className={`${heroTypo.valueClass} vf-ink-warm font-bold`}>{challenge.targetWpm} WPM</strong>
+                {t.targetPaceLbl}: <strong className={`${heroTypo.valueClass} vf-ink-warm font-bold`}>{formatLocaleNumber(uiLanguage, challenge.targetWpm)} WPM</strong>
               </span>
               <span aria-hidden="true" className="text-slate-600">/</span>
               <span>
-                {t.runtimeLbl || 'Runtime'}: <strong className={`${heroTypo.valueClass} vf-ink-white font-bold`}>{challenge.durationSec}s</strong>
+                {t.runtimeLbl}: <strong className={`${heroTypo.valueClass} vf-ink-white font-bold`}>{formatLocaleSeconds(uiLanguage, challenge.durationSec, 0)}</strong>
               </span>
             </div>
           </div>
@@ -358,7 +370,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = React.memo(({
 
       {/* Quick Stats Strip + Offline XP Progress — each KPI gets a distinct non-repeated font + cosmic scene */}
       <section
-        aria-label="Studio performance summary"
+        aria-label={tKey(uiLanguage, 'home.kpiSummaryAria')}
         className="grid grid-cols-2 lg:grid-cols-5 gap-3"
       >
         <div data-cosmic-theme="solar-flare" className="vf-cosmic-subcard rounded-xl p-3.5 sm:p-5">
@@ -366,10 +378,10 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = React.memo(({
           <div className="vf-text-plate-compact space-y-1">
             <div className={`${kpiTypo0.titleClass} text-[clamp(0.88rem,2.5vw,1.1rem)] font-bold leading-snug break-words`}>{t.kpiStreak}</div>
             <div className={`${kpiTypo0.valueClass} text-[clamp(1.25rem,4.4vw,1.875rem)] font-extrabold leading-tight`}>
-              {streakDays} {streakDays === 1 ? 'Day' : 'Days'}
+              {formatLocaleNumber(uiLanguage, streakDays)} {tPlural(uiLanguage, 'meta.day', streakDays)}
             </div>
             <div className={`${kpiTypo0.bodyClass} text-xs leading-snug`}>
-              {streakDays > 0 ? (t.activeStreakLbl || 'Active daily streak') : (t.recordTodayLbl || 'Record today to begin')}
+              {streakDays > 0 ? t.activeStreakLbl : t.recordTodayLbl}
             </div>
           </div>
         </div>
@@ -381,10 +393,13 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = React.memo(({
               <span>{t.kpiXp}</span>
             </div>
             <div className={`${kpiTypo1.valueClass} text-[clamp(1.25rem,4.4vw,1.875rem)] font-extrabold leading-tight vf-ink-emerald`}>
-              {totalXp} XP
+              {formatLocaleNumber(uiLanguage, totalXp)} XP
             </div>
             <div className={`${kpiTypo1.bodyClass} text-xs leading-snug break-words`}>
-              Lv.{xpLevel} · {rankTitle}
+              {tKey(uiLanguage, 'meta.lvRankLabel', {
+                level: formatLocaleNumber(uiLanguage, xpLevel),
+                rank: getXpRankTitle(xpLevel, uiLanguage),
+              })}
             </div>
           </div>
         </div>
@@ -393,10 +408,10 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = React.memo(({
           <div className="vf-text-plate-compact space-y-1">
             <div className={`${kpiTypo2.titleClass} text-[clamp(0.88rem,2.5vw,1.1rem)] font-bold leading-snug break-words`}>{t.kpiRecordings}</div>
             <div className={`${kpiTypo2.valueClass} text-[clamp(1.25rem,4.4vw,1.875rem)] font-extrabold leading-tight`}>
-              {totalRecordings}
+              {formatLocaleNumber(uiLanguage, totalRecordings)}
             </div>
             <div className={`${kpiTypo2.bodyClass} text-xs vf-ink-ice leading-snug`}>
-              {totalRecordings > 0 ? (t.savedLocallyLbl || 'Saved locally') : (t.noRecordingsLbl || 'No recordings yet')}
+              {totalRecordings > 0 ? t.savedLocallyLbl : t.noRecordingsLbl}
             </div>
           </div>
         </div>
@@ -405,10 +420,12 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = React.memo(({
           <div className="vf-text-plate-compact space-y-1">
             <div className={`${kpiTypo3.titleClass} text-[clamp(0.88rem,2.5vw,1.1rem)] font-bold leading-snug break-words`}>{t.kpiScore}</div>
             <div className={`${kpiTypo3.valueClass} text-[clamp(1.25rem,4.4vw,1.875rem)] font-extrabold leading-tight vf-ink-warm`}>
-              {hasAnalyzedTakes ? `${avgScore}/100` : '0/100'}
+              {hasAnalyzedTakes
+                ? `${formatLocaleNumber(uiLanguage, avgScore)}/${formatLocaleNumber(uiLanguage, 100)}`
+                : `${formatLocaleNumber(uiLanguage, 0)}/${formatLocaleNumber(uiLanguage, 100)}`}
             </div>
             <div className={`${kpiTypo3.bodyClass} text-xs leading-snug`}>
-              {hasAnalyzedTakes ? (t.scorePillarsLbl || 'Delivery, clarity & pitch') : (t.analyzeTakePrompt || 'Analyze a take')}
+              {hasAnalyzedTakes ? t.scorePillarsLbl : t.analyzeTakePrompt}
             </div>
           </div>
         </div>
@@ -417,10 +434,12 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = React.memo(({
           <div className="vf-text-plate-compact space-y-1">
             <div className={`${kpiTypo4.titleClass} text-[clamp(0.88rem,2.5vw,1.1rem)] font-bold leading-snug break-words`}>{t.kpiPace}</div>
             <div className={`${kpiTypo4.valueClass} text-[clamp(1.25rem,4.4vw,1.875rem)] font-extrabold leading-tight vf-ink-ice`}>
-              {hasAnalyzedTakes ? `${avgWpm} WPM` : '0 WPM'}
+              {hasAnalyzedTakes
+                ? `${formatLocaleNumber(uiLanguage, avgWpm)} WPM`
+                : `${formatLocaleNumber(uiLanguage, 0)} WPM`}
             </div>
             <div className={`${kpiTypo4.bodyClass} text-xs leading-snug`}>
-              {hasAnalyzedTakes ? (t.acrossTakesLbl || 'Across analyzed takes') : (t.noAnalyzedTakesLbl || 'No analyzed takes yet')}
+              {hasAnalyzedTakes ? t.acrossTakesLbl : t.noAnalyzedTakesLbl}
             </div>
           </div>
         </div>
@@ -440,14 +459,26 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = React.memo(({
         </div>
 
         {/* Category & Favorites Filter */}
-        <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label="Filter character presets">
+        <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label={tKey(uiLanguage, 'home.filterPresetsAria')}>
           {(
             [
-              {id: 'all', label: `${t.allPresetsTab || 'All Presets'} (${localizedPresets.length})`},
-              {id: 'favorites', label: `${t.favoritesTab || 'Favorites'} (${favoritePresetIds.length})`},
-              {id: 'Character & Dub', label: t.categoryCharDub || 'Character & Dub'},
-              {id: 'Broadcast & Narration', label: t.categoryBroadcast || 'Broadcast & Narration'},
-              {id: 'Gaming & Social', label: t.categoryGaming || 'Gaming & Social'},
+              {
+                id: 'all',
+                label: tKey(uiLanguage, 'home.presetsCount', {
+                  label: t.allPresetsTab,
+                  count: formatLocaleNumber(uiLanguage, localizedPresets.length),
+                }),
+              },
+              {
+                id: 'favorites',
+                label: tKey(uiLanguage, 'home.presetsCount', {
+                  label: t.favoritesTab,
+                  count: formatLocaleNumber(uiLanguage, favoritePresetIds.length),
+                }),
+              },
+              {id: 'Character & Dub', label: t.categoryCharDub},
+              {id: 'Broadcast & Narration', label: t.categoryBroadcast},
+              {id: 'Gaming & Social', label: t.categoryGaming},
             ] as const
           ).map((tab) => (
             <Tactile3DButton
@@ -468,19 +499,20 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = React.memo(({
         {filteredPresets.length === 0 ? (
           <div data-cosmic-theme="indigo-warp" className="vf-cosmic-surface rounded-xl border-dashed p-8 text-center text-sm vf-ink-white">
             <CosmicSceneBackdrop variant="preset_empty_vault" />
-            <span className="relative z-10 vf-text-plate-compact">{t.noFavoritesYet || 'No favorites yet. Star any preset card to pin it here.'}</span>
+            <span className="relative z-10 vf-text-plate-compact">{t.noFavoritesYet}</span>
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {filteredPresets.map((preset, idx) => (
               <ArchetypePresetCard
                 key={preset.id}
+                uiLanguage={uiLanguage}
                 preset={preset}
                 genreShortName={getLocalizedGenreById(preset.genreId, uiLanguage).shortName}
                 isFavorite={favoritePresetIds.includes(preset.id)}
                 typo={cardTypos[idx % cardTypos.length]}
                 loadPresetLabel={t.loadPreset}
-                targetLabel={t.targetPrefix || 'Target'}
+                targetLabel={t.targetPrefix}
                 onToggleFavorite={onToggleFavorite}
                 onSelectArchetype={onSelectArchetype}
               />

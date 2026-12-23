@@ -58,7 +58,17 @@ import {
   type StemSeparatorSettings,
   type VocalAcousticDiagnostics,
 } from '../utils/audioAnalysis';
-import {getUiStrings} from '../utils/i18n';
+import {
+  formatLocaleMs,
+  formatLocaleNumber,
+  formatLocalePercent,
+  formatLocaleSeconds,
+  getUiStrings,
+  msg,
+  resolveUiMessage,
+  tKey,
+  type UiMessage,
+} from '../utils/i18n';
 import {getCardTypography} from '../utils/cosmicTypography';
 
 export interface StudioTake {
@@ -237,7 +247,7 @@ export const ProAudioEditor: React.FC<ProAudioEditorProps> = React.memo(({
   const [isLoopingPreview, setIsLoopingPreview] = useState(false);
   const [isApplyingFx, setIsApplyingFx] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
-  const [exportStatus, setExportStatus] = useState('');
+  const [exportStatus, setExportStatus] = useState<UiMessage>(null);
   const [exportFormat, setExportFormat] = useState<'wav' | 'mp3' | 'webm'>('wav');
 
   const previewCtxRef = useRef<AudioContext | null>(null);
@@ -345,7 +355,7 @@ export const ProAudioEditor: React.FC<ProAudioEditorProps> = React.memo(({
     setTrimEndRatio(1);
     setUndoStack([]);
     setRedoStack([]);
-    setExportStatus('');
+    setExportStatus(null);
   }, [take?.id]);
 
   useEffect(() => {
@@ -477,7 +487,14 @@ export const ProAudioEditor: React.FC<ProAudioEditorProps> = React.memo(({
     const blob = new Blob([wavBytes.buffer as ArrayBuffer], {type: 'audio/wav'});
     triggerBlobDownload(blob, `voiceforge-${kind}-stem-${Date.now()}.wav`);
     setExportStatus(
-      `${kind === 'instrumental' ? 'Music / Instrumental' : 'Isolated Vocals'} stem (.WAV) downloaded.`,
+      msg('voiceEditor.stemDownloaded', {
+        kind: tKey(
+          uiLanguage,
+          kind === 'instrumental'
+            ? 'voiceEditor.stemKindInstrumental'
+            : 'voiceEditor.stemKindVocals',
+        ),
+      }),
     );
     onAwardXp?.(15);
   };
@@ -917,7 +934,7 @@ export const ProAudioEditor: React.FC<ProAudioEditorProps> = React.memo(({
       setStemEnabled(false);
     }
     onUpdateTakeBuffer(take.id, nextBuf);
-    setExportStatus('Normalized take peak level to -1.0 dBFS (Undo available).');
+    setExportStatus(msg('voiceEditor.normalizedPeak'));
     exportSim.triggerPulse();
   };
 
@@ -931,7 +948,10 @@ export const ProAudioEditor: React.FC<ProAudioEditorProps> = React.memo(({
     setTrimStartRatio(startRatio);
     setTrimEndRatio(endRatio);
     setExportStatus(
-      `Detected speech bounds: ${(startRatio * take.audioBuffer.duration).toFixed(2)}s – ${(endRatio * take.audioBuffer.duration).toFixed(2)}s. Click Trim to crop.`,
+      msg('voiceEditor.detectedSpeechBounds', {
+        start: formatLocaleSeconds(uiLanguage, startRatio * take.audioBuffer.duration, 2),
+        end: formatLocaleSeconds(uiLanguage, endRatio * take.audioBuffer.duration, 2),
+      }),
     );
   };
 
@@ -965,7 +985,7 @@ export const ProAudioEditor: React.FC<ProAudioEditorProps> = React.memo(({
       onUpdateTakeBuffer(take.id, nextBuf);
       setTrimStartRatio(0);
       setTrimEndRatio(1);
-      setExportStatus('Trim applied cleanly to take (Undo available).');
+      setExportStatus(msg('voiceEditor.trimApplied'));
     } else {
       const {startSample: cutStart, endSample: cutEnd} = computeTrimSamples(
         src.length,
@@ -981,7 +1001,7 @@ export const ProAudioEditor: React.FC<ProAudioEditorProps> = React.memo(({
       }
       const nextBuf = channelsToAudioBuffer(ctx, processedChannels, sr);
       onUpdateTakeBuffer(take.id, nextBuf);
-      setExportStatus('Red section removed with 15ms equal-power crossfade (Undo available).');
+      setExportStatus(msg('voiceEditor.cutApplied'));
     }
     exportSim.triggerPulse();
   };
@@ -992,7 +1012,7 @@ export const ProAudioEditor: React.FC<ProAudioEditorProps> = React.memo(({
     setUndoStack((prev) => prev.slice(0, -1));
     setRedoStack((prev) => [...prev.slice(-9), take.audioBuffer]);
     onUpdateTakeBuffer(take.id, prevBuf);
-    setExportStatus('Undid last waveform edit.');
+    setExportStatus(msg('voiceEditor.undidEdit'));
   };
 
   const handleRedo = () => {
@@ -1001,7 +1021,7 @@ export const ProAudioEditor: React.FC<ProAudioEditorProps> = React.memo(({
     setRedoStack((prev) => prev.slice(0, -1));
     setUndoStack((prev) => [...prev.slice(-9), take.audioBuffer]);
     onUpdateTakeBuffer(take.id, nextBuf);
-    setExportStatus('Redid waveform edit.');
+    setExportStatus(msg('voiceEditor.redidEdit'));
   };
 
   const handleApplyFxToTake = async () => {
@@ -1022,7 +1042,7 @@ export const ProAudioEditor: React.FC<ProAudioEditorProps> = React.memo(({
     }
 
     setIsApplyingFx(true);
-    setExportStatus('Saving voice effects onto active take...');
+    setExportStatus(msg('voiceEditor.savingFx'));
     try {
       const sourceForFx =
         stemEnabled && stemSourceChoice === 'take' && separatedStems
@@ -1053,11 +1073,11 @@ export const ProAudioEditor: React.FC<ProAudioEditorProps> = React.memo(({
       setTrimStartRatio(0);
       setTrimEndRatio(1);
       setFx(createNeutralFxChainSettings(fx.backgroundVolume));
-      setExportStatus('Voice effects saved to take — ready for Video Editor or Export (Undo available).');
+      setExportStatus(msg('voiceEditor.fxSaved'));
       exportSim.triggerPulse();
       onAwardXp?.(15);
     } catch {
-      setExportStatus('Could not save voice effects right now. Please try again.');
+      setExportStatus(msg('voiceEditor.fxSaveFailed'));
     } finally {
       setIsApplyingFx(false);
     }
@@ -1077,7 +1097,7 @@ export const ProAudioEditor: React.FC<ProAudioEditorProps> = React.memo(({
     }
 
     setIsExporting(true);
-    setExportStatus('Rendering studio master (OLA pitch/pace + -1.5dB limiter)...');
+    setExportStatus(msg('voiceEditor.renderingMaster'));
     try {
       const exportSource =
         stemEnabled && stemSourceChoice === 'take' && separatedStems
@@ -1203,7 +1223,9 @@ export const ProAudioEditor: React.FC<ProAudioEditorProps> = React.memo(({
         });
 
         setExportStatus(
-          `Full-length dubbed video (.webm · ${(fullRenderMs / 1000).toFixed(1)}s) rendered and downloaded.`,
+          msg('voiceEditor.renderedWebm', {
+            duration: formatLocaleSeconds(uiLanguage, fullRenderMs / 1000, 1),
+          }),
         );
         onAwardXp?.(20);
       } else {
@@ -1213,18 +1235,20 @@ export const ProAudioEditor: React.FC<ProAudioEditorProps> = React.memo(({
           const mp3Bytes = encodeMp3FromChannels(channels, renderedVoice.sampleRate, 128);
           const mp3Blob = new Blob([mp3Bytes.buffer as ArrayBuffer], {type: 'audio/mpeg'});
           triggerBlobDownload(mp3Blob, `voiceforge-master-${Date.now()}.mp3`);
-          setExportStatus('Studio master (.mp3) rendered and downloaded.');
+          setExportStatus(msg('voiceEditor.renderedMp3'));
         } else {
           const wavBytes = encodeWavFromChannels(channels, renderedVoice.sampleRate);
           const wavBlob = new Blob([wavBytes.buffer as ArrayBuffer], {type: 'audio/wav'});
           triggerBlobDownload(wavBlob, `voiceforge-master-${Date.now()}.wav`);
-          setExportStatus('Studio master (.wav) rendered and downloaded.');
+          setExportStatus(msg('voiceEditor.renderedWav'));
         }
         onAwardXp?.(20);
       }
     } catch (err) {
       setExportStatus(
-        err instanceof Error ? `Export failed: ${err.message}` : 'Export failed',
+        err instanceof Error
+          ? msg('voiceEditor.exportFailedDetail', {detail: err.message})
+          : msg('voiceEditor.exportFailed'),
       );
     } finally {
       setIsExporting(false);
@@ -1239,10 +1263,32 @@ export const ProAudioEditor: React.FC<ProAudioEditorProps> = React.memo(({
     setIsABComparing(false);
     setAiFxRationale('');
     setFx(createNeutralFxChainSettings(fx.backgroundVolume));
-    setExportStatus('Reset voice effects to neutral on active take.');
+    setExportStatus(msg('voiceEditor.fxReset'));
   };
 
-  const activePresetLabel = FX_PRESETS[fx.presetId]?.label || 'Natural';
+  const FX_PRESET_I18N_KEY: Record<string, string> = {
+    natural_clean: 'voiceEditor.fxPresets.natural',
+    anime_crisp: 'voiceEditor.fxPresets.anime_hero',
+    trailer_sub_bass: 'voiceEditor.fxPresets.deep_villain',
+    radio_broadcast: 'voiceEditor.fxPresets.radio_comms',
+    robot_synth: 'voiceEditor.fxPresets.robotic_synth',
+    soft_whisper: 'voiceEditor.fxPresets.whisper_asmr',
+    deep_villain: 'voiceEditor.fxPresets.deep_villain',
+    cinematic_hall: 'voiceEditor.fxPresets.cinematic_hall',
+    warm_narrator: 'voiceEditor.fxPresets.warm_narrator',
+  };
+  const STEM_PRESET_I18N_KEY: Record<string, string> = {
+    balanced: 'voiceEditor.stemPresets.balanced_mix.label',
+    balanced_mix: 'voiceEditor.stemPresets.balanced_mix.label',
+    remove_vocals: 'voiceEditor.stemPresets.remove_vocals.label',
+    isolate_vocals: 'voiceEditor.stemPresets.isolate_vocals.label',
+  };
+  const activePresetLabel = tKey(
+    uiLanguage,
+    FX_PRESET_I18N_KEY[fx.presetId] || `voiceEditor.fxPresets.${fx.presetId}`,
+    undefined,
+    FX_PRESETS[fx.presetId]?.label || tKey(uiLanguage, 'voiceEditor.naturalPreset'),
+  );
   const selectableTakes = useMemo(() => {
     if (availableTakes && availableTakes.length > 0) return availableTakes;
     return take ? [take] : [];
@@ -1271,7 +1317,7 @@ export const ProAudioEditor: React.FC<ProAudioEditorProps> = React.memo(({
                   <strong className="vf-ink-white font-semibold">{take.title}</strong>
                   <span className="text-slate-500">·</span>
                   <span className={`${editorTypo.valueClass} font-mono tabular-nums`}>
-                    {take.audioBuffer.duration.toFixed(2)}s
+                    {formatLocaleSeconds(uiLanguage, take.audioBuffer.duration, 2)}
                   </span>
                   <span className="text-slate-500">·</span>
                   <span className="rounded border border-cyan-400/35 bg-cyan-500/15 px-2 py-0.5 text-[11px] font-semibold text-cyan-200">
@@ -1281,8 +1327,8 @@ export const ProAudioEditor: React.FC<ProAudioEditorProps> = React.memo(({
               ) : (
                 <span className={editorTypo.bodyClass}>
                   {backingAudioBuffer
-                    ? 'Backing audio loaded — pick or record a voice take'
-                    : 'No voice selected yet'}
+                    ? tKey(uiLanguage, 'voiceEditor.backingAudioLoaded')
+                    : tKey(uiLanguage, 'voiceEditor.noVoiceSelected')}
                 </span>
               )}
             </div>
@@ -1308,7 +1354,7 @@ export const ProAudioEditor: React.FC<ProAudioEditorProps> = React.memo(({
                 >
                   {selectableTakes.map((item) => (
                     <option key={item.id} value={item.id}>
-                      {item.title} ({item.durationSec.toFixed(1)}s · {item.avgPitchHz} Hz)
+                      {item.title} ({formatLocaleSeconds(uiLanguage, item.durationSec, 1)} · {formatLocaleNumber(uiLanguage, item.avgPitchHz)} Hz)
                     </option>
                   ))}
                 </select>
@@ -1323,6 +1369,7 @@ export const ProAudioEditor: React.FC<ProAudioEditorProps> = React.memo(({
                   iconSize="xs"
                   variant={isPlayingPreview ? 'active' : 'dark'}
                   vfxTone="cyan"
+                  aria-label={isPlayingPreview ? t.stopPreview : t.previewEditedMix}
                   onClick={() => void handleTogglePreview()}
                   className="min-h-[40px] inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0"
                 >
@@ -1346,7 +1393,11 @@ export const ProAudioEditor: React.FC<ProAudioEditorProps> = React.memo(({
                     aria-pressed={isABComparing}
                     className="min-h-[40px] inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold whitespace-nowrap shrink-0"
                   >
-                    <span>{isABComparing ? 'A/B: Original Dry' : 'A/B: Changed FX'}</span>
+                    <span>
+                      {isABComparing
+                        ? tKey(uiLanguage, 'voiceEditor.abDry')
+                        : tKey(uiLanguage, 'voiceEditor.abFx')}
+                    </span>
                   </Tactile3DButton>
                 )}
 
@@ -1360,10 +1411,14 @@ export const ProAudioEditor: React.FC<ProAudioEditorProps> = React.memo(({
                         ? 'border-cyan-400 bg-cyan-500/20 text-cyan-200'
                         : 'border-slate-700 bg-[#090C12] hover:bg-slate-800 text-slate-300'
                     }`}
-                    title="Loop audio preview continuously while tweaking FX"
+                    title={tKey(uiLanguage, 'voiceEditor.loopTooltip')}
                   >
                     <Repeat className="w-3.5 h-3.5" />
-                    <span>{isLoopingPreview ? 'Loop: ON' : 'Loop'}</span>
+                    <span>
+                      {isLoopingPreview
+                        ? tKey(uiLanguage, 'voiceEditor.loopOn')
+                        : tKey(uiLanguage, 'voiceEditor.loopOff')}
+                    </span>
                   </button>
                 )}
 
@@ -1399,19 +1454,21 @@ export const ProAudioEditor: React.FC<ProAudioEditorProps> = React.memo(({
                 </Tactile3DButton>
 
                 <label htmlFor="pro-export-format" className="sr-only">
-                  Export format
+                  {tKey(uiLanguage, 'voiceEditor.exportFormatAria')}
                 </label>
                 <select
                   id="pro-export-format"
                   name="exportFormat"
-                  aria-label="Export format"
+                  aria-label={tKey(uiLanguage, 'voiceEditor.exportFormatAria')}
                   value={exportFormat}
                   onChange={(e) => setExportFormat(e.target.value as 'wav' | 'mp3' | 'webm')}
                   className="w-full sm:w-auto max-w-full min-h-[40px] rounded-lg border border-slate-700 bg-[#090C12] px-3 text-xs font-medium text-slate-200"
                 >
-                  {hasCustomVideo && <option value="webm">Full Dubbed Video (.WebM)</option>}
-                  <option value="wav">Lossless Audio (.WAV)</option>
-                  <option value="mp3">Compressed Audio (.MP3)</option>
+                  {hasCustomVideo && (
+                    <option value="webm">{tKey(uiLanguage, 'voiceEditor.formatWebm')}</option>
+                  )}
+                  <option value="wav">{tKey(uiLanguage, 'voiceEditor.formatWav')}</option>
+                  <option value="mp3">{tKey(uiLanguage, 'voiceEditor.formatMp3')}</option>
                 </select>
 
                 <Tactile3DButton
@@ -1505,10 +1562,10 @@ export const ProAudioEditor: React.FC<ProAudioEditorProps> = React.memo(({
         compact
         label={
           isExporting
-            ? 'Rendering OLA Master & -1.5 dB Limiter...'
-            : 'Splitting Harmonic Vocal & Music Stems...'
+            ? tKey(uiLanguage, 'voiceEditor.renderingOverlay')
+            : tKey(uiLanguage, 'voiceEditor.splittingOverlay')
         }
-        sublabel="Applying DSP FX rack, phase isolation & brickwall ceiling protection"
+        sublabel={tKey(uiLanguage, 'voiceEditor.renderingSublabel')}
       />
 
       {/* Waveform Trimmer, Splitter & Undo/Redo */}
@@ -1527,33 +1584,33 @@ export const ProAudioEditor: React.FC<ProAudioEditorProps> = React.memo(({
             <div className="flex flex-wrap items-center gap-2">
               <span className="vf-text-plate-compact inline-block" dir="ltr">
                 <span className={`${trimTypo.valueClass} text-xs font-bold`}>
-                  Trim: {(trimStartRatio * take.audioBuffer.duration).toFixed(2)}s –{' '}
-                  {(trimEndRatio * take.audioBuffer.duration).toFixed(2)}s
+                  {tKey(uiLanguage, 'voiceEditor.trimPrefix')} {formatLocaleSeconds(uiLanguage, trimStartRatio * take.audioBuffer.duration, 2)} –{' '}
+                  {formatLocaleSeconds(uiLanguage, trimEndRatio * take.audioBuffer.duration, 2)}
                 </span>
               </span>
               <button
                 type="button"
                 onClick={handleAutoTrimSilence}
                 className="min-h-[32px] inline-flex items-center gap-1 rounded border border-cyan-500/40 bg-cyan-500/10 hover:bg-cyan-500/20 px-2.5 py-1 text-xs font-medium text-cyan-200"
-                title="Detect and mark leading/trailing silence automatically"
+                title={tKey(uiLanguage, 'voiceEditor.autoTrimTooltip')}
               >
                 <Sparkles className="w-3.5 h-3.5" />
-                <span>Auto-Trim Silence</span>
+                <span>{tKey(uiLanguage, 'voiceEditor.autoTrimBtn')}</span>
               </button>
               <button
                 type="button"
                 onClick={handleNormalizeTake}
                 className="min-h-[32px] inline-flex items-center gap-1 rounded border border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/20 px-2.5 py-1 text-xs font-medium text-emerald-200"
-                title="Normalize audio peak to -1.0 dBFS broadcast headroom"
+                title={tKey(uiLanguage, 'voiceEditor.normalizeTooltip')}
               >
                 <Volume2 className="w-3.5 h-3.5" />
-                <span>Normalize -1dB</span>
+                <span>{tKey(uiLanguage, 'voiceEditor.normalizeBtn')}</span>
               </button>
               <button
                 type="button"
                 disabled={undoStack.length === 0}
                 onClick={handleUndo}
-                aria-label="Undo last waveform cut or trim"
+                aria-label={tKey(uiLanguage, 'voiceEditor.undoAria')}
                 className="min-h-[32px] inline-flex items-center gap-1 rounded border border-slate-700 bg-[#11151E] hover:bg-slate-800 px-2.5 py-1 text-xs font-medium text-slate-200 disabled:opacity-40"
               >
                 <Undo2 className="w-3.5 h-3.5" />
@@ -1563,7 +1620,7 @@ export const ProAudioEditor: React.FC<ProAudioEditorProps> = React.memo(({
                 type="button"
                 disabled={redoStack.length === 0}
                 onClick={handleRedo}
-                aria-label="Redo waveform cut or trim"
+                aria-label={tKey(uiLanguage, 'voiceEditor.redoAria')}
                 className="min-h-[32px] inline-flex items-center gap-1 rounded border border-slate-700 bg-[#11151E] hover:bg-slate-800 px-2.5 py-1 text-xs font-medium text-slate-200 disabled:opacity-40"
               >
                 <Redo2 className="w-3.5 h-3.5" />
@@ -1580,7 +1637,11 @@ export const ProAudioEditor: React.FC<ProAudioEditorProps> = React.memo(({
               if (rect.width <= 0 || !take) return;
               const ratio = e.clientX > 0 ? Math.max(0, Math.min(0.92, (e.clientX - rect.left) / rect.width)) : 0;
               const seekSec = Math.min(Math.max(0, take.audioBuffer.duration - 0.3), ratio * take.audioBuffer.duration);
-              setExportStatus(`Playing preview from ${seekSec.toFixed(2)}s`);
+              setExportStatus(
+                msg('voiceEditor.playingFrom', {
+                  sec: formatLocaleSeconds(uiLanguage, seekSec, 2),
+                }),
+              );
               void startPreviewAt(seekSec);
             }}
             onKeyDown={(e) => {
@@ -1589,9 +1650,9 @@ export const ProAudioEditor: React.FC<ProAudioEditorProps> = React.memo(({
                 void handleTogglePreview();
               }
             }}
-            className={`relative h-24 w-full rounded-lg border border-white/[0.08] vf-cosmic-subcard px-2 flex items-center gap-[2px] overflow-hidden cursor-pointer ${exportSim.revealClass}`}
-            aria-label="Audio waveform trimmer visualization (click to seek and preview)"
-            title="Click anywhere on waveform to seek and preview"
+            className={`vf-ltr-media relative h-24 w-full rounded-lg border border-white/[0.08] vf-cosmic-subcard px-2 flex items-center gap-[2px] overflow-hidden cursor-pointer ${exportSim.revealClass}`}
+            aria-label={tKey(uiLanguage, 'voiceEditor.waveformAria')}
+            title={tKey(uiLanguage, 'voiceEditor.waveformTooltip')}
           >
             <CosmicSceneBackdrop variant="voice_waveform_stage" />
             {peaks.map((amp, i) => {
@@ -1619,7 +1680,7 @@ export const ProAudioEditor: React.FC<ProAudioEditorProps> = React.memo(({
               {
                 id: 'trim-start',
                 name: 'trimStartRatio',
-                label: 'Lead Silence Trim',
+                label: tKey(uiLanguage, 'voiceEditor.leadTrim'),
                 value: trimStartRatio,
                 min: 0,
                 max: Math.max(0.05, trimEndRatio - 0.1),
@@ -1628,7 +1689,7 @@ export const ProAudioEditor: React.FC<ProAudioEditorProps> = React.memo(({
               {
                 id: 'trim-end',
                 name: 'trimEndRatio',
-                label: 'Tail Noise Trim',
+                label: tKey(uiLanguage, 'voiceEditor.tailTrim'),
                 value: trimEndRatio,
                 min: Math.min(0.95, trimStartRatio + 0.1),
                 max: 1,
@@ -1637,7 +1698,7 @@ export const ProAudioEditor: React.FC<ProAudioEditorProps> = React.memo(({
               {
                 id: 'split-start',
                 name: 'splitStartRatio',
-                label: 'Cut Start',
+                label: tKey(uiLanguage, 'voiceEditor.cutStart'),
                 value: splitStartRatio,
                 min: 0,
                 max: Math.max(0.05, splitEndRatio - 0.05),
@@ -1646,7 +1707,7 @@ export const ProAudioEditor: React.FC<ProAudioEditorProps> = React.memo(({
               {
                 id: 'split-end',
                 name: 'splitEndRatio',
-                label: 'Cut End',
+                label: tKey(uiLanguage, 'voiceEditor.cutEnd'),
                 value: splitEndRatio,
                 min: Math.min(0.95, splitStartRatio + 0.05),
                 max: 1,
@@ -1656,7 +1717,7 @@ export const ProAudioEditor: React.FC<ProAudioEditorProps> = React.memo(({
               <div key={s.id} className="space-y-2">
                 <div className="flex justify-between text-xs text-slate-400">
                   <label htmlFor={s.id}>{s.label}</label>
-                  <span className="font-mono tabular-nums">{Math.round(s.value * 100)}%</span>
+                  <span className="font-mono tabular-nums">{formatLocalePercent(uiLanguage, Math.round(s.value * 100))}</span>
                 </div>
                 <input
                   id={s.id}
@@ -1728,12 +1789,12 @@ export const ProAudioEditor: React.FC<ProAudioEditorProps> = React.memo(({
             {backingAudioBuffer && take && (
               <>
                 <label htmlFor="pro-stem-source" className="sr-only">
-                  Stem separation source track
+                  {tKey(uiLanguage, 'voiceEditor.stemSourceAria')}
                 </label>
                 <select
                   id="pro-stem-source"
                   name="stemSourceChoice"
-                  aria-label="Stem separation source track"
+                  aria-label={tKey(uiLanguage, 'voiceEditor.stemSourceAria')}
                   value={stemSourceChoice}
                 onChange={(e) => {
                   const next = e.target.value as 'backing' | 'take';
@@ -1743,8 +1804,8 @@ export const ProAudioEditor: React.FC<ProAudioEditorProps> = React.memo(({
                 }}
                 className="min-h-[36px] rounded-md border border-slate-700 bg-[#11151E] px-2.5 text-xs text-slate-200"
               >
-                <option value="backing">Uploaded Video / Backing Audio</option>
-                <option value="take">Active Vocal / Imported Track</option>
+                <option value="backing">{tKey(uiLanguage, 'voiceEditor.stemSourceVideo')}</option>
+                <option value="take">{tKey(uiLanguage, 'voiceEditor.stemSourceVocal')}</option>
               </select>
               </>
             )}
@@ -1788,7 +1849,14 @@ export const ProAudioEditor: React.FC<ProAudioEditorProps> = React.memo(({
                 onClick={() => handleSelectStemPreset(presetKey)}
                 className="min-h-[36px] inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs"
               >
-                <span>{STEM_PRESETS[presetKey].label}</span>
+                <span>
+                  {tKey(
+                    uiLanguage,
+                    STEM_PRESET_I18N_KEY[presetKey] || `voiceEditor.stemPresets.${presetKey}.label`,
+                    undefined,
+                    STEM_PRESETS[presetKey].label,
+                  )}
+                </span>
               </Tactile3DButton>
             );
           })}
@@ -1866,8 +1934,8 @@ export const ProAudioEditor: React.FC<ProAudioEditorProps> = React.memo(({
                   >
                     {t.soloBtn}
                   </button>
-                  <span className={`${stemCardTypo.valueClass} text-xs ${stem.accentClass} ml-1`}>
-                    {stem.gainPct}%
+                  <span className={`${stemCardTypo.valueClass} text-xs ${stem.accentClass} ms-1`}>
+                    {formatLocalePercent(uiLanguage, stem.gainPct)}
                   </span>
                 </div>
               </div>
@@ -1894,8 +1962,8 @@ export const ProAudioEditor: React.FC<ProAudioEditorProps> = React.memo(({
 
         <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
           <p className="text-[11px] text-slate-400">
-            Browser separation uses stereo mid-side phase and EQ splitting (best on stereo files).
-            {separatedStems && !separatedStems.isStereoSource && ' Mono input detected—using vocal-band filtering.'}
+            {tKey(uiLanguage, 'voiceEditor.stereoHint')}
+            {separatedStems && !separatedStems.isStereoSource && ` ${tKey(uiLanguage, 'voiceEditor.monoFallbackHint')}`}
           </p>
           <div className="flex flex-wrap items-center gap-2">
             <button
@@ -1927,13 +1995,13 @@ export const ProAudioEditor: React.FC<ProAudioEditorProps> = React.memo(({
           <div className="text-[11px] vf-font-montserrat font-bold vf-ink-warm whitespace-nowrap">
             {isPlayingPreview
               ? isABComparing
-                ? 'LIVE DRY BYPASS'
-                : 'LIVE POST-FX DSP'
-              : 'POST-FX DSP METER'}
+                ? tKey(uiLanguage, 'voiceEditor.liveDryBypass')
+                : tKey(uiLanguage, 'voiceEditor.livePostFxDsp')
+              : tKey(uiLanguage, 'voiceEditor.postFxMeter')}
           </div>
           <div
-            className="flex items-end gap-[3px] h-7 flex-1 min-w-[140px] max-w-[260px]"
-            aria-label="Live post-FX audio spectrum output"
+            className="vf-ltr-media flex items-end gap-[3px] h-7 flex-1 min-w-[140px] max-w-[260px]"
+            aria-label={tKey(uiLanguage, 'voiceEditor.spectrumAria')}
           >
             {liveMeter.bins.map((val, idx) => (
               <div
@@ -1952,13 +2020,13 @@ export const ProAudioEditor: React.FC<ProAudioEditorProps> = React.memo(({
         </div>
         <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono tabular-nums">
           <span className="text-slate-300">
-            Output: <strong className={liveMeter.db > -6 ? 'text-amber-300' : 'text-emerald-300'}>{liveMeter.db.toFixed(1)} dB</strong>
+            {tKey(uiLanguage, 'voiceEditor.outputPrefix')} <strong className={liveMeter.db > -6 ? 'text-amber-300' : 'text-emerald-300'}>{formatLocaleNumber(uiLanguage, liveMeter.db, {minimumFractionDigits: 1, maximumFractionDigits: 1})} dB</strong>
           </span>
           <span className="text-slate-500">·</span>
           <span className="text-slate-300">
-            Active FX:{' '}
+            {tKey(uiLanguage, 'voiceEditor.activeFxPrefix')}{' '}
             <strong className="text-cyan-300">
-              {fxDiffSummary.isModified ? fxDiffSummary.tags.slice(0, 4).join(' · ') : 'Flat Dry'}
+              {fxDiffSummary.isModified ? fxDiffSummary.tags.slice(0, 4).join(' · ') : tKey(uiLanguage, 'voiceEditor.flatDry')}
             </strong>
           </span>
         </div>
@@ -1990,7 +2058,11 @@ export const ProAudioEditor: React.FC<ProAudioEditorProps> = React.memo(({
                   ) : (
                     <Sparkles className="w-3.5 h-3.5 text-cyan-300" />
                   )}
-                  <span>{isAiTailoringFx ? 'Tuning FX...' : 'AI Tailor FX'}</span>
+                  <span>
+                    {isAiTailoringFx
+                      ? tKey(uiLanguage, 'voiceEditor.tuningFx')
+                      : tKey(uiLanguage, 'voiceEditor.aiTailorFx')}
+                  </span>
                 </Tactile3DButton>
               )}
               {(Object.keys(FX_PRESETS) as FxPresetId[]).map((presetKey) => (
@@ -2009,7 +2081,14 @@ export const ProAudioEditor: React.FC<ProAudioEditorProps> = React.memo(({
                   }}
                   className="min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap shrink-0"
                 >
-                  <span>{FX_PRESETS[presetKey].label}</span>
+                  <span>
+                    {tKey(
+                      uiLanguage,
+                      FX_PRESET_I18N_KEY[presetKey] || `voiceEditor.fxPresets.${presetKey}`,
+                      undefined,
+                      FX_PRESETS[presetKey].label,
+                    )}
+                  </span>
                 </Tactile3DButton>
               ))}
             </div>
@@ -2017,7 +2096,7 @@ export const ProAudioEditor: React.FC<ProAudioEditorProps> = React.memo(({
 
           {aiFxRationale && (
             <div className="rounded-lg border border-cyan-500/35 bg-cyan-500/10 px-3.5 py-2 text-xs text-cyan-100">
-              <strong className="text-cyan-300">AI Mastering Note:</strong> {aiFxRationale}
+              <strong className="text-cyan-300">{tKey(uiLanguage, 'voiceEditor.aiMasteringNote')}</strong> {aiFxRationale}
             </div>
           )}
 
@@ -2026,215 +2105,215 @@ export const ProAudioEditor: React.FC<ProAudioEditorProps> = React.memo(({
               {
                 id: 'fx-pitch',
                 name: 'fxPitchSemitones',
-                label: 'Pitch Shift (OLA)',
-                display: `${fx.pitchSemitones > 0 ? `+${fx.pitchSemitones}` : fx.pitchSemitones} st`,
+                label: tKey(uiLanguage, 'voiceEditor.fxPitch'),
+                display: `${formatLocaleNumber(uiLanguage, fx.pitchSemitones, {signDisplay: 'exceptZero'})} st`,
                 valClass: 'text-amber-400',
                 min: -12,
                 max: 12,
                 step: 0.5,
                 value: fx.pitchSemitones,
                 onChange: (v: number) => setFx((p) => ({...p, pitchSemitones: v})),
-                minLbl: '-12 st Villain',
-                maxLbl: '+12 st Anime',
+                minLbl: tKey(uiLanguage, 'voiceEditor.fxPitchMin'),
+                maxLbl: tKey(uiLanguage, 'voiceEditor.fxPitchMax'),
               },
               {
                 id: 'fx-pace',
                 name: 'fxPaceRate',
-                label: 'Playback Pace',
-                display: `${fx.paceRate.toFixed(2)}x`,
+                label: tKey(uiLanguage, 'voiceEditor.fxPace'),
+                display: `${formatLocaleNumber(uiLanguage, fx.paceRate, {minimumFractionDigits: 2, maximumFractionDigits: 2})}x`,
                 valClass: 'text-amber-400',
                 min: 0.5,
                 max: 2.0,
                 step: 0.05,
                 value: fx.paceRate,
                 onChange: (v: number) => setFx((p) => ({...p, paceRate: v})),
-                minLbl: '0.50x Slow',
-                maxLbl: '2.00x Fast',
+                minLbl: tKey(uiLanguage, 'voiceEditor.fxPaceMin'),
+                maxLbl: tKey(uiLanguage, 'voiceEditor.fxPaceMax'),
               },
               {
                 id: 'fx-formant',
                 name: 'fxFormantTilt',
-                label: 'Formant / Tone Tilt',
-                display: `${fx.formantTilt > 0 ? `+${fx.formantTilt}` : fx.formantTilt}`,
+                label: tKey(uiLanguage, 'voiceEditor.fxFormant'),
+                display: `${formatLocaleNumber(uiLanguage, fx.formantTilt, {signDisplay: 'exceptZero'})}`,
                 valClass: 'text-amber-400',
                 min: -10,
                 max: 10,
                 step: 1,
                 value: fx.formantTilt,
                 onChange: (v: number) => setFx((p) => ({...p, formantTilt: v})),
-                minLbl: 'Deep Chest',
-                maxLbl: 'Bright Air',
+                minLbl: tKey(uiLanguage, 'voiceEditor.fxFormantMin'),
+                maxLbl: tKey(uiLanguage, 'voiceEditor.fxFormantMax'),
               },
               {
                 id: 'fx-wetdry',
                 name: 'fxWetDryMix',
-                label: 'Wet / Dry Blend',
-                display: `${fx.wetDryMix}%`,
+                label: tKey(uiLanguage, 'voiceEditor.fxWetDry'),
+                display: formatLocalePercent(uiLanguage, fx.wetDryMix),
                 valClass: 'text-amber-400',
                 min: 0,
                 max: 100,
                 step: 5,
                 value: fx.wetDryMix,
                 onChange: (v: number) => setFx((p) => ({...p, wetDryMix: v})),
-                minLbl: '0% Original',
-                maxLbl: '100% FX',
+                minLbl: tKey(uiLanguage, 'voiceEditor.fxWetDryMin'),
+                maxLbl: tKey(uiLanguage, 'voiceEditor.fxWetDryMax'),
               },
               {
                 id: 'fx-clarity',
                 name: 'fxEqClarityDb',
-                label: 'Studio EQ Clarity',
-                display: `${fx.eqClarityDb > 0 ? `+${fx.eqClarityDb}` : fx.eqClarityDb} dB`,
+                label: tKey(uiLanguage, 'voiceEditor.fxClarity'),
+                display: `${formatLocaleNumber(uiLanguage, fx.eqClarityDb, {signDisplay: 'exceptZero'})} dB`,
                 valClass: 'text-slate-200',
                 min: -6,
                 max: 12,
                 step: 1,
                 value: fx.eqClarityDb,
                 onChange: (v: number) => setFx((p) => ({...p, eqClarityDb: v})),
-                minLbl: 'Soft',
-                maxLbl: 'Broadcast Crisp',
+                minLbl: tKey(uiLanguage, 'voiceEditor.fxClarityMin'),
+                maxLbl: tKey(uiLanguage, 'voiceEditor.fxClarityMax'),
               },
               {
                 id: 'fx-bass',
                 name: 'fxEqBassDb',
-                label: 'Warm Bass EQ',
-                display: `${fx.eqBassDb > 0 ? `+${fx.eqBassDb}` : fx.eqBassDb} dB`,
+                label: tKey(uiLanguage, 'voiceEditor.fxBass'),
+                display: `${formatLocaleNumber(uiLanguage, fx.eqBassDb, {signDisplay: 'exceptZero'})} dB`,
                 valClass: 'text-slate-200',
                 min: -6,
                 max: 12,
                 step: 1,
                 value: fx.eqBassDb,
                 onChange: (v: number) => setFx((p) => ({...p, eqBassDb: v})),
-                minLbl: 'Thin',
-                maxLbl: 'Sub Chest',
+                minLbl: tKey(uiLanguage, 'voiceEditor.fxBassMin'),
+                maxLbl: tKey(uiLanguage, 'voiceEditor.fxBassMax'),
               },
               {
                 id: 'fx-gate',
                 name: 'fxNoiseGateThresholdDb',
-                label: 'Noise Gate Cleaner',
-                display: `${fx.noiseGateThresholdDb} dB`,
+                label: tKey(uiLanguage, 'voiceEditor.fxGate'),
+                display: `${formatLocaleNumber(uiLanguage, fx.noiseGateThresholdDb)} dB`,
                 valClass: 'text-slate-200',
                 min: -60,
                 max: -20,
                 step: 1,
                 value: fx.noiseGateThresholdDb,
                 onChange: (v: number) => setFx((p) => ({...p, noiseGateThresholdDb: v})),
-                minLbl: 'Open',
-                maxLbl: 'Tight Gate',
+                minLbl: tKey(uiLanguage, 'voiceEditor.fxGateMin'),
+                maxLbl: tKey(uiLanguage, 'voiceEditor.fxGateMax'),
               },
               {
                 id: 'fx-comp',
                 name: 'fxCompressorAmount',
-                label: 'Compressor',
-                display: `${fx.compressorAmount}%`,
+                label: tKey(uiLanguage, 'voiceEditor.fxComp'),
+                display: formatLocalePercent(uiLanguage, fx.compressorAmount),
                 valClass: 'text-slate-200',
                 min: 0,
                 max: 100,
                 step: 5,
                 value: fx.compressorAmount,
                 onChange: (v: number) => setFx((p) => ({...p, compressorAmount: v})),
-                minLbl: 'Dynamic',
-                maxLbl: 'Consistent',
+                minLbl: tKey(uiLanguage, 'voiceEditor.fxCompMin'),
+                maxLbl: tKey(uiLanguage, 'voiceEditor.fxCompMax'),
               },
               {
                 id: 'fx-reverb',
                 name: 'fxReverbMix',
-                label: 'Cinematic Reverb',
-                display: `${fx.reverbMix}%`,
+                label: tKey(uiLanguage, 'voiceEditor.fxReverb'),
+                display: formatLocalePercent(uiLanguage, fx.reverbMix),
                 valClass: 'text-slate-200',
                 min: 0,
                 max: 100,
                 step: 2,
                 value: fx.reverbMix,
                 onChange: (v: number) => setFx((p) => ({...p, reverbMix: v})),
-                minLbl: 'Dry Booth',
-                maxLbl: 'Grand Hall',
+                minLbl: tKey(uiLanguage, 'voiceEditor.fxReverbMin'),
+                maxLbl: tKey(uiLanguage, 'voiceEditor.fxReverbMax'),
               },
               {
                 id: 'fx-deesser',
                 name: 'fxDeEsserAmount',
-                label: 'De-Esser (Sibilance)',
-                display: `${fx.deEsserAmount || 0}%`,
+                label: tKey(uiLanguage, 'voiceEditor.fxDeEsser'),
+                display: formatLocalePercent(uiLanguage, fx.deEsserAmount || 0),
                 valClass: 'text-cyan-300',
                 min: 0,
                 max: 100,
                 step: 5,
                 value: fx.deEsserAmount || 0,
                 onChange: (v: number) => setFx((p) => ({...p, deEsserAmount: v})),
-                minLbl: 'Off',
-                maxLbl: 'Smooth S/Sh',
+                minLbl: tKey(uiLanguage, 'voiceEditor.fxDeEsserMin'),
+                maxLbl: tKey(uiLanguage, 'voiceEditor.fxDeEsserMax'),
               },
               {
                 id: 'fx-fade-in',
                 name: 'fxFadeInSec',
-                label: 'Fade In',
-                display: `${(fx.fadeInSec || 0).toFixed(2)}s`,
+                label: tKey(uiLanguage, 'voiceEditor.fxFadeIn'),
+                display: formatLocaleSeconds(uiLanguage, fx.fadeInSec || 0, 2),
                 valClass: 'text-emerald-300',
                 min: 0,
                 max: 2.0,
                 step: 0.05,
                 value: fx.fadeInSec || 0,
                 onChange: (v: number) => setFx((p) => ({...p, fadeInSec: v})),
-                minLbl: '0.0s',
-                maxLbl: '2.0s',
+                minLbl: formatLocaleSeconds(uiLanguage, 0, 1),
+                maxLbl: formatLocaleSeconds(uiLanguage, 2, 1),
               },
               {
                 id: 'fx-fade-out',
                 name: 'fxFadeOutSec',
-                label: 'Fade Out',
-                display: `${(fx.fadeOutSec || 0).toFixed(2)}s`,
+                label: tKey(uiLanguage, 'voiceEditor.fxFadeOut'),
+                display: formatLocaleSeconds(uiLanguage, fx.fadeOutSec || 0, 2),
                 valClass: 'text-emerald-300',
                 min: 0,
                 max: 2.0,
                 step: 0.05,
                 value: fx.fadeOutSec || 0,
                 onChange: (v: number) => setFx((p) => ({...p, fadeOutSec: v})),
-                minLbl: '0.0s',
-                maxLbl: '2.0s',
+                minLbl: formatLocaleSeconds(uiLanguage, 0, 1),
+                maxLbl: formatLocaleSeconds(uiLanguage, 2, 1),
               },
               {
                 id: 'mix-voice',
                 name: 'fxVoiceVolume',
-                label: 'Dubbed Voice Gain',
-                display: `${fx.voiceVolume}%`,
+                label: tKey(uiLanguage, 'voiceEditor.fxVoiceGain'),
+                display: formatLocalePercent(uiLanguage, fx.voiceVolume),
                 valClass: 'text-amber-400',
                 min: 0,
                 max: 150,
                 step: 5,
                 value: fx.voiceVolume,
                 onChange: (v: number) => setFx((p) => ({...p, voiceVolume: v})),
-                minLbl: 'Mute',
-                maxLbl: '+Boost',
+                minLbl: tKey(uiLanguage, 'voiceEditor.fxMute'),
+                maxLbl: tKey(uiLanguage, 'voiceEditor.fxBoost'),
               },
               ...(hasCustomVideo
                 ? [
                     {
                       id: 'mix-bg',
                       name: 'originalVideoMixPct',
-                      label: 'Original Video Mix',
-                      display: `${originalVideoMixPct}%`,
+                      label: tKey(uiLanguage, 'voiceEditor.fxOrigMix'),
+                      display: formatLocalePercent(uiLanguage, originalVideoMixPct),
                       valClass: 'text-slate-200',
                       min: 0,
                       max: 100,
                       step: 5,
                       value: originalVideoMixPct,
                       onChange: onChangeOriginalVideoMix,
-                      minLbl: '0% Mute Orig',
-                      maxLbl: '100% Keep BG',
+                      minLbl: tKey(uiLanguage, 'voiceEditor.fxOrigMute'),
+                      maxLbl: tKey(uiLanguage, 'voiceEditor.fxOrigFull'),
                     },
                     {
                       id: 'av-sync-offset',
                       name: 'syncOffsetMs',
-                      label: 'A/V Sync Offset',
+                      label: tKey(uiLanguage, 'voiceEditor.fxSyncOffset'),
                       hasClock: true,
-                      display: `${syncOffsetMs > 0 ? `+${syncOffsetMs}` : syncOffsetMs} ms`,
+                      display: formatLocaleMs(uiLanguage, syncOffsetMs, true),
                       valClass: 'text-amber-400',
                       min: -500,
                       max: 500,
                       step: 10,
                       value: syncOffsetMs,
                       onChange: setSyncOffsetMs,
-                      minLbl: '-500ms Earlier',
-                      maxLbl: '+500ms Delay',
+                      minLbl: tKey(uiLanguage, 'voiceEditor.fxSyncEarlier'),
+                      maxLbl: tKey(uiLanguage, 'voiceEditor.fxSyncLater'),
                     },
                   ]
                 : []),
@@ -2287,6 +2366,7 @@ export const ProAudioEditor: React.FC<ProAudioEditorProps> = React.memo(({
                 iconSize="xs"
                 variant={isPlayingPreview ? 'active' : 'dark'}
                 vfxTone="cyan"
+                aria-label={isPlayingPreview ? t.stopPreview : t.previewEditedMix}
                 onClick={() => void handleTogglePreview()}
                 className="min-h-[38px] inline-flex items-center gap-2 rounded-lg px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0"
               >
@@ -2345,7 +2425,7 @@ export const ProAudioEditor: React.FC<ProAudioEditorProps> = React.memo(({
 
       {exportStatus && (
         <p className="text-xs font-medium text-emerald-400" role="status">
-          {exportStatus}
+          {resolveUiMessage(uiLanguage, exportStatus)}
         </p>
       )}
     </section>

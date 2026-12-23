@@ -4,8 +4,7 @@ import {getDeviceProfile} from '../utils/deviceProfile';
 
 export type CosmicSignature = CosmicAudioSignature;
 
-export const BLACK_HOLE_TRANSITION_VIDEO =
-  '/assets/aistudio/hailuo-03_Flat_2D_illustration_of_a_spiral_galaxy_seen_from_directly_above_vector-style_co-0_f227e508.mp4';
+export const BLACK_HOLE_TRANSITION_VIDEO = '';
 
 export const BLACK_HOLE_TRANSITION_POSTER = '/assets/blackhole-frame0.jpg';
 
@@ -132,15 +131,17 @@ export const CosmicRouteTransitionLayer: React.FC<{
         loading="eager"
         className="vf-blackhole-video"
       />
-      <video
-        ref={videoRef}
-        src={BLACK_HOLE_TRANSITION_VIDEO}
-        poster={BLACK_HOLE_TRANSITION_POSTER}
-        muted
-        playsInline
-        preload={getDeviceProfile().isLowEnd ? 'metadata' : 'auto'}
-        className="vf-blackhole-video"
-      />
+      {BLACK_HOLE_TRANSITION_VIDEO ? (
+        <video
+          ref={videoRef}
+          src={BLACK_HOLE_TRANSITION_VIDEO}
+          poster={BLACK_HOLE_TRANSITION_POSTER}
+          muted
+          playsInline
+          preload={getDeviceProfile().isLowEnd ? 'metadata' : 'auto'}
+          className="vf-blackhole-video"
+        />
+      ) : null}
     </div>
   );
 });

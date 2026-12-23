@@ -1,16 +1,10 @@
+import crypto from 'crypto';
 import 'dotenv/config';
-import {GoogleGenAI} from '@google/genai';
 import express from 'express';
 import fs from 'fs';
 import http from 'http';
 import path from 'path';
 import {fileURLToPath} from 'url';
-import {
-  getMultimodalModelCandidates,
-  getTextModelCandidates,
-  isGemini4SeriesModel,
-  isModelFallbackError,
-} from './src/config/geminiModels.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -24,40 +18,79 @@ const CSP_HEADER = [
   "font-src 'self' https://fonts.gstatic.com data:",
   "img-src 'self' data: blob: https:",
   "media-src 'self' data: blob: https:",
-  "connect-src 'self' https://generativelanguage.googleapis.com https://api.anthropic.com https://api.openai.com https://openrouter.ai https://api.groq.com https: http: ws: wss: data: blob:",
+  "connect-src 'self' https://generativelanguage.googleapis.com https://api.anthropic.com https://api.openai.com https://openrouter.ai https://api.groq.com https: wss: data: blob:",
   "worker-src 'self' blob: data:",
   "child-src 'self' blob:",
   "frame-src 'self' blob: data: https:",
   "object-src 'none'",
   "base-uri 'self'",
-  "frame-ancestors *",
+  "frame-ancestors 'self'",
 ].join('; ');
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const CONTACT_RATE_WINDOW_MS = 10 * 60 * 1000;
+const CONTACT_RATE_MAX = 5;
+const contactRateMap = new Map<string, {count: number; resetAt: number}>();
+
+function logEvent(level: 'info' | 'warn' | 'error', event: string, meta: Record<string, unknown> = {}) {
+  const entry = {
+    ts: new Date().toISOString(),
+    level,
+    service: 'voiceforge',
+    event,
+    ...meta,
+  };
+  if (level === 'error') {
+    console.error(JSON.stringify(entry));
+  } else if (level === 'warn') {
+    console.warn(JSON.stringify(entry));
+  } else {
+    console.info(JSON.stringify(entry));
+  }
+}
 
 export function createApp() {
   const app = express();
   app.disable('x-powered-by');
-  app.use(express.json({limit: '25mb'}));
+  app.use(express.json({limit: '64kb'}));
 
-  app.use((_req, res, next) => {
+  app.use((req, res, next) => {
+    const incomingId = typeof req.headers['x-request-id'] === 'string' ? req.headers['x-request-id'].trim() : '';
+    const requestId = /^[a-zA-Z0-9._-]{8,64}$/.test(incomingId) ? incomingId : crypto.randomUUID();
+    res.locals.requestId = requestId;
+    res.setHeader('X-Request-Id', requestId);
     res.setHeader('Content-Security-Policy', CSP_HEADER);
     res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('X-Frame-Options', 'SAMEORIGIN');
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
     res.setHeader('Permissions-Policy', 'microphone=(self), autoplay=(self)');
+    if (req.secure || req.headers['x-forwarded-proto'] === 'https') {
+      res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+    }
+
+    const start = Date.now();
+    res.on('finish', () => {
+      if (req.path.startsWith('/api/') || req.path === '/health' || req.path === '/ready') {
+        logEvent(res.statusCode >= 500 ? 'error' : res.statusCode >= 400 ? 'warn' : 'info', 'http_request', {
+          requestId,
+          method: req.method,
+          path: req.path,
+          status: res.statusCode,
+          durationMs: Date.now() - start,
+        });
+      }
+    });
     next();
   });
 
-  const sharedProxyEnabled =
-    Boolean(process.env.GEMINI_API_KEY?.trim()) &&
-    process.env.ENABLE_SHARED_GEMINI_PROXY !== 'false';
-
+  // Strict BYOK-only: never expose a developer/server API key.
   app.get('/api/health', (_req, res) => {
     res.json({
       ok: true,
       service: 'voiceforge',
       domain: 'voice-forge.in',
-      sharedGeminiProxy: sharedProxyEnabled,
+      sharedGeminiProxy: false,
+      byokOnly: true,
     });
   });
 
@@ -69,8 +102,8 @@ export function createApp() {
   <body style="background:#05070e;color:#fff;font-family:sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;">
     <p>Authentication response received. Returning to VoiceForge...</p>
     <script>
-      if (window.opener) {
-        window.opener.postMessage({ type: 'OAUTH_AUTH_CALLBACK', search: window.location.search, hash: window.location.hash }, '*');
+      if (window.opener && window.location.origin) {
+        window.opener.postMessage({ type: 'OAUTH_AUTH_CALLBACK', search: window.location.search, hash: window.location.hash }, window.location.origin);
         window.close();
       } else {
         window.location.href = '/';
@@ -81,6 +114,17 @@ export function createApp() {
   });
 
   app.post('/api/contact', (req, res) => {
+    const ip = req.ip || req.socket.remoteAddress || 'unknown';
+    const now = Date.now();
+    const bucket = contactRateMap.get(ip);
+    if (!bucket || now > bucket.resetAt) {
+      contactRateMap.set(ip, {count: 1, resetAt: now + CONTACT_RATE_WINDOW_MS});
+    } else if (bucket.count >= CONTACT_RATE_MAX) {
+      res.status(429).json({ok: false, error: 'Too many messages sent. Please wait a few minutes before retrying.'});
+      return;
+    } else {
+      bucket.count += 1;
+    }
     const body = (req.body || {}) as {name?: unknown; email?: unknown; message?: unknown};
     const name = typeof body.name === 'string' ? body.name.trim() : '';
     const email = typeof body.email === 'string' ? body.email.trim() : '';
@@ -99,93 +143,25 @@ export function createApp() {
       return;
     }
 
-    const inquiryId = `vf-inq-${Date.now().toString(36)}`;
-    const receivedAt = new Date().toISOString();
-    console.info(
-      `[VoiceForge Contact] ${inquiryId} received at ${receivedAt} (msgLength=${message.length})`,
-    );
+    const mailtoUrl = `mailto:support@voice-forge.in?subject=${encodeURIComponent(
+      `VoiceForge Support Inquiry from ${name}`,
+    )}&body=${encodeURIComponent(`${message}\n\nReply to: ${email}`)}`;
+    logEvent('warn', 'contact_email_unconfigured', {msgLength: message.length});
 
-    res.status(201).json({
-      ok: true,
-      id: inquiryId,
-      receivedAt,
-      notice: `Inquiry ${inquiryId} received by VoiceForge Studio support (support@voice-forge.in).`,
+    res.status(503).json({
+      ok: false,
+      emailServiceConfigured: false,
+      mailtoUrl,
+      error:
+        'Automated contact email delivery is not configured yet. Please email support@voice-forge.in directly.',
     });
   });
 
-  app.post('/api/gemini/generate', async (req, res) => {
-    if (!sharedProxyEnabled || !process.env.GEMINI_API_KEY) {
-      res.status(403).json({
-        error:
-          'Shared server proxy is disabled on this deployment. Add your personal Gemini API key (BYOK) in Settings.',
-      });
-      return;
-    }
-
-    const {model, contents, config} = (req.body || {}) as {
-      model?: string;
-      contents?: unknown;
-      config?: unknown;
-    };
-    if (!contents) {
-      res.status(400).json({error: 'Missing Gemini request contents.'});
-      return;
-    }
-
-    try {
-      const hasInlineMedia =
-        typeof contents === 'object' &&
-        contents !== null &&
-        JSON.stringify(contents).includes('"inlineData"');
-      const candidates = hasInlineMedia
-        ? getMultimodalModelCandidates(model)
-        : getTextModelCandidates(model);
-
-      const ai = new GoogleGenAI({
-        apiKey: process.env.GEMINI_API_KEY,
-        apiVersion: 'v1beta',
-        httpOptions: {headers: {'User-Agent': 'aistudio-build'}},
-      });
-
-      let lastErr: unknown;
-      for (let i = 0; i < candidates.length; i++) {
-        const candidateModel = candidates[i];
-        const sanitizedConfig =
-          config && typeof config === 'object' && isGemini4SeriesModel(candidateModel)
-            ? (() => {
-                const copy = {...(config as Record<string, unknown>)};
-                delete copy.temperature;
-                delete copy.topP;
-                delete copy.topK;
-                delete copy.candidateCount;
-                return copy;
-              })()
-            : config;
-        try {
-          const response = await ai.models.generateContent({
-            model: candidateModel,
-            contents: contents as never,
-            config: sanitizedConfig as never,
-          });
-          res.json({
-            text: response.text,
-            candidates: response.candidates,
-            modelUsed: candidateModel,
-          });
-          return;
-        } catch (err) {
-          lastErr = err;
-          if (i === candidates.length - 1 || !isModelFallbackError(err)) {
-            throw err;
-          }
-        }
-      }
-      throw lastErr;
-    } catch (err) {
-      res.status(502).json({
-        error: err instanceof Error ? err.message : 'Shared Gemini proxy call failed.',
-      });
-    }
+  app.post('/api/gemini/generate', (_req, res) => {
+    res.status(403).json({
+      error:
+        'BYOK-only mode: shared server API access is permanently disabled. Add your own personal API key in Settings.',
+    });
   });
 
   return app;
@@ -202,7 +178,17 @@ async function startServer() {
   const isProd = isExplicitProd && hasDist;
 
   app.get('/health', (_req, res) => {
-    res.json({ok: true, service: 'voiceforge', status: 'healthy'});
+    res.json({ok: true, service: 'voiceforge', status: 'healthy', uptimeSec: Math.round(process.uptime())});
+  });
+
+  app.get('/ready', (_req, res) => {
+    const ready = !isProd || hasDist;
+    res.status(ready ? 200 : 503).json({
+      ok: ready,
+      service: 'voiceforge',
+      status: ready ? 'ready' : 'not_ready',
+      mode: isProd ? 'production' : 'development',
+    });
   });
 
   if (!isProd) {
@@ -329,7 +315,7 @@ async function startServer() {
         NON_HTML_EXT_RE.test(reqPath)
       ) {
         res.setHeader('Cache-Control', 'no-store, max-age=0');
-        res.status(404).type('text/plain; charset=utf-8').send(`Not Found: ${reqPath}`);
+        res.status(404).type('text/plain; charset=utf-8').send('Not Found');
         return;
       }
 
@@ -347,8 +333,35 @@ async function startServer() {
     });
   }
 
+  app.use((err: unknown, req: express.Request, res: express.Response, _next: express.NextFunction) => {
+    const requestId = typeof res.locals?.requestId === 'string' ? res.locals.requestId : undefined;
+    const isPayloadTooLarge =
+      typeof err === 'object' && err !== null && (err as {type?: string}).type === 'entity.too.large';
+    const isBadJson =
+      typeof err === 'object' && err !== null && (err as {type?: string}).type === 'entity.parse.failed';
+    const status = isPayloadTooLarge ? 413 : isBadJson ? 400 : 500;
+    logEvent(status >= 500 ? 'error' : 'warn', 'unhandled_server_error', {
+      requestId,
+      method: req.method,
+      path: req.path,
+      status,
+      errorName: err instanceof Error ? err.name : 'UnknownError',
+    });
+    if (res.headersSent) return;
+    res.status(status).json({
+      ok: false,
+      error:
+        status === 413
+          ? 'Request payload too large.'
+          : status === 400
+          ? 'Invalid JSON payload.'
+          : 'An unexpected server error occurred. Please try again.',
+      requestId,
+    });
+  });
+
   httpServer.listen(PORT, '0.0.0.0', () => {
-    console.log(`VoiceForge Studio server listening on http://0.0.0.0:${PORT} (prod=${isProd})`);
+    logEvent('info', 'server_started', {port: PORT, prod: isProd});
   });
 }
 
