@@ -1,6 +1,6 @@
-# VoiceForge
+# Voice & Dub Forge
 
-VoiceForge (`https://voice-forge.in`) is a browser-first, **strict BYOK-only** voice-over, dubbing, stem-separation, and video-editing studio PWA supporting **45 languages**.
+Voice & Dub Forge (`https://voice-forge.in`) is a browser-first, **strict BYOK-only** voice-over, dubbing, stem-separation, and video-editing studio PWA supporting **45 languages**.
 
 ## Tech Stack
 - **Frontend:** React 19, TypeScript, Vite 8, Tailwind CSS v4, Web Audio API, `vite-plugin-pwa`

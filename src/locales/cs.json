@@ -138,14 +138,14 @@
     "coachEmptyPrompt": "Nahrajte nebo vyberte záznam výše a spusťte analýzu svého přednesu.",
     "coachMissingTitle": "Opravy a poznámky k hlasu",
     "byokBannerTitle": "Připojte poskytovatele AI",
-    "byokBannerDesc": "VoiceForge neukládá žádné serverové klíče. Přidejte lokálně vlastní klíč pro Gemini, Claude, OpenAI, OpenRouter nebo vlastní koncový bod.",
+    "byokBannerDesc": "Voice & Dub Forge neukládá žádné serverové klíče. Přidejte lokálně vlastní klíč pro Gemini, Claude, OpenAI, OpenRouter nebo vlastní koncový bod.",
     "apiSettingsBtn": "Nastavení poskytovatelů",
     "getAiApiKeyBtn": "Získat AI API klíč",
     "howToGetKeyToggle": "Návod k nastavení",
     "byokTutorialTitle": "Nastavení API klíče",
     "byokStep1": "Otevřete odkaz na poskytovatele níže, přihlaste se a zkopírujte API klíč.",
     "byokStep2": "Vyberte poskytovatele a ID modelu (u vlastních proxy serverů zadejte i Základní URL).",
-    "byokStep3": "Vložte svůj klíč do VoiceForge a spusťte rychlou kontrolu.",
+    "byokStep3": "Vložte svůj klíč do Voice & Dub Forge a spusťte rychlou kontrolu.",
     "byokStep4": "Klíče zůstávají v úložišti prohlížeče a komunikují přímo se zvoleným koncovým bodem.",
     "pasteFromClipboardBtn": "Vložit klíč",
     "clipboardBlockedHint": "Přístup ke schránce byl zablokován – vložte klíč do pole ručně.",
@@ -204,8 +204,8 @@
     "arenaLeaderboardTab": "Žebříček",
     "installAppBtn": "Instalovat aplikaci",
     "installIosBtn": "Instalovat",
-    "installModalTitle": "Instalovat VoiceForge",
-    "installModalSubtitle": "Spouštějte VoiceForge jako samostatnou aplikaci na počítači nebo mobilu.",
+    "installModalTitle": "Instalovat Voice & Dub Forge",
+    "installModalSubtitle": "Spouštějte Voice & Dub Forge jako samostatnou aplikaci na počítači nebo mobilu.",
     "targetPrefix": "Cíl",
     "sampleLineLabel": "Ukázková replika",
     "portalStudioDesc": "Živá dabingová kabina, sledování tónu a AI kouč",
@@ -236,7 +236,7 @@
     "customPromptPlaceholder": "Popište vlastní scénu, dialog postav nebo zadání pro konkurz...",
     "launchDrillBtn": "Spustit hlasové cvičení",
     "freestyleTitle": "Aktivní režim volného mluvení",
-    "freestyleDesc": "Scénář není potřeba. Nahrajte volné herectví, projekci nebo dialog – VoiceForge změří stabilitu výšky, zlomy, napětí v krku, dechovou oporu a dynamický rozsah přímo z vašeho hlasu.",
+    "freestyleDesc": "Scénář není potřeba. Nahrajte volné herectví, projekci nebo dialog – Voice & Dub Forge změří stabilitu výšky, zlomy, napětí v krku, dechovou oporu a dynamický rozsah přímo z vašeho hlasu.",
     "freestyleClearBtn": "Volný režim (Vymazat scénář)",
     "chartScoreTitle": "Vývoj skóre a stabilita tónu",
     "chartWpmTitle": "Rychlost přednesu (slov za minutu)",
@@ -257,7 +257,7 @@
     "settingsOfflineTitle": "Funguje 100% offline (klíč není potřeba)",
     "settingsOfflineDesc": "Nahrávání mikrofonem, živá telemetrie výšky/dB, předvolby postav, stojan Voice FX, vícestopý Editor videa, oddělení hlasových stop, export WAV/MP3/WebM a syntéza řeči fungují offline bez jakéhokoli API klíče.",
     "settingsPwaTitle": "Instalace aplikace pro více platforem (PWA)",
-    "settingsPwaDesc": "Nainstalujte si VoiceForge na Windows, macOS, Android a iOS pro samostatný celoobrazovkový přístup do studia a offline ukládání průvodců.",
+    "settingsPwaDesc": "Nainstalujte si Voice & Dub Forge na Windows, macOS, Android a iOS pro samostatný celoobrazovkový přístup do studia a offline ukládání průvodců.",
     "settingsStorageTitle": "Místní úložiště",
     "settingsStorageSavedTakes": "uložených hlasových záznamů",
     "allGuidesTab": "Všichni průvodci",
@@ -267,11 +267,11 @@
     "doneBtn": "Hotovo"
   },
   "meta": {
-    "appTitle": "VoiceForge – AI studio pro trénink voice-overu a dabingu",
-    "appTitleTab": "{{tab}} – VoiceForge",
+    "appTitle": "Voice & Dub Forge – AI studio pro trénink voice-overu a dabingu",
+    "appTitleTab": "{{tab}} – Voice & Dub Forge",
     "offlineBanner": "Offline režim – Uložené příručky a lokální zvukový editor zůstávají dostupné.",
     "reloadStudio": "Znovu načíst studio",
-    "initError": "Chyba inicializace studia VoiceForge",
+    "initError": "Chyba inicializace studia Voice & Dub Forge",
     "targetArchetypePrefix": "Cílový archetyp: {{target}}. {{summary}}",
     "day_one": "Den",
     "day_few": "Dny",
@@ -310,7 +310,7 @@
   "header": {
     "primaryNav": "Hlavní navigace",
     "mobileNav": "Mobilní spodní navigace",
-    "logoAlt": "Logo VoiceForge",
+    "logoAlt": "Logo Voice & Dub Forge",
     "signInBtn": "Přihlásit se",
     "openSettingsAria": "Otevřít nastavení studia",
     "verifiedTooltip": "{{email}} (Ověřeno)",
@@ -362,7 +362,7 @@
     "freestyleHint": "Mluvte nebo projevujte emoce naplno v roli – Hlasový kouč zkontroluje stabilitu výšky, dechovou oporu, zlomy a projekci.",
     "freestyleClearBtn": "Volný režim (Vymazat scénář)",
     "freestyleActiveTitle": "Aktivní režim volného mluvení",
-    "freestyleActiveDesc": "Scénář není potřeba. Nahrajte volné herectví, projekci nebo dialog – VoiceForge změří stabilitu výšky, zlomy, napětí v krku, dechovou oporu a dynamický rozsah přímo z vašeho hlasu.",
+    "freestyleActiveDesc": "Scénář není potřeba. Nahrajte volné herectví, projekci nebo dialog – Voice & Dub Forge změří stabilitu výšky, zlomy, napětí v krku, dechovou oporu a dynamický rozsah přímo z vašeho hlasu.",
     "importAudioAria": "Importovat místní zvukovou nahrávku",
     "deleteTakeAria": "Smazat uložený záznam: {{title}}",
     "exportFormatAria": "Formát exportu zvuku",
@@ -376,7 +376,7 @@
     "uploadVideoFirst": "Před rozpoznáním replik nejprve nahrajte videoklip.",
     "detectCuesFailed": "Z tohoto klipu se nepodařilo rozpoznat repliky scénáře. Zkuste to prosím znovu.",
     "micApiUnavailable": "Rozhraní pro nahrávání z mikrofonu není v tomto prostředí prohlížeče dostupné.",
-    "micDefaultName": "[Mikrofon VoiceForge]",
+    "micDefaultName": "[Mikrofon Voice & Dub Forge]",
     "takeTitlePattern": "{{scene}} · Záznam {{num}}",
     "pitchCrackHint": "Hlasový zlom ({{jump}} st) – stabilizujte proud vzduchu.",
     "vocalDropoutHint": "Výpadek hlasivek při náporu – podpořte dech přes dynamický vrchol.",
@@ -636,7 +636,7 @@
     "fxBadgeMod": "Mod {{val}} Hz"
   },
   "videoEditor": {
-    "defaultEditTitle": "Střih videa VoiceForge",
+    "defaultEditTitle": "Střih videa Voice & Dub Forge",
     "editClipHeading": "Upravit: {{name}}",
     "defaultClipName": "Klip 1",
     "mainVideoName": "Hlavní video",
@@ -890,7 +890,7 @@
     "defaultSpeaker": "HEREC"
   },
   "arena": {
-    "heroTitle": "Soutěžní aréna VoiceForge",
+    "heroTitle": "Soutěžní aréna Voice & Dub Forge",
     "heroSubtitle": "Týmové souboje 1v1 až 8v8 · Hybridní hodnocení AI + hlasování komunity · Sezónní odměny",
     "yourRankPrefix": "Vaše pozice #{{rank}}",
     "handleAria": "Přezdívka interpreta",
@@ -955,7 +955,7 @@
     "stopAndScore": "Zastavit a obodovat",
     "scoringVocal": "Bodování hlasového zvuku...",
     "recordLiveTake": "Nahrát živý záznam do Arény",
-    "selectSavedTakeAria": "Vybrat uložený záznam VoiceForge k odeslání",
+    "selectSavedTakeAria": "Vybrat uložený záznam Voice & Dub Forge k odeslání",
     "orPickSaved": "-- Nebo vybrat z {{count}} uložených studiových záznamů --",
     "submitTake": "Odeslat záznam",
     "matchShowcasePrefix": "Zápasová ukázka · {{code}} · {{language}}",
@@ -1069,7 +1069,7 @@
         "items": [
           "Sada vysílacího kondenzátorového mikrofonu XLR/USB",
           "Skládací akustický paraván a pop filtr",
-          "Sezónní trofejní plaketa VoiceForge a dárkový balíček pro tvůrce"
+          "Sezónní trofejní plaketa Voice & Dub Forge a dárkový balíček pro tvůrce"
         ],
         "eligibilityNote": "Vyžaduje >= 5 ověřených zápasů v Aréně a čistý audit proti podvodům."
       },
@@ -1095,7 +1095,7 @@
         "items": [
           "Pořadí 101–300: Poukaz v hodnotě $25 na výbavu pro tvůrce a do Amazon/Play Store",
           "Pořadí 301–600: Kupón v hodnotě $15 na zvukovou knihovnu a obchod s pluginy",
-          "Pořadí 601–1000: Sezónní vstupenka a poukaz VoiceForge v hodnotě $10"
+          "Pořadí 601–1000: Sezónní vstupenka a poukaz Voice & Dub Forge v hodnotě $10"
         ],
         "eligibilityNote": "Doručeno digitálně na ověřený e-mail účtu do 72 h po skončení sezóny."
       },
@@ -1105,7 +1105,7 @@
     },
     "transportBroadcast": "BroadcastChannel + IndexedDB (adaptér připravený pro reálný čas)",
     "transportLocal": "Adaptér synchronizace místního úložiště",
-    "acousticEngine": "Akustický engine VoiceForge",
+    "acousticEngine": "Akustický engine Voice & Dub Forge",
     "seasonTitle": "Sezóna 4: Střet rezonancí",
     "seasonEndsLabel": "Končí 31. prosince 2026",
     "localStudioRegion": "Místní studio",
@@ -1170,7 +1170,7 @@
       "micUnavailable": "Rozhraní mikrofonu není dostupné.",
       "liveTakeTitle": "{{handle}} – živý záznam Arény",
       "liveTakeSubmitted": "Živý záznam do Arény byl analyzován a odeslán! AI skóre rozpoznání hlasu: {{score}}/100 ({{breaks}} hlasových zlomů).",
-      "selectRecordingFirst": "Nejprve vyberte uloženou nahrávku ze studia VoiceForge.",
+      "selectRecordingFirst": "Nejprve vyberte uloženou nahrávku ze studia Voice & Dub Forge.",
       "noDecodableAudio": "Vybraná nahrávka neobsahuje žádná dekódovatelná zvuková data.",
       "submittedTake": "Odesláno „{{title}}“! AI skóre rozpoznání hlasu: {{score}}/100 (stálost {{constancy}}%, zlomů: {{breaks}}).",
       "attachedVideo": "Zápasové video „{{name}}“ připojeno k přehrávači pódia Arény.",
@@ -1247,7 +1247,7 @@
       "bannerVerifiedDesc": "{{provider}} · {{model}} – Klíč ověřen a připraven k použití.",
       "bannerSavedLocalDesc": "{{provider}} · {{model}} – Uloženo v tomto zařízení bez online ověření.",
       "bannerUnverifiedDesc": "Tento klíč {{provider}} se nám zatím nepodařilo ověřit. Zkontrolujte jej nebo zvolte Uložit bez testu.",
-      "bannerMissingDesc": "Přidejte svůj osobní API klíč libovolného poskytovatele AI pro aktivaci funkce „{{context}}“. VoiceForge běží přímo z vašeho prohlížeče a nikdy neúčtuje poplatky ani neukládá klíče na server.",
+      "bannerMissingDesc": "Přidejte svůj osobní API klíč libovolného poskytovatele AI pro aktivaci funkce „{{context}}“. Voice & Dub Forge běží přímo z vašeho prohlížeče a nikdy neúčtuje poplatky ani neukládá klíče na server.",
       "contextAiFeatures": "AI funkce",
       "statusVerifiedSaved": "Ověřeno a uloženo",
       "statusSavedLocally": "Uloženo lokálně",
@@ -1366,7 +1366,7 @@
       "geminiQuota": "Na vašem klíči BYOK byl dosažen limit požadavků Gemini. Počkejte několik sekund a zkuste to znovu, nebo zkontrolujte kvótu v Google AI Studio.",
       "geminiNoAudioOut": "Nativní zvukový výstup Gemini není na tomto API klíči nebo koncovém bodu povolen.",
       "geminiNetwork": "Výpadek sítě při připojování k Gemini. Zkontrolujte internetové připojení a klepněte na Zkusit znovu.",
-      "geminiModelUnavailable": "Požadovaný model Gemini není pro tento API klíč dostupný. VoiceForge automaticky vyzkoušel záložní modely – zkuste to znovu nebo nastavte VITE_GEMINI_TEXT_MODEL.",
+      "geminiModelUnavailable": "Požadovaný model Gemini není pro tento API klíč dostupný. Voice & Dub Forge automaticky vyzkoušel záložní modely – zkuste to znovu nebo nastavte VITE_GEMINI_TEXT_MODEL.",
       "geminiEmptyPayload": "Gemini vrátil prázdnou odpověď pro kontext: {{context}}.",
       "geminiUnreadablePayload": "Gemini vrátil nečitelná data pro kontext: {{context}}. Zkuste to prosím znovu.",
       "geminiProxyFailed": "Sdílená proxy Gemini selhala ({{status}}).",
@@ -1391,9 +1391,9 @@
   },
   "auth": {
     "modal": {
-      "signupTitle": "Vytvořit účet VoiceForge",
+      "signupTitle": "Vytvořit účet Voice & Dub Forge",
       "forgotTitle": "Obnovení hesla",
-      "loginTitle": "Přihlásit se do VoiceForge",
+      "loginTitle": "Přihlásit se do Voice & Dub Forge",
       "subtitle": "Ukládejte si svůj studiový profil a hlasový pokrok",
       "continueGoogle": "Pokračovat přes Google",
       "openingGoogle": "Otevírání Googlu...",
@@ -1494,7 +1494,7 @@
     }
   },
   "legal": {
-    "backHome": "Zpět na domovskou stránku VoiceForge",
+    "backHome": "Zpět na domovskou stránku Voice & Dub Forge",
     "lastUpdatedLabel": "Naposledy aktualizováno",
     "sendMessageHeading": "Odeslat zprávu studiu",
     "yourNameLabel": "Vaše jméno",
@@ -1513,11 +1513,11 @@
         "sections": [
           {
             "heading": "1. Sběr údajů a transparentnost oprávnění zařízení",
-            "body": "VoiceForge (voice-forge.in) zpracovává osobní údaje a údaje ze zařízení výhradně za účelem provozu vašeho pracoviště pro voice-over a dabing. Identifikátory účtu a profilu (ověřenou e-mailovou adresu a zobrazované jméno) shromažďujeme pouze tehdy, když se výslovně zaregistrujete prostřednictvím nakonfigurovaného poskytovatele ověření. Požadovaná oprávnění zařízení: Mikrofon (slouží pro živé nahrávání hlasu, telemetrii výšky tónu a nácviková cvičení, aktivní výhradně během nahrávání), Kamera (volitelná, slouží ke kontrole synchronizace rtů a vizuálního výrazu, aktivní výhradně po ručním zapnutí) a úložiště prohlížeče (IndexedDB/localStorage) pro ukládání studiových záznamů a offline předvoleb. VoiceForge jedná výhradně jako Provozovatel aplikace a Správce údajů (Data Fiduciary) a NEVYSTUPUJE jako registrovaný subjekt „Správce souhlasů“ (Consent Manager) ani si tento status nenárokuje."
+            "body": "Voice & Dub Forge (voice-forge.in) zpracovává osobní údaje a údaje ze zařízení výhradně za účelem provozu vašeho pracoviště pro voice-over a dabing. Identifikátory účtu a profilu (ověřenou e-mailovou adresu a zobrazované jméno) shromažďujeme pouze tehdy, když se výslovně zaregistrujete prostřednictvím nakonfigurovaného poskytovatele ověření. Požadovaná oprávnění zařízení: Mikrofon (slouží pro živé nahrávání hlasu, telemetrii výšky tónu a nácviková cvičení, aktivní výhradně během nahrávání), Kamera (volitelná, slouží ke kontrole synchronizace rtů a vizuálního výrazu, aktivní výhradně po ručním zapnutí) a úložiště prohlížeče (IndexedDB/localStorage) pro ukládání studiových záznamů a offline předvoleb. Voice & Dub Forge jedná výhradně jako Provozovatel aplikace a Správce údajů (Data Fiduciary) a NEVYSTUPUJE jako registrovaný subjekt „Správce souhlasů“ (Consent Manager) ani si tento status nenárokuje."
           },
           {
             "heading": "2. Odpovědnost za zpracování dodavateli a ochrana osob mladších 18 let",
-            "body": "I když cloudové ověřování, databáze, úložiště nebo rozhraní API poskytovatelů AI třetích stran zpracovávají údaje jménem služby VoiceForge, zůstává VoiceForge plně odpovědný za zabezpečení vašich osobních údajů a za omezení jejich zpracování výhradně na uvedené studiové účely. VoiceForge rovněž prosazuje přísnou ochranu údajů osob mladších 18 let / dětí: uživatelé mladší 18 let potřebují k registraci ověřitelný souhlas rodiče nebo zákonného zástupce a přísně zakazujeme behaviorální sledování, profilování nebo cílenou reklamu zaměřenou na nezletilé."
+            "body": "I když cloudové ověřování, databáze, úložiště nebo rozhraní API poskytovatelů AI třetích stran zpracovávají údaje jménem služby Voice & Dub Forge, zůstává Voice & Dub Forge plně odpovědný za zabezpečení vašich osobních údajů a za omezení jejich zpracování výhradně na uvedené studiové účely. Voice & Dub Forge rovněž prosazuje přísnou ochranu údajů osob mladších 18 let / dětí: uživatelé mladší 18 let potřebují k registraci ověřitelný souhlas rodiče nebo zákonného zástupce a přísně zakazujeme behaviorální sledování, profilování nebo cílenou reklamu zaměřenou na nezletilé."
           },
           {
             "heading": "3. Práva uživatelů k údajům, 90denní řešení stížností a možnost jmenovat zástupce",
@@ -1529,7 +1529,7 @@
           },
           {
             "heading": "5. Osobní klíče BYOK více poskytovatelů a podmínky AI třetích stran",
-            "body": "VoiceForge neobsahuje žádné pevně zakódované vývojářské klíče AI. Když připojíte vlastní klíč (Google Gemini, Anthropic Claude, OpenAI, OpenRouter, Groq nebo vlastní koncový bod kompatibilní s OpenAI), váš klíč zůstává lokálně ve vašem prohlížeči a komunikuje přímo přes HTTPS s vámi zvoleným poskytovatelem."
+            "body": "Voice & Dub Forge neobsahuje žádné pevně zakódované vývojářské klíče AI. Když připojíte vlastní klíč (Google Gemini, Anthropic Claude, OpenAI, OpenRouter, Groq nebo vlastní koncový bod kompatibilní s OpenAI), váš klíč zůstává lokálně ve vašem prohlížeči a komunikuje přímo přes HTTPS s vámi zvoleným poskytovatelem."
           }
         ]
       },
@@ -1540,15 +1540,15 @@
         "sections": [
           {
             "heading": "1. Přístup ke studiu, autentická registrace a výslovný souhlas",
-            "body": "Vytvořením účtu nebo používáním služby VoiceForge (voice-forge.in) souhlasíte s poskytnutím pravé, nikoli jednorázové e-mailové adresy a silného hesla a s přijetím těchto Podmínek použití a Zásad ochrany soukromí bez předem zaškrtnutého souhlasu. VoiceForge působí jako Provozovatel aplikace a Správce údajů a netvrdí, že působí jako zákonný „Správce souhlasů“. Uživatelé mladší 18 let si mohou účet vytvořit pouze s ověřitelným souhlasem rodiče nebo zákonného zástupce."
+            "body": "Vytvořením účtu nebo používáním služby Voice & Dub Forge (voice-forge.in) souhlasíte s poskytnutím pravé, nikoli jednorázové e-mailové adresy a silného hesla a s přijetím těchto Podmínek použití a Zásad ochrany soukromí bez předem zaškrtnutého souhlasu. Voice & Dub Forge působí jako Provozovatel aplikace a Správce údajů a netvrdí, že působí jako zákonný „Správce souhlasů“. Uživatelé mladší 18 let si mohou účet vytvořit pouze s ověřitelným souhlasem rodiče nebo zákonného zástupce."
           },
           {
             "heading": "2. Rozsah hlasového tréninku a etika odpovědného hlasu",
-            "body": "VoiceForge poskytuje nástroje pro hlasové zkoušky, sladění dabingu, dělení stop a koučování řeči výhradně pro zákonné tvůrčí, vzdělávací, přístupnostní a lokalizační postupy. Zavazujete se, že nahrávky, dabing ani hlasově upravené výstupy nikdy nepoužijete k vydávání se za skutečné osoby za účelem podvodu, pomluvy, obtěžování, klamání bez souhlasu nebo porušování práv duševního vlastnictví."
+            "body": "Voice & Dub Forge poskytuje nástroje pro hlasové zkoušky, sladění dabingu, dělení stop a koučování řeči výhradně pro zákonné tvůrčí, vzdělávací, přístupnostní a lokalizační postupy. Zavazujete se, že nahrávky, dabing ani hlasově upravené výstupy nikdy nepoužijete k vydávání se za skutečné osoby za účelem podvodu, pomluvy, obtěžování, klamání bez souhlasu nebo porušování práv duševního vlastnictví."
           },
           {
             "heading": "3. Vlastnictví uživatelských médií, dodavatelé třetích stran a smazání účtu",
-            "body": "Zachováváte si plné vlastnictví i odpovědnost za autorská práva ke zvukovým souborům, scénářům a videím, které importujete nebo exportujete. Jsou-li nakonfigurováni poskytovatelé cloudového ověřování či úložiště třetích stran, zůstává VoiceForge odpovědný za zajištění smluvní ochrany údajů. Svůj účet můžete kdykoli trvale smazat a vymazat místní záznamy studia v části Profil uživatele -> Smazat účet."
+            "body": "Zachováváte si plné vlastnictví i odpovědnost za autorská práva ke zvukovým souborům, scénářům a videím, které importujete nebo exportujete. Jsou-li nakonfigurováni poskytovatelé cloudového ověřování či úložiště třetích stran, zůstává Voice & Dub Forge odpovědný za zajištění smluvní ochrany údajů. Svůj účet můžete kdykoli trvale smazat a vymazat místní záznamy studia v části Profil uživatele -> Smazat účet."
           },
           {
             "heading": "4. Osobní klíče BYOK API, prohlášení a řešení stížností",
@@ -1563,7 +1563,7 @@
         "sections": [
           {
             "heading": "Zdraví hlasu a lékařské upozornění",
-            "body": "VoiceForge nabízí vzdělávací nástroje pro trénink voice-overu a dabingu, nikoli lékařskou ani klinickou logopedickou či foniatrickou péči. Pokud pocítíte chrapot, bolest v krku nebo únavu hlasivek, hlas okamžitě šetřete a poraďte se s odborným lékařem foniatrie nebo klinickým logopedem."
+            "body": "Voice & Dub Forge nabízí vzdělávací nástroje pro trénink voice-overu a dabingu, nikoli lékařskou ani klinickou logopedickou či foniatrickou péči. Pokud pocítíte chrapot, bolest v krku nebo únavu hlasivek, hlas okamžitě šetřete a poraďte se s odborným lékařem foniatrie nebo klinickým logopedem."
           },
           {
             "heading": "Upozornění k AI hodnocení a dělení stop v prohlížeči",
@@ -1573,12 +1573,12 @@
       },
       "about": {
         "id": "about",
-        "title": "O projektu VoiceForge",
+        "title": "O projektu Voice & Dub Forge",
         "updatedAt": "11. prosince 2026",
         "sections": [
           {
             "heading": "Naše poslání",
-            "body": "VoiceForge (voice-forge.in) vybavuje hlasové herce, dabéry, vícejazyčné vypravěče a tvůrce obsahu kompletním pracovním prostorem pro trénink voice-overu a dabingu přímo v prohlížeči."
+            "body": "Voice & Dub Forge (voice-forge.in) vybavuje hlasové herce, dabéry, vícejazyčné vypravěče a tvůrce obsahu kompletním pracovním prostorem pro trénink voice-overu a dabingu přímo v prohlížeči."
           }
         ]
       },
@@ -1598,8 +1598,8 @@
   "pwa": {
     "installBtn": "Instalovat aplikaci",
     "installIosBtn": "Instalovat",
-    "modalTitle": "Instalovat VoiceForge",
-    "modalSubtitle": "Spouštějte VoiceForge jako samostatnou aplikaci na počítači nebo mobilu.",
+    "modalTitle": "Instalovat Voice & Dub Forge",
+    "modalSubtitle": "Spouštějte Voice & Dub Forge jako samostatnou aplikaci na počítači nebo mobilu.",
     "closeAria": "Zavřít průvodce instalací",
     "iosTitle": "iPhone a iPad (Safari)",
     "iosStep1Prefix": "Klepněte na",
@@ -1610,10 +1610,10 @@
     "iosStep2Suffix": ".",
     "iosStep3Prefix": "Klepněte na",
     "iosStep3Key": "Přidat",
-    "iosStep3Suffix": "pro otevření VoiceForge na celou obrazovku.",
+    "iosStep3Suffix": "pro otevření Voice & Dub Forge na celou obrazovku.",
     "desktopTitle": "Počítač (Chrome / Edge)",
     "desktopDescPrefix": "Klikněte na ikonu instalace v adresním řádku nebo otevřete nabídku prohlížeče a vyberte",
-    "desktopKey": "Instalovat VoiceForge",
+    "desktopKey": "Instalovat Voice & Dub Forge",
     "mobileTitle": "Mobil (Android a iOS)",
     "mobileDesc1": "V prohlížeči Chrome na Androidu zvolte",
     "mobileAndroidKey": "Přidat na plochu",

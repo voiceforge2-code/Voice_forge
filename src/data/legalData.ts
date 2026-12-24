@@ -15,11 +15,11 @@ export const LEGAL_DOCUMENTS: Record<LegalSectionId, LegalDocument> = {
     sections: [
       {
         heading: '1. Data Collection & Device Permission Transparency',
-        body: 'VoiceForge (voice-forge.in) processes personal and device data strictly to operate your voice-over and dubbing workstation. We collect account/profile identifiers (verified email address and display name) only when you explicitly register through Supabase Auth. Device permissions requested: Microphone only (used for live vocal recording, pitch telemetry, and rehearsal drills, active strictly while recording), and browser storage (IndexedDB/localStorage) for saving your studio takes, projects, and offline preferences. VoiceForge acts solely as an Application and Data Fiduciary and does NOT act as or claim to be a registered "Consent Manager" entity.',
+        body: 'Voice & Dub Forge (voice-forge.in) processes personal and device data strictly to operate your voice-over and dubbing workstation. We collect account/profile identifiers (verified email address and display name) only when you explicitly register through Supabase Auth. Device permissions requested: Microphone only (used for live vocal recording, pitch telemetry, and rehearsal drills, active strictly while recording), and browser storage (IndexedDB/localStorage) for saving your studio takes, projects, and offline preferences. Voice & Dub Forge acts solely as an Application and Data Fiduciary and does NOT act as or claim to be a registered "Consent Manager" entity.',
       },
       {
         heading: '2. Vendor Processing Responsibility & Under-18 Safeguards',
-        body: 'Even when third-party cloud authentication, database, storage, or AI provider APIs process data on VoiceForge’s behalf, VoiceForge remains fully responsible and accountable for safeguarding your personal data and limiting processing strictly to stated studio purposes. VoiceForge also enforces strict Under-18 / Children’s Data safeguards: users under 18 require verifiable parental or legal guardian consent to register, and we strictly prohibit behavioral tracking, profiling, or targeted advertising involving minors.',
+        body: 'Even when third-party cloud authentication, database, storage, or AI provider APIs process data on Voice & Dub Forge’s behalf, Voice & Dub Forge remains fully responsible and accountable for safeguarding your personal data and limiting processing strictly to stated studio purposes. Voice & Dub Forge also enforces strict Under-18 / Children’s Data safeguards: users under 18 require verifiable parental or legal guardian consent to register, and we strictly prohibit behavioral tracking, profiling, or targeted advertising involving minors.',
       },
       {
         heading: '3. User Data Rights, 90-Day Grievance Redressal & Nominee Option',
@@ -31,11 +31,11 @@ export const LEGAL_DOCUMENTS: Record<LegalSectionId, LegalDocument> = {
       },
       {
         heading: '5. Personal Multi-Provider BYOK Keys & Third-Party AI Terms',
-        body: 'VoiceForge ships with zero hardcoded developer AI keys. When you connect your own key (Google Gemini, Anthropic Claude, OpenAI, OpenRouter, Groq, or a custom OpenAI-compatible endpoint), your key stays locally in your browser and communicates directly over HTTPS with your chosen provider.',
+        body: 'Voice & Dub Forge ships with zero hardcoded developer AI keys. When you connect your own key (Google Gemini, Anthropic Claude, OpenAI, OpenRouter, Groq, or a custom OpenAI-compatible endpoint), your key stays locally in your browser and communicates directly over HTTPS with your chosen provider.',
       },
       {
         heading: '6. Cookies & Google AdSense Third-Party Advertising',
-        body: 'VoiceForge uses essential browser storage (localStorage and IndexedDB) to save your language choice, offline takes, and studio drafts. When Google AdSense is active on voice-forge.in, Google and third-party vendors may use cookies (including Google advertising cookies) to serve ads based on a user’s prior visits to this site or other websites. You may opt out of personalized advertising at any time by visiting Google Ad Settings (https://adssettings.google.com) or AboutAds (https://www.aboutads.info/choices/). Personalized tracking and targeted advertising are strictly disabled for users under 18.',
+        body: 'Voice & Dub Forge uses essential browser storage (localStorage and IndexedDB) to save your language choice, offline takes, and studio drafts. When Google AdSense is active on voice-forge.in, Google and third-party vendors may use cookies (including Google advertising cookies) to serve ads based on a user’s prior visits to this site or other websites. You may opt out of personalized advertising at any time by visiting Google Ad Settings (https://adssettings.google.com) or AboutAds (https://www.aboutads.info/choices/). Personalized tracking and targeted advertising are strictly disabled for users under 18.',
       },
     ],
   },
@@ -46,15 +46,15 @@ export const LEGAL_DOCUMENTS: Record<LegalSectionId, LegalDocument> = {
     sections: [
       {
         heading: '1. Studio Access, Authentic Registration & Explicit Consent',
-        body: 'By creating an account or using VoiceForge (voice-forge.in), you agree to provide an authentic, non-disposable email address and strong password, and to accept these Terms & Conditions and the Privacy Policy without pre-ticked consent. VoiceForge operates as an Application and Data Fiduciary and makes no claim to operate as a statutory "Consent Manager". Users under 18 years of age may only create an account with verifiable parental or guardian consent.',
+        body: 'By creating an account or using Voice & Dub Forge (voice-forge.in), you agree to provide an authentic, non-disposable email address and strong password, and to accept these Terms & Conditions and the Privacy Policy without pre-ticked consent. Voice & Dub Forge operates as an Application and Data Fiduciary and makes no claim to operate as a statutory "Consent Manager". Users under 18 years of age may only create an account with verifiable parental or guardian consent.',
       },
       {
         heading: '2. Voice-Over Practice Scope & Responsible Voice Ethics',
-        body: 'VoiceForge provides vocal rehearsal, dubbing alignment, stem separation, and speech coaching tools exclusively for lawful creative, educational, accessibility, and localization workflows. You agree never to use recordings, dubs, or voice-changed outputs to impersonate real individuals for fraud, defamation, harassment, non-consensual deception, or intellectual property infringement.',
+        body: 'Voice & Dub Forge provides vocal rehearsal, dubbing alignment, stem separation, and speech coaching tools exclusively for lawful creative, educational, accessibility, and localization workflows. You agree never to use recordings, dubs, or voice-changed outputs to impersonate real individuals for fraud, defamation, harassment, non-consensual deception, or intellectual property infringement.',
       },
       {
         heading: '3. User Media Ownership, Third-Party Vendors & Account Deletion',
-        body: 'You retain full ownership and copyright responsibility for audio, scripts, and video files you import or export. When third-party cloud authentication or storage vendors are configured, VoiceForge remains responsible for ensuring contractual data safeguards. You may permanently delete your account and purge local studio records at any time from User Profile -> Delete Account.',
+        body: 'You retain full ownership and copyright responsibility for audio, scripts, and video files you import or export. When third-party cloud authentication or storage vendors are configured, Voice & Dub Forge remains responsible for ensuring contractual data safeguards. You may permanently delete your account and purge local studio records at any time from User Profile -> Delete Account.',
       },
       {
         heading: '4. Personal BYOK API Keys, Disclaimers & Grievance Redressal',
@@ -69,7 +69,7 @@ export const LEGAL_DOCUMENTS: Record<LegalSectionId, LegalDocument> = {
     sections: [
       {
         heading: 'Vocal Health & Medical Notice',
-        body: 'VoiceForge offers educational voice-over and dubbing practice tools, not medical or clinical speech-language pathology advice. If you experience hoarseness, throat pain, or vocal fatigue, rest your voice immediately and consult a licensed laryngologist or speech-language pathologist.',
+        body: 'Voice & Dub Forge offers educational voice-over and dubbing practice tools, not medical or clinical speech-language pathology advice. If you experience hoarseness, throat pain, or vocal fatigue, rest your voice immediately and consult a licensed laryngologist or speech-language pathologist.',
       },
       {
         heading: 'AI Evaluation & Browser Stem Separation Notice',
@@ -79,12 +79,12 @@ export const LEGAL_DOCUMENTS: Record<LegalSectionId, LegalDocument> = {
   },
   about: {
     id: 'about',
-    title: 'About VoiceForge',
+    title: 'About Voice & Dub Forge',
     updatedAt: 'December 24, 2026',
     sections: [
       {
         heading: 'Our Mission',
-        body: 'VoiceForge (voice-forge.in) was built to give voice-over artists, Hindi and multilingual dubbing creators, narrators, and independent video editors a complete browser-native audio workstation—without subscriptions, watermarks, or bulky desktop installs.',
+        body: 'Voice & Dub Forge (voice-forge.in) was built to give voice-over artists, Hindi and multilingual dubbing creators, narrators, and independent video editors a complete browser-native audio workstation—without subscriptions, watermarks, or bulky desktop installs.',
       },
       {
         heading: 'What Creators Can Do Here',
@@ -117,11 +117,11 @@ const LEGAL_DOCUMENTS_HI: Record<LegalSectionId, LegalDocument> = {
     sections: [
       {
         heading: '1. डेटा संग्रह और डिवाइस अनुमति पारदर्शिता',
-        body: 'VoiceForge (voice-forge.in) आपके वॉइस-ओवर और डबिंग स्टूडियो को संचालित करने के लिए ही डेटा संसाधित करता है। कॉन्फ़िगर किए गए प्रमाणीकरण प्रदाता से पंजीकरण करने पर हम खाता पहचानकर्ता (सत्यापित ईमेल व डिस्प्ले नाम) एकत्र करते हैं। डिवाइस अनुमतियाँ: माइक्रोफ़ोन (केवल रिकॉर्डिंग करते समय वोकल टेक व पिच टेलीमेट्री के लिए), कैमरा (वैकल्पिक लिप-सिंक समीक्षा के लिए, केवल आपके मैन्युअल शुरू करने पर), और ब्राउज़र स्टोरेज (IndexedDB/localStorage)। VoiceForge केवल एक एप्लिकेशन / डेटा फ़िड्यूशियरी के रूप में कार्य करता है और किसी पंजीकृत "Consent Manager" होने का दावा नहीं करता।',
+        body: 'Voice & Dub Forge (voice-forge.in) आपके वॉइस-ओवर और डबिंग स्टूडियो को संचालित करने के लिए ही डेटा संसाधित करता है। कॉन्फ़िगर किए गए प्रमाणीकरण प्रदाता से पंजीकरण करने पर हम खाता पहचानकर्ता (सत्यापित ईमेल व डिस्प्ले नाम) एकत्र करते हैं। डिवाइस अनुमतियाँ: माइक्रोफ़ोन (केवल रिकॉर्डिंग करते समय वोकल टेक व पिच टेलीमेट्री के लिए), कैमरा (वैकल्पिक लिप-सिंक समीक्षा के लिए, केवल आपके मैन्युअल शुरू करने पर), और ब्राउज़र स्टोरेज (IndexedDB/localStorage)। Voice & Dub Forge केवल एक एप्लिकेशन / डेटा फ़िड्यूशियरी के रूप में कार्य करता है और किसी पंजीकृत "Consent Manager" होने का दावा नहीं करता।',
       },
       {
         heading: '2. थर्ड-पार्टी वेंडर जिम्मेदारी और 18 वर्ष से कम (नाबालिग) सुरक्षा',
-        body: 'यदि थर्ड-पार्टी क्लाउड प्रमाणीकरण, डेटाबेस या AI प्रदाता VoiceForge की ओर से डेटा प्रोसेस करते हैं, तब भी आपके डेटा की सुरक्षा और सीमित उपयोग की पूरी जिम्मेदारी VoiceForge की रहती है। 18 वर्ष से कम आयु के उपयोगकर्ताओं के लिए सत्यापन योग्य माता-पिता/अभिभावक की सहमति अनिवार्य है, और नाबालिगों के डेटा पर व्यवहारिक ट्रैकिंग, प्रोफाइलिंग या लक्षित विज्ञापन पूरी तरह प्रतिबंधित हैं।',
+        body: 'यदि थर्ड-पार्टी क्लाउड प्रमाणीकरण, डेटाबेस या AI प्रदाता Voice & Dub Forge की ओर से डेटा प्रोसेस करते हैं, तब भी आपके डेटा की सुरक्षा और सीमित उपयोग की पूरी जिम्मेदारी Voice & Dub Forge की रहती है। 18 वर्ष से कम आयु के उपयोगकर्ताओं के लिए सत्यापन योग्य माता-पिता/अभिभावक की सहमति अनिवार्य है, और नाबालिगों के डेटा पर व्यवहारिक ट्रैकिंग, प्रोफाइलिंग या लक्षित विज्ञापन पूरी तरह प्रतिबंधित हैं।',
       },
       {
         heading: '3. उपयोगकर्ता अधिकार, 90-दिन शिकायत निवारण और नॉमिनी विकल्प',
@@ -133,7 +133,7 @@ const LEGAL_DOCUMENTS_HI: Record<LegalSectionId, LegalDocument> = {
       },
       {
         heading: '5. व्यक्तिगत BYOK API कुंजी सुरक्षा और Google AdSense कुकीज़',
-        body: 'VoiceForge में कोई भी हार्डकोडेड डेवलपर AI कुंजी नहीं है। आपकी व्यक्तिगत Gemini, Claude, OpenAI या कस्टम कुंजी केवल आपके ब्राउज़र में स्थानीय रूप से सुरक्षित रहती है। जब voice-forge.in पर Google AdSense सक्रिय होता है, तो Google और तृतीय-पक्ष विक्रेता आपकी पिछली वेबसाइट विज़िट के आधार पर विज्ञापन दिखाने के लिए कुकीज़ का उपयोग कर सकते हैं। आप https://adssettings.google.com पर जाकर व्यक्तिगत विज्ञापन (personalized ads) कभी भी बंद कर सकते हैं।',
+        body: 'Voice & Dub Forge में कोई भी हार्डकोडेड डेवलपर AI कुंजी नहीं है। आपकी व्यक्तिगत Gemini, Claude, OpenAI या कस्टम कुंजी केवल आपके ब्राउज़र में स्थानीय रूप से सुरक्षित रहती है। जब voice-forge.in पर Google AdSense सक्रिय होता है, तो Google और तृतीय-पक्ष विक्रेता आपकी पिछली वेबसाइट विज़िट के आधार पर विज्ञापन दिखाने के लिए कुकीज़ का उपयोग कर सकते हैं। आप https://adssettings.google.com पर जाकर व्यक्तिगत विज्ञापन (personalized ads) कभी भी बंद कर सकते हैं।',
       },
     ],
   },
@@ -144,15 +144,15 @@ const LEGAL_DOCUMENTS_HI: Record<LegalSectionId, LegalDocument> = {
     sections: [
       {
         heading: '1. वास्तविक पंजीकरण, स्पष्ट सहमति और आयु सीमा',
-        body: 'VoiceForge (voice-forge.in) पर खाता बनाकर या उपयोग करके आप एक वास्तविक (non-disposable) ईमेल और मजबूत पासवर्ड देने तथा बिना किसी पहले से टिक किए गए बॉक्स के इन नियमों व गोपनीयता नीति को स्पष्ट रूप से स्वीकार करने के लिए सहमत होते हैं। VoiceForge कोई "Consent Manager" नहीं है बल्कि डेटा फ़िड्यूशियरी है। 18 वर्ष से कम आयु के उपयोगकर्ता केवल माता-पिता/अभिभावक की सहमति से ही पंजीकरण कर सकते हैं।',
+        body: 'Voice & Dub Forge (voice-forge.in) पर खाता बनाकर या उपयोग करके आप एक वास्तविक (non-disposable) ईमेल और मजबूत पासवर्ड देने तथा बिना किसी पहले से टिक किए गए बॉक्स के इन नियमों व गोपनीयता नीति को स्पष्ट रूप से स्वीकार करने के लिए सहमत होते हैं। Voice & Dub Forge कोई "Consent Manager" नहीं है बल्कि डेटा फ़िड्यूशियरी है। 18 वर्ष से कम आयु के उपयोगकर्ता केवल माता-पिता/अभिभावक की सहमति से ही पंजीकरण कर सकते हैं।',
       },
       {
         heading: '2. जिम्मेदार वॉइस-ओवर एवं नैतिक उपयोग',
-        body: 'VoiceForge के डबिंग, अभ्यास और वॉइस इफ़ेक्ट टूल केवल वैध रचनात्मक, शैक्षिक और लोकलाइज़ेशन कार्यों के लिए हैं। धोखाधड़ी, मानहानि, भ्रम या कॉपीराइट उल्लंघन के लिए किसी वास्तविक व्यक्ति की नकल करना सख्त वर्जित है।',
+        body: 'Voice & Dub Forge के डबिंग, अभ्यास और वॉइस इफ़ेक्ट टूल केवल वैध रचनात्मक, शैक्षिक और लोकलाइज़ेशन कार्यों के लिए हैं। धोखाधड़ी, मानहानि, भ्रम या कॉपीराइट उल्लंघन के लिए किसी वास्तविक व्यक्ति की नकल करना सख्त वर्जित है।',
       },
       {
         heading: '3. उपयोगकर्ता मीडिया स्वामित्व, वेंडर दायित्व और खाता विलोपन',
-        body: 'आपके द्वारा आयात या निर्यात किए गए ऑडियो और वीडियो पर कॉपीराइट जिम्मेदारी आपकी रहती है। थर्ड-पार्टी वेंडरों द्वारा डेटा सुरक्षा मानकों के पालन की जिम्मेदारी VoiceForge सुनिश्चित करता है। आप प्रोफ़ाइल -> खाता हटाएँ से कभी भी अपना खाता स्थायी रूप से मिटा सकते हैं।',
+        body: 'आपके द्वारा आयात या निर्यात किए गए ऑडियो और वीडियो पर कॉपीराइट जिम्मेदारी आपकी रहती है। थर्ड-पार्टी वेंडरों द्वारा डेटा सुरक्षा मानकों के पालन की जिम्मेदारी Voice & Dub Forge सुनिश्चित करता है। आप प्रोफ़ाइल -> खाता हटाएँ से कभी भी अपना खाता स्थायी रूप से मिटा सकते हैं।',
       },
       {
         heading: '4. BYOK कोटा और 90-दिन शिकायत निवारण',
@@ -167,7 +167,7 @@ const LEGAL_DOCUMENTS_HI: Record<LegalSectionId, LegalDocument> = {
     sections: [
       {
         heading: 'स्वर स्वास्थ्य एवं चिकित्सा सूचना',
-        body: 'VoiceForge शैक्षिक वॉइस-ओवर अभ्यास उपकरण प्रदान करता है, यह चिकित्सकीय सलाह नहीं है। गले में दर्द या थकान होने पर अपनी आवाज़ को आराम दें और विशेषज्ञ चिकित्सक से परामर्श लें।',
+        body: 'Voice & Dub Forge शैक्षिक वॉइस-ओवर अभ्यास उपकरण प्रदान करता है, यह चिकित्सकीय सलाह नहीं है। गले में दर्द या थकान होने पर अपनी आवाज़ को आराम दें और विशेषज्ञ चिकित्सक से परामर्श लें।',
       },
       {
         heading: 'AI मूल्यांकन सूचना',
@@ -177,12 +177,12 @@ const LEGAL_DOCUMENTS_HI: Record<LegalSectionId, LegalDocument> = {
   },
   about: {
     id: 'about',
-    title: 'VoiceForge के बारे में',
+    title: 'Voice & Dub Forge के बारे में',
     updatedAt: '11 दिसंबर 2026',
     sections: [
       {
         heading: 'हमारा उद्देश्य',
-        body: 'VoiceForge (voice-forge.in) वॉइस एक्टर्स, डबिंग कलाकारों और बहुभाषी क्रिएटर्स को ब्राउज़र-आधारित संपूर्ण वॉइस-ओवर व डबिंग स्टूडियो प्रदान करता है।',
+        body: 'Voice & Dub Forge (voice-forge.in) वॉइस एक्टर्स, डबिंग कलाकारों और बहुभाषी क्रिएटर्स को ब्राउज़र-आधारित संपूर्ण वॉइस-ओवर व डबिंग स्टूडियो प्रदान करता है।',
       },
     ],
   },
@@ -207,11 +207,11 @@ const LEGAL_DOCUMENTS_HINGLISH: Record<LegalSectionId, LegalDocument> = {
     sections: [
       {
         heading: '1. Data Collection & Device Permissions Transparency',
-        body: 'VoiceForge (voice-forge.in) sirf aapke voice-over aur dubbing studio ko chalane ke liye data process karta hai. Supabase Auth se register karne par hum account identifiers (verified email aur display name) collect karte hain. Device permissions: sirf Microphone (live vocal recording aur pitch check ke liye, sirf recording ke dauran active), aur local browser storage (IndexedDB/localStorage). VoiceForge ek standard Data Fiduciary / App hai aur koi registered "Consent Manager" hone ka daava nahi karta.',
+        body: 'Voice & Dub Forge (voice-forge.in) sirf aapke voice-over aur dubbing studio ko chalane ke liye data process karta hai. Supabase Auth se register karne par hum account identifiers (verified email aur display name) collect karte hain. Device permissions: sirf Microphone (live vocal recording aur pitch check ke liye, sirf recording ke dauran active), aur local browser storage (IndexedDB/localStorage). Voice & Dub Forge ek standard Data Fiduciary / App hai aur koi registered "Consent Manager" hone ka daava nahi karta.',
       },
       {
         heading: '2. Vendor Responsibility & Under-18 (Minors) Safeguards',
-        body: 'Agar third-party cloud auth, database, ya AI APIs VoiceForge ke behalf par data process karte hain, tab bhi aapke data ki security aur limited use ki poori zimmedari VoiceForge ki hi hoti hai. Under-18 users ke liye verifiable parental/guardian consent zaroori hai, aur minors ke data par behavioral tracking, profiling ya targeted ads poori tarah band hain.',
+        body: 'Agar third-party cloud auth, database, ya AI APIs Voice & Dub Forge ke behalf par data process karte hain, tab bhi aapke data ki security aur limited use ki poori zimmedari Voice & Dub Forge ki hi hoti hai. Under-18 users ke liye verifiable parental/guardian consent zaroori hai, aur minors ke data par behavioral tracking, profiling ya targeted ads poori tarah band hain.',
       },
       {
         heading: '3. User Data Rights, 90-Day Grievance Redressal & Nominee Option',
@@ -223,7 +223,7 @@ const LEGAL_DOCUMENTS_HINGLISH: Record<LegalSectionId, LegalDocument> = {
       },
       {
         heading: '5. Personal BYOK API Keys Security & Google AdSense Cookies',
-        body: 'VoiceForge mein koi hardcoded developer AI key nahi hai. Aapki personal Gemini, Claude, OpenAI ya custom key aapke browser mein hi locally save rehti hai. Jab voice-forge.in par Google AdSense active hota hai, tab Google aur third-party vendors cookies use karke relevant ads dikha sakte hain. Aap https://adssettings.google.com par jaakar personalized ads kabhi bhi opt-out kar sakte hain.',
+        body: 'Voice & Dub Forge mein koi hardcoded developer AI key nahi hai. Aapki personal Gemini, Claude, OpenAI ya custom key aapke browser mein hi locally save rehti hai. Jab voice-forge.in par Google AdSense active hota hai, tab Google aur third-party vendors cookies use karke relevant ads dikha sakte hain. Aap https://adssettings.google.com par jaakar personalized ads kabhi bhi opt-out kar sakte hain.',
       },
     ],
   },
@@ -234,15 +234,15 @@ const LEGAL_DOCUMENTS_HINGLISH: Record<LegalSectionId, LegalDocument> = {
     sections: [
       {
         heading: '1. Real Account Validation, Unchecked Consent & Eligibility',
-        body: 'VoiceForge (voice-forge.in) par Sign Up ya Sign In karne par aap real (non-disposable) email aur strong password dene, aur bina kisi pre-ticked box ke Terms & Privacy Policy explicitly accept karne ke liye agree karte hain. VoiceForge ek Data Fiduciary hai, koi "Consent Manager" nahi. 18 saal se kam umr ke users sirf parent/guardian consent ke saath hi account bana sakte hain.',
+        body: 'Voice & Dub Forge (voice-forge.in) par Sign Up ya Sign In karne par aap real (non-disposable) email aur strong password dene, aur bina kisi pre-ticked box ke Terms & Privacy Policy explicitly accept karne ke liye agree karte hain. Voice & Dub Forge ek Data Fiduciary hai, koi "Consent Manager" nahi. 18 saal se kam umr ke users sirf parent/guardian consent ke saath hi account bana sakte hain.',
       },
       {
         heading: '2. Voice Acting Practice & Responsible Ethics',
-        body: 'VoiceForge dubbing, narration rehearsal aur voice FX tools sirf lawful creative aur educational practice ke liye hain. Fraud, defamation, ya bina permission kisi asli insaan ki nakal karna sakht mana hai.',
+        body: 'Voice & Dub Forge dubbing, narration rehearsal aur voice FX tools sirf lawful creative aur educational practice ke liye hain. Fraud, defamation, ya bina permission kisi asli insaan ki nakal karna sakht mana hai.',
       },
       {
         heading: '3. Media Ownership, Vendor Liability & Account Deletion',
-        body: 'Aap jo audio ya video import/export karte hain uski copyright responsibility aapki rehti hai. Configured cloud vendors ke sath data safety ensure karne ki zimmedari VoiceForge ki rehti hai. Aap User Profile -> Delete Account se kabhi bhi apna account permanently delete kar sakte hain.',
+        body: 'Aap jo audio ya video import/export karte hain uski copyright responsibility aapki rehti hai. Configured cloud vendors ke sath data safety ensure karne ki zimmedari Voice & Dub Forge ki rehti hai. Aap User Profile -> Delete Account se kabhi bhi apna account permanently delete kar sakte hain.',
       },
       {
         heading: '4. BYOK Quotas & 90-Day Grievance Support',
@@ -257,7 +257,7 @@ const LEGAL_DOCUMENTS_HINGLISH: Record<LegalSectionId, LegalDocument> = {
     sections: [
       {
         heading: 'Vocal Health & Medical Notice',
-        body: 'VoiceForge sirf educational voice-over practice tools deta hai, yeh medical advice nahi hai. Agar gale mein dard ya thakan ho toh aawaz ko aaram dein aur doctor se milein.',
+        body: 'Voice & Dub Forge sirf educational voice-over practice tools deta hai, yeh medical advice nahi hai. Agar gale mein dard ya thakan ho toh aawaz ko aaram dein aur doctor se milein.',
       },
       {
         heading: 'AI Scoring Notice',
@@ -267,12 +267,12 @@ const LEGAL_DOCUMENTS_HINGLISH: Record<LegalSectionId, LegalDocument> = {
   },
   about: {
     id: 'about',
-    title: 'About VoiceForge',
+    title: 'About Voice & Dub Forge',
     updatedAt: 'December 11, 2026',
     sections: [
       {
         heading: 'Our Mission',
-        body: 'VoiceForge (voice-forge.in) voice actors, dubbing artists aur creators ko browser mein hi complete voice-over aur dubbing workstation deta hai.',
+        body: 'Voice & Dub Forge (voice-forge.in) voice actors, dubbing artists aur creators ko browser mein hi complete voice-over aur dubbing workstation deta hai.',
       },
     ],
   },

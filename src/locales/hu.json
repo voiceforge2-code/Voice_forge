@@ -138,14 +138,14 @@
     "coachEmptyPrompt": "Rögzíts vagy válassz felvételt fentebb az előadásod elemzéséhez.",
     "coachMissingTitle": "Hangjavítások és jegyzetek",
     "byokBannerTitle": "AI szolgáltató csatlakoztatása",
-    "byokBannerDesc": "A VoiceForge nem tárol szerverkulcsokat. Add hozzá helyben saját Gemini, Claude, OpenAI, OpenRouter vagy egyéni kulcsodat.",
+    "byokBannerDesc": "A Voice & Dub Forge nem tárol szerverkulcsokat. Add hozzá helyben saját Gemini, Claude, OpenAI, OpenRouter vagy egyéni kulcsodat.",
     "apiSettingsBtn": "Szolgáltató beállításai",
     "getAiApiKeyBtn": "AI API kulcs beszerzése",
     "howToGetKeyToggle": "Beállítási útmutató",
     "byokTutorialTitle": "API kulcs beállítása",
     "byokStep1": "Nyisd meg lentebb a szolgáltató linkjét, jelentkezz be és másold ki az API kulcsot.",
     "byokStep2": "Válaszd ki a szolgáltatót és a Modell ID-t (valamint Base URL-t egyéni proxyhoz).",
-    "byokStep3": "Illeszd be a kulcsot a VoiceForge-ba, és futtass gyors ellenőrzést.",
+    "byokStep3": "Illeszd be a kulcsot a Voice & Dub Forge-ba, és futtass gyors ellenőrzést.",
     "byokStep4": "A kulcsok a böngésző tárhelyében maradnak, és közvetlenül a választott végpontot hívják.",
     "pasteFromClipboardBtn": "Kulcs beillesztése",
     "clipboardBlockedHint": "A vágólap hozzáférése blokkolva lett — illeszd be kézzel a mezőbe.",
@@ -204,8 +204,8 @@
     "arenaLeaderboardTab": "Ranglista",
     "installAppBtn": "Alkalmazás telepítése",
     "installIosBtn": "Telepítés",
-    "installModalTitle": "VoiceForge telepítése",
-    "installModalSubtitle": "Futtasd a VoiceForge-ot önálló alkalmazásként számítógépen vagy mobilon.",
+    "installModalTitle": "Voice & Dub Forge telepítése",
+    "installModalSubtitle": "Futtasd a Voice & Dub Forge-ot önálló alkalmazásként számítógépen vagy mobilon.",
     "targetPrefix": "Cél",
     "sampleLineLabel": "Mintasor",
     "portalStudioDesc": "Élő szinkronfülke, hangmagasság-követő és AI edző",
@@ -236,7 +236,7 @@
     "customPromptPlaceholder": "Írd le az egyéni jelenetet, karakterpárbeszédet vagy meghallgatási promptot...",
     "launchDrillBtn": "Hanggyakorlat indítása",
     "freestyleTitle": "Szabadstílusú mód aktív",
-    "freestyleDesc": "Nincs szükség szövegkönyvre. Rögzíts szabad színjátszást, projekciót vagy párbeszédet — a VoiceForge közvetlenül a hangodból méri a stabilitást, töréseket, torokfeszülést, légzést és dinamikát.",
+    "freestyleDesc": "Nincs szükség szövegkönyvre. Rögzíts szabad színjátszást, projekciót vagy párbeszédet — a Voice & Dub Forge közvetlenül a hangodból méri a stabilitást, töréseket, torokfeszülést, légzést és dinamikát.",
     "freestyleClearBtn": "Szabadstílus (szöveg törlése)",
     "chartScoreTitle": "Pontszám-fejlődés és hangstabilitás",
     "chartWpmTitle": "Beszédtempó (szó per perc)",
@@ -257,7 +257,7 @@
     "settingsOfflineTitle": "100% offline működik (kulcs nélkül)",
     "settingsOfflineDesc": "A mikrofonfelvétel, élő hangmagasság/dB telemetria, karakterpresetek, Voice FX rack, többsávos videószerkesztő, éneksáv-leválasztó, WAV/MP3/WebM export és beszédszintézis API kulcs nélkül, offline is működik.",
     "settingsPwaTitle": "Többplatformos telepítés (PWA)",
-    "settingsPwaDesc": "Telepítsd a VoiceForge-ot Windowsra, macOS-re, Androidra és iOS-re teljes képernyős stúdióeléréshez és offline útmutatókhoz.",
+    "settingsPwaDesc": "Telepítsd a Voice & Dub Forge-ot Windowsra, macOS-re, Androidra és iOS-re teljes képernyős stúdióeléréshez és offline útmutatókhoz.",
     "settingsStorageTitle": "Helyi tárhely",
     "settingsStorageSavedTakes": "mentett hangfelvétel",
     "allGuidesTab": "Összes útmutató",
@@ -267,11 +267,11 @@
     "doneBtn": "Kész"
   },
   "meta": {
-    "appTitle": "VoiceForge — AI Szinkron és Narrációs Gyakorló Stúdió",
-    "appTitleTab": "{{tab}} | VoiceForge",
+    "appTitle": "Voice & Dub Forge — AI Szinkron és Narrációs Gyakorló Stúdió",
+    "appTitleTab": "{{tab}} | Voice & Dub Forge",
     "offlineBanner": "Offline mód — A gyorsítótárazott útmutatók és a helyi hangszerkesztő elérhetők maradnak.",
     "reloadStudio": "Stúdió újratöltése",
-    "initError": "VoiceForge Stúdió inicializálási hiba",
+    "initError": "Voice & Dub Forge Stúdió inicializálási hiba",
     "targetArchetypePrefix": "Cél archetípus: {{target}}. {{summary}}",
     "day_one": "Nap",
     "day_other": "Nap",
@@ -296,7 +296,7 @@
   "header": {
     "primaryNav": "Fő navigáció",
     "mobileNav": "Alsó mobil navigáció",
-    "logoAlt": "VoiceForge logó",
+    "logoAlt": "Voice & Dub Forge logó",
     "signInBtn": "Bejelentkezés",
     "openSettingsAria": "Stúdió beállítások megnyitása",
     "verifiedTooltip": "{{email}} (Ellenőrizve)",
@@ -348,7 +348,7 @@
     "freestyleHint": "Beszélj vagy játssz szabadon teljes intenzitással — a Hangedző ellenőrzi a hangmagasság-stabilitást, légzést, töréseket és projekciót.",
     "freestyleClearBtn": "Szabadstílus (szöveg törlése)",
     "freestyleActiveTitle": "Szabadstílusú mód aktív",
-    "freestyleActiveDesc": "Nincs szükség szövegkönyvre. Rögzíts szabad színjátszást, projekciót vagy párbeszédet — a VoiceForge közvetlenül a hangodból méri a stabilitást, töréseket, torokfeszülést, légzést és dinamikát.",
+    "freestyleActiveDesc": "Nincs szükség szövegkönyvre. Rögzíts szabad színjátszást, projekciót vagy párbeszédet — a Voice & Dub Forge közvetlenül a hangodból méri a stabilitást, töréseket, torokfeszülést, légzést és dinamikát.",
     "importAudioAria": "Helyi hangfelvétel fájl importálása",
     "deleteTakeAria": "Mentett felvétel törlése: {{title}}",
     "exportFormatAria": "Hangexportálási formátum",
@@ -362,7 +362,7 @@
     "uploadVideoFirst": "Előbb tölts fel egy videóklipet a párbeszéd-jelzések észlelése előtt.",
     "detectCuesFailed": "Nem sikerült észlelni a szövegjelzéseket ebből a klipből. Próbáld újra.",
     "micApiUnavailable": "A mikrofonrögzítési API nem érhető el ebben a böngészőkörnyezetben.",
-    "micDefaultName": "[VoiceForge Mikrofon]",
+    "micDefaultName": "[Voice & Dub Forge Mikrofon]",
     "takeTitlePattern": "{{scene}} · {{num}}. felvétel",
     "pitchCrackHint": "Hangtörés ({{jump}} st) — stabilizáld a levegőáramlást.",
     "vocalDropoutHint": "Hangkimaradás terhelés alatt — támaszd meg a légzést a csúcson.",
@@ -622,7 +622,7 @@
     "fxBadgeMod": "Mod {{val}}Hz"
   },
   "videoEditor": {
-    "defaultEditTitle": "VoiceForge videószerkesztés",
+    "defaultEditTitle": "Voice & Dub Forge videószerkesztés",
     "editClipHeading": "Szerkesztés: {{name}}",
     "defaultClipName": "1. klip",
     "mainVideoName": "Fő videó",
@@ -876,7 +876,7 @@
     "defaultSpeaker": "SZÍNÉSZ"
   },
   "arena": {
-    "heroTitle": "VoiceForge Verseny Aréna",
+    "heroTitle": "Voice & Dub Forge Verseny Aréna",
     "heroSubtitle": "1v1–8v8 csapatcsaták · Hibrid AI + közösségi szavazás · Rangsorolt szezonjutalmak",
     "yourRankPrefix": "Rangod #{{rank}}",
     "handleAria": "Előadói név",
@@ -941,7 +941,7 @@
     "stopAndScore": "Leállítás és pontozás",
     "scoringVocal": "Hang értékelése...",
     "recordLiveTake": "Élő Aréna felvétel",
-    "selectSavedTakeAria": "Válassz mentett VoiceForge felvételt beküldéshez",
+    "selectSavedTakeAria": "Válassz mentett Voice & Dub Forge felvételt beküldéshez",
     "orPickSaved": "-- Vagy válassz {{count}} mentett felvétel közül --",
     "submitTake": "Felvétel beküldése",
     "matchShowcasePrefix": "Meccs bemutató · {{code}} · {{language}}",
@@ -1055,7 +1055,7 @@
         "items": [
           "XLR/USB kondenzátormikrofon csomag",
           "Összecsukható akusztikai pajzs és pop-szűrő",
-          "VoiceForge szezon trófea és ajándékcsomag"
+          "Voice & Dub Forge szezon trófea és ajándékcsomag"
         ],
         "eligibilityNote": "Legalább 5 ellenőrzött Aréna meccs és tiszta csalásellenes audit szükséges."
       },
@@ -1081,7 +1081,7 @@
         "items": [
           "Rang 101–300: 25 USD felszerelés / Amazon / Play Store utalvány",
           "Rang 301–600: 15 USD hangkönyvtár és plugin kupon",
-          "Rang 601–1000: 10 USD VoiceForge szezonbérlet kupon"
+          "Rang 601–1000: 10 USD Voice & Dub Forge szezonbérlet kupon"
         ],
         "eligibilityNote": "Digitálisan kézbesítve az ellenőrzött e-mail címre a szezon zárása után 72 órán belül."
       },
@@ -1091,7 +1091,7 @@
     },
     "transportBroadcast": "BroadcastChannel + IndexedDB (valós idejű adapter)",
     "transportLocal": "Helyi tárhely szinkron adapter",
-    "acousticEngine": "VoiceForge akusztikai motor",
+    "acousticEngine": "Voice & Dub Forge akusztikai motor",
     "seasonTitle": "4. évad: Rezonancia Összecsapás",
     "seasonEndsLabel": "Vége: 2026. december 31.",
     "localStudioRegion": "Helyi stúdió",
@@ -1156,7 +1156,7 @@
       "micUnavailable": "Mikrofon API nem érhető el.",
       "liveTakeTitle": "{{handle}} élő Aréna felvétel",
       "liveTakeSubmitted": "Élő felvétel elemezve és beküldve! AI pontszám: {{score}}/100 ({{breaks}} hangtörés).",
-      "selectRecordingFirst": "Előbb válassz egy mentett VoiceForge Stúdió felvételt.",
+      "selectRecordingFirst": "Előbb válassz egy mentett Voice & Dub Forge Stúdió felvételt.",
       "noDecodableAudio": "A kiválasztott felvétel nem tartalmaz dekódolható hanganyagot.",
       "submittedTake": "Beküldve: „{{title}}”! AI pontszám: {{score}}/100 (állandóság {{constancy}}%, törések: {{breaks}}).",
       "attachedVideo": "Meccsvideó csatolva: „{{name}}” az Aréna színpadi lejátszóhoz.",
@@ -1233,7 +1233,7 @@
       "bannerVerifiedDesc": "{{provider}} · {{model}} — Kulcs ellenőrizve és használatra kész.",
       "bannerSavedLocalDesc": "{{provider}} · {{model}} — Ezen az eszközön tárolva online ellenőrzés nélkül.",
       "bannerUnverifiedDesc": "Még nem sikerült ellenőrizni ezt a(z) {{provider}} kulcsot. Ellenőrizd a kulcsot, vagy válaszd a Mentés teszt nélkül lehetőséget.",
-      "bannerMissingDesc": "Add hozzá saját API kulcsodat bármely AI szolgáltatóhoz a(z) {{context}} engedélyezéséhez. A VoiceForge közvetlenül a böngésződből fut, nem számít fel díjat és nem tárol kulcsokat szerveren.",
+      "bannerMissingDesc": "Add hozzá saját API kulcsodat bármely AI szolgáltatóhoz a(z) {{context}} engedélyezéséhez. A Voice & Dub Forge közvetlenül a böngésződből fut, nem számít fel díjat és nem tárol kulcsokat szerveren.",
       "contextAiFeatures": "AI funkciók",
       "statusVerifiedSaved": "Ellenőrizve és mentve",
       "statusSavedLocally": "Helyben mentve",
@@ -1352,7 +1352,7 @@
       "geminiQuota": "Gemini kéréslimit elérve a kulcsodon. Várj pár másodpercet vagy ellenőrizd a kvótát a Google AI Studio-ban.",
       "geminiNoAudioOut": "A Gemini natív hangkimenet nincs engedélyezve ezen az API kulcson vagy végponton.",
       "geminiNetwork": "Hálózati hiba a Gemini csatlakozásakor. Ellenőrizd az internetet és koppints az Újra gombra.",
-      "geminiModelUnavailable": "A kért Gemini modell nem érhető el ehhez a kulcshoz. A VoiceForge próbálkozott tartalék modellekkel — próbáld újra vagy állítsd be a VITE_GEMINI_TEXT_MODEL változót.",
+      "geminiModelUnavailable": "A kért Gemini modell nem érhető el ehhez a kulcshoz. A Voice & Dub Forge próbálkozott tartalék modellekkel — próbáld újra vagy állítsd be a VITE_GEMINI_TEXT_MODEL változót.",
       "geminiEmptyPayload": "A Gemini üres választ adott vissza ehhez: {{context}}.",
       "geminiUnreadablePayload": "A Gemini olvashatatlan {{context}} választ adott vissza. Próbáld újra.",
       "geminiProxyFailed": "A megosztott Gemini proxy sikertelen ({{status}}).",
@@ -1377,9 +1377,9 @@
   },
   "auth": {
     "modal": {
-      "signupTitle": "VoiceForge fiók létrehozása",
+      "signupTitle": "Voice & Dub Forge fiók létrehozása",
       "forgotTitle": "Jelszó visszaállítása",
-      "loginTitle": "Bejelentkezés a VoiceForge-ba",
+      "loginTitle": "Bejelentkezés a Voice & Dub Forge-ba",
       "subtitle": "Mentsd el stúdióprofilodat és hangfejlődésedet",
       "continueGoogle": "Folytatás Google-lal",
       "openingGoogle": "Google megnyitása...",
@@ -1480,7 +1480,7 @@
     }
   },
   "legal": {
-    "backHome": "Vissza a VoiceForge főoldalra",
+    "backHome": "Vissza a Voice & Dub Forge főoldalra",
     "lastUpdatedLabel": "Utoljára frissítve",
     "sendMessageHeading": "Stúdió üzenet küldése",
     "yourNameLabel": "Neved",
@@ -1499,11 +1499,11 @@
         "sections": [
           {
             "heading": "1. Adatgyűjtés és eszközengedélyek átláthatósága",
-            "body": "A VoiceForge (voice-forge.in) a személyes és eszközadatokat kizárólag a szinkron- és narrációs munkaállomásod működtetéséhez kezeli. Fiók-/profilazonosítókat (ellenőrzött e-mail cím és megjelenített név) csak akkor gyűjtünk, amikor kifejezetten regisztrálsz egy beállított hitelesítési szolgáltatónál. Kért eszközengedélyek: Mikrofon (élő hangfelvételhez, hangmagasság-telemetriához és gyakorlatokhoz, csak felvétel közben aktív), Kamera (opcionális, szájmozgás-szinkron és arckifejezés ellenőrzéshez, csak kézi bekapcsoláskor aktív), valamint böngésző tárhely (IndexedDB/localStorage) a felvételek és offline beállítások mentéséhez. A VoiceForge kizárólag Alkalmazásként és Adatkezelőként jár el, és NEM regisztrált „Consent Manager” szervezet."
+            "body": "A Voice & Dub Forge (voice-forge.in) a személyes és eszközadatokat kizárólag a szinkron- és narrációs munkaállomásod működtetéséhez kezeli. Fiók-/profilazonosítókat (ellenőrzött e-mail cím és megjelenített név) csak akkor gyűjtünk, amikor kifejezetten regisztrálsz egy beállított hitelesítési szolgáltatónál. Kért eszközengedélyek: Mikrofon (élő hangfelvételhez, hangmagasság-telemetriához és gyakorlatokhoz, csak felvétel közben aktív), Kamera (opcionális, szájmozgás-szinkron és arckifejezés ellenőrzéshez, csak kézi bekapcsoláskor aktív), valamint böngésző tárhely (IndexedDB/localStorage) a felvételek és offline beállítások mentéséhez. A Voice & Dub Forge kizárólag Alkalmazásként és Adatkezelőként jár el, és NEM regisztrált „Consent Manager” szervezet."
           },
           {
             "heading": "2. Szolgáltatói adatfeldolgozási felelősség és 18 év alatti védelem",
-            "body": "Még akkor is, ha harmadik fél felhős hitelesítési, adatbázis-, tárhely- vagy AI API szolgáltatók dolgoznak fel adatokat a VoiceForge nevében, a VoiceForge teljes mértékben felelős marad személyes adataid védelméért és a feldolgozás szigorú korlátozásáért. A VoiceForge szigorú 18 év alatti / gyermekadat-védelmet is alkalmaz: 18 év alatti felhasználókhoz ellenőrizhető szülői vagy gondviselői hozzájárulás szükséges, és szigorúan tiltjuk a kiskorúak viselkedéskövetését, profilozását és célzott hirdetését."
+            "body": "Még akkor is, ha harmadik fél felhős hitelesítési, adatbázis-, tárhely- vagy AI API szolgáltatók dolgoznak fel adatokat a Voice & Dub Forge nevében, a Voice & Dub Forge teljes mértékben felelős marad személyes adataid védelméért és a feldolgozás szigorú korlátozásáért. A Voice & Dub Forge szigorú 18 év alatti / gyermekadat-védelmet is alkalmaz: 18 év alatti felhasználókhoz ellenőrizhető szülői vagy gondviselői hozzájárulás szükséges, és szigorúan tiltjuk a kiskorúak viselkedéskövetését, profilozását és célzott hirdetését."
           },
           {
             "heading": "3. Felhasználói adatjogok, 90 napos panaszkezelés és meghatalmazott lehetősége",
@@ -1515,7 +1515,7 @@
           },
           {
             "heading": "5. Személyes több-szolgáltatós BYOK kulcsok és harmadik fél AI feltételek",
-            "body": "A VoiceForge nulla beépített fejlesztői AI kulccsal érkezik. Amikor saját kulcsot csatlakoztatsz (Google Gemini, Anthropic Claude, OpenAI, OpenRouter, Groq vagy egyéni OpenAI-kompatibilis végpont), a kulcs helyben marad a böngésződben, és közvetlenül HTTPS-en kommunikál a választott szolgáltatóval."
+            "body": "A Voice & Dub Forge nulla beépített fejlesztői AI kulccsal érkezik. Amikor saját kulcsot csatlakoztatsz (Google Gemini, Anthropic Claude, OpenAI, OpenRouter, Groq vagy egyéni OpenAI-kompatibilis végpont), a kulcs helyben marad a böngésződben, és közvetlenül HTTPS-en kommunikál a választott szolgáltatóval."
           }
         ]
       },
@@ -1526,15 +1526,15 @@
         "sections": [
           {
             "heading": "1. Stúdióhozzáférés, hiteles regisztráció és kifejezett hozzájárulás",
-            "body": "Fiók létrehozásával vagy a VoiceForge (voice-forge.in) használatával elfogadod, hogy valódi, nem eldobható e-mail címet és erős jelszót adsz meg, valamint előre bepipált hozzájárulás nélkül elfogadod ezeket a Feltételeket és az Adatvédelmi irányelveket. A VoiceForge Alkalmazásként és Adatkezelőként működik, és nem állítja, hogy törvényi „Consent Manager” lenne. 18 év alattiak csak ellenőrizhető szülői vagy gondviselői hozzájárulással regisztrálhatnak."
+            "body": "Fiók létrehozásával vagy a Voice & Dub Forge (voice-forge.in) használatával elfogadod, hogy valódi, nem eldobható e-mail címet és erős jelszót adsz meg, valamint előre bepipált hozzájárulás nélkül elfogadod ezeket a Feltételeket és az Adatvédelmi irányelveket. A Voice & Dub Forge Alkalmazásként és Adatkezelőként működik, és nem állítja, hogy törvényi „Consent Manager” lenne. 18 év alattiak csak ellenőrizhető szülői vagy gondviselői hozzájárulással regisztrálhatnak."
           },
           {
             "heading": "2. Hanggyakorlási hatókör és felelős hangetika",
-            "body": "A VoiceForge kizárólag jogszerű kreatív, oktatási, akadálymentesítési és lokalizációs célokra biztosít hanggyakorló, szinkronizáló, sávszeparáló és edzői eszközöket. Vállalod, hogy soha nem használod a felvételeket vagy módosított hangokat valós személyek csalárd, rágalmazó, zaklató vagy megtévesztő megszemélyesítésére."
+            "body": "A Voice & Dub Forge kizárólag jogszerű kreatív, oktatási, akadálymentesítési és lokalizációs célokra biztosít hanggyakorló, szinkronizáló, sávszeparáló és edzői eszközöket. Vállalod, hogy soha nem használod a felvételeket vagy módosított hangokat valós személyek csalárd, rágalmazó, zaklató vagy megtévesztő megszemélyesítésére."
           },
           {
             "heading": "3. Felhasználói média tulajdonjog, harmadik fél szolgáltatók és fióktörlés",
-            "body": "Teljes tulajdonjogot és szerzői jogi felelősséget tartasz fenn az importált és exportált hang-, szöveg- és videófájlok felett. Harmadik fél felhős szolgáltatók esetén a VoiceForge felelős a szerződéses adatvédelmi garanciákért. Fiókodat bármikor véglegesen törölheted a Felhasználói profil -> Fiók törlése menüpontban."
+            "body": "Teljes tulajdonjogot és szerzői jogi felelősséget tartasz fenn az importált és exportált hang-, szöveg- és videófájlok felett. Harmadik fél felhős szolgáltatók esetén a Voice & Dub Forge felelős a szerződéses adatvédelmi garanciákért. Fiókodat bármikor véglegesen törölheted a Felhasználói profil -> Fiók törlése menüpontban."
           },
           {
             "heading": "4. Személyes BYOK API kulcsok, felelősségkizárás és panaszkezelés",
@@ -1549,7 +1549,7 @@
         "sections": [
           {
             "heading": "Hangegészségügyi és orvosi figyelmeztetés",
-            "body": "A VoiceForge oktatási célú szinkron- és narrációs gyakorlóeszközöket kínál, nem orvosi vagy logopédiai tanácsadást. Rekedség, torokfájás vagy hangfáradtság esetén azonnal pihentesd a hangod, és fordulj fül-orr-gégészhez vagy logopédushoz."
+            "body": "A Voice & Dub Forge oktatási célú szinkron- és narrációs gyakorlóeszközöket kínál, nem orvosi vagy logopédiai tanácsadást. Rekedség, torokfájás vagy hangfáradtság esetén azonnal pihentesd a hangod, és fordulj fül-orr-gégészhez vagy logopédushoz."
           },
           {
             "heading": "AI értékelési és böngészős sávszeparálási figyelmeztetés",
@@ -1559,12 +1559,12 @@
       },
       "about": {
         "id": "about",
-        "title": "A VoiceForge-ról",
+        "title": "A Voice & Dub Forge-ról",
         "updatedAt": "2026. december 11.",
         "sections": [
           {
             "heading": "Küldetésünk",
-            "body": "A VoiceForge (voice-forge.in) szinkronszínészeket, narrátorokat, többnyelvű előadókat és tartalomgyártókat lát el egy teljes, böngészőben futó hang- és szinkrongyakorló munkaállomással."
+            "body": "A Voice & Dub Forge (voice-forge.in) szinkronszínészeket, narrátorokat, többnyelvű előadókat és tartalomgyártókat lát el egy teljes, böngészőben futó hang- és szinkrongyakorló munkaállomással."
           }
         ]
       },
@@ -1584,8 +1584,8 @@
   "pwa": {
     "installBtn": "Alkalmazás telepítése",
     "installIosBtn": "Telepítés",
-    "modalTitle": "VoiceForge telepítése",
-    "modalSubtitle": "Futtasd a VoiceForge-ot önálló alkalmazásként számítógépen vagy mobilon.",
+    "modalTitle": "Voice & Dub Forge telepítése",
+    "modalSubtitle": "Futtasd a Voice & Dub Forge-ot önálló alkalmazásként számítógépen vagy mobilon.",
     "closeAria": "Telepítési útmutató bezárása",
     "iosTitle": "iPhone és iPad (Safari)",
     "iosStep1Prefix": "Koppints a",
@@ -1599,7 +1599,7 @@
     "iosStep3Suffix": "gombra a teljes képernyős indításhoz.",
     "desktopTitle": "Asztali gép (Chrome / Edge)",
     "desktopDescPrefix": "Kattints a telepítés ikonra a címsorban, vagy nyisd meg a böngésző menüjét és válaszd a",
-    "desktopKey": "VoiceForge telepítése",
+    "desktopKey": "Voice & Dub Forge telepítése",
     "mobileTitle": "Mobil (Android és iOS)",
     "mobileDesc1": "Androidos Chrome-ban válaszd a",
     "mobileAndroidKey": "Hozzáadás a kezdőképernyőhöz",

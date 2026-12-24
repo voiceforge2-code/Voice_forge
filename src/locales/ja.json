@@ -138,14 +138,14 @@
     "coachEmptyPrompt": "上でテイクを録音または選択すると、演技の分析を行えます。",
     "coachMissingTitle": "改善ポイントとアドバイス",
     "byokBannerTitle": "AIプロバイダーを接続",
-    "byokBannerDesc": "VoiceForgeはサーバーにキーを保存しません。お手持ちのGemini、Claude、OpenAI、OpenRouter、またはカスタムキーをローカルで登録できます。",
+    "byokBannerDesc": "Voice & Dub Forgeはサーバーにキーを保存しません。お手持ちのGemini、Claude、OpenAI、OpenRouter、またはカスタムキーをローカルで登録できます。",
     "apiSettingsBtn": "API設定",
     "getAiApiKeyBtn": "AI APIキーを取得",
     "howToGetKeyToggle": "APIキーガイド・設定手順",
     "byokTutorialTitle": "AI APIキー ガイド・セットアップ（4ステップ）",
     "byokStep1": "下の「API取得 (Get API)」リンクから各プロバイダーにログインし、APIキーを作成・コピーします。",
     "byokStep2": "プロバイダーを選択し、Model ID（OpenRouterやカスタム/プロキシ利用時はBase URLも）を入力します。",
-    "byokStep3": "VoiceForgeにキーを貼り付け、接続テストを実行します。",
+    "byokStep3": "Voice & Dub Forgeにキーを貼り付け、接続テストを実行します。",
     "byokStep4": "端末にローカル保存します（CORSでブロックされる場合はHTTPSプロキシをBase URLに設定）。",
     "pasteFromClipboardBtn": "クリップボードから貼付",
     "clipboardBlockedHint": "クリップボードへのアクセスがブロックされました。入力欄へ手動で貼り付けてください。",
@@ -204,8 +204,8 @@
     "arenaLeaderboardTab": "ランキング",
     "installAppBtn": "アプリをインストール",
     "installIosBtn": "インストール",
-    "installModalTitle": "VoiceForgeをインストール",
-    "installModalSubtitle": "PCやスマートフォンで独立したアプリとしてVoiceForgeを起動できます。",
+    "installModalTitle": "Voice & Dub Forgeをインストール",
+    "installModalSubtitle": "PCやスマートフォンで独立したアプリとしてVoice & Dub Forgeを起動できます。",
     "targetPrefix": "目標",
     "sampleLineLabel": "サンプル台詞",
     "portalStudioDesc": "ライブアフレコブース、ピッチ解析＆AIコーチ",
@@ -236,7 +236,7 @@
     "customPromptPlaceholder": "作りたいシーン、キャラクターの掛け合い、オーディション課題などを入力してください...",
     "launchDrillBtn": "録音セッションを開始",
     "freestyleTitle": "フリースタイル録音モード有効",
-    "freestyleDesc": "台本は不要です。自由な演技、発声、セリフを録音すると、VoiceForgeが音程の安定性・声割れ・喉の力み・呼吸の支え・ダイナミックレンジを直接計測します。",
+    "freestyleDesc": "台本は不要です。自由な演技、発声、セリフを録音すると、Voice & Dub Forgeが音程の安定性・声割れ・喉の力み・呼吸の支え・ダイナミックレンジを直接計測します。",
     "freestyleClearBtn": "フリースタイル（台本を消去）",
     "chartScoreTitle": "スコア推移とピッチ安定性",
     "chartWpmTitle": "発話スピード (WPM)",
@@ -257,7 +257,7 @@
     "settingsOfflineTitle": "100%オフライン動作（APIキー不要）",
     "settingsOfflineDesc": "マイク録音、ライブピッチ/dB計測、キャラプリセット、ボイスFXラック、マルチトラック動画編集、ボーカル分離、WAV/MP3/WebM書き出し、音声合成はAPIキーなしでオフライン動作します。",
     "settingsPwaTitle": "クロスプラットフォーム・アプリ導入 (PWA)",
-    "settingsPwaDesc": "Windows、macOS、Android、iOSにVoiceForgeをインストールすると、全画面のスタンドアロンスタジオとして利用でき、ガイドもオフラインキャッシュされます。",
+    "settingsPwaDesc": "Windows、macOS、Android、iOSにVoice & Dub Forgeをインストールすると、全画面のスタンドアロンスタジオとして利用でき、ガイドもオフラインキャッシュされます。",
     "settingsStorageTitle": "ローカルストレージ",
     "settingsStorageSavedTakes": "件の保存済みボイステイク",
     "allGuidesTab": "すべてのガイド",
@@ -267,11 +267,11 @@
     "doneBtn": "完了"
   },
   "meta": {
-    "appTitle": "VoiceForge — AI声優・アフレコ練習スタジオ",
-    "appTitleTab": "{{tab}} · VoiceForge",
+    "appTitle": "Voice & Dub Forge — AI声優・アフレコ練習スタジオ",
+    "appTitleTab": "{{tab}} · Voice & Dub Forge",
     "offlineBanner": "オフラインモード — キャッシュされたガイドとローカル音声編集機能は引き続き利用できます。",
     "reloadStudio": "スタジオを再読み込み",
-    "initError": "VoiceForge スタジオ初期化エラー",
+    "initError": "Voice & Dub Forge スタジオ初期化エラー",
     "targetArchetypePrefix": "目標スタイル: {{target}}。{{summary}}",
     "day_one": "日",
     "day_other": "日",
@@ -296,7 +296,7 @@
   "header": {
     "primaryNav": "メインナビゲーション",
     "mobileNav": "モバイル下部ナビゲーション",
-    "logoAlt": "VoiceForge ロゴ",
+    "logoAlt": "Voice & Dub Forge ロゴ",
     "signInBtn": "サインイン",
     "openSettingsAria": "スタジオ設定を開く",
     "verifiedTooltip": "{{email}}（認証済み）",
@@ -348,7 +348,7 @@
     "freestyleHint": "キャラクターになりきって思い切り発声してください。ボイスコーチがピッチの安定性、息の支え、声割れ、声の通りを判定します。",
     "freestyleClearBtn": "フリースタイルモード（台本クリア）",
     "freestyleActiveTitle": "フリースタイル音声モード有効",
-    "freestyleActiveDesc": "台本は不要です。自由な演技やセリフを録音すると、VoiceForgeが声から直接ピッチ安定性・声割れ・喉の緊張・息の支え・ダイナミックレンジを解析します。",
+    "freestyleActiveDesc": "台本は不要です。自由な演技やセリフを録音すると、Voice & Dub Forgeが声から直接ピッチ安定性・声割れ・喉の緊張・息の支え・ダイナミックレンジを解析します。",
     "importAudioAria": "ローカル音声録音ファイルを読み込む",
     "deleteTakeAria": "保存済みテイクを削除: {{title}}",
     "exportFormatAria": "音声書き出し形式",
@@ -362,7 +362,7 @@
     "uploadVideoFirst": "セリフキューを検出する前に、まず動画クリップをアップロードしてください。",
     "detectCuesFailed": "このクリップから台本キューを検出できませんでした。もう一度お試しください。",
     "micApiUnavailable": "このブラウザー環境ではマイク録音APIを利用できません。",
-    "micDefaultName": "[VoiceForge マイク]",
+    "micDefaultName": "[Voice & Dub Forge マイク]",
     "takeTitlePattern": "{{scene}} · テイク {{num}}",
     "pitchCrackHint": "ピッチ割れ ({{jump}} st) — 呼気の流れを安定させましょう。",
     "vocalDropoutHint": "高負荷時に声が途切れました — ピークまで息の支えを保ちましょう。",
@@ -622,7 +622,7 @@
     "fxBadgeMod": "変調 {{val}}Hz"
   },
   "videoEditor": {
-    "defaultEditTitle": "VoiceForge 動画編集",
+    "defaultEditTitle": "Voice & Dub Forge 動画編集",
     "editClipHeading": "編集中: {{name}}",
     "defaultClipName": "クリップ 1",
     "mainVideoName": "メイン動画",
@@ -876,7 +876,7 @@
     "defaultSpeaker": "演者"
   },
   "arena": {
-    "heroTitle": "VoiceForge 対戦アリーナ",
+    "heroTitle": "Voice & Dub Forge 対戦アリーナ",
     "heroSubtitle": "1v1〜8v8 スクワッドボイスバトル · ハイブリッドAI採点＋コミュニティ投票 · シーズンランキング報酬",
     "yourRankPrefix": "あなたの順位 #{{rank}}",
     "handleAria": "パフォーマーハンドル名",
@@ -941,7 +941,7 @@
     "stopAndScore": "停止して採点",
     "scoringVocal": "ボーカル音声を採点中...",
     "recordLiveTake": "ライブでアリーナ録音",
-    "selectSavedTakeAria": "提出する保存済みVoiceForgeテイクを選択",
+    "selectSavedTakeAria": "提出する保存済みVoice & Dub Forgeテイクを選択",
     "orPickSaved": "-- または保存済みスタジオテイク ({{count}}件) から選択 --",
     "submitTake": "テイクを提出",
     "matchShowcasePrefix": "マッチショーケース · {{code}} · {{language}}",
@@ -1055,7 +1055,7 @@
         "items": [
           "放送用 XLR/USB コンデンサーマイクバンドル",
           "折りたたみ式アコースティックブースシールド＆ポップフィルター",
-          "VoiceForge シーズントロフィープレート＆クリエイターグッズボックス"
+          "Voice & Dub Forge シーズントロフィープレート＆クリエイターグッズボックス"
         ],
         "eligibilityNote": "検証済みアリーナ対戦5戦以上＆クリーンな不正防止音声監査が必要です。"
       },
@@ -1081,7 +1081,7 @@
         "items": [
           "順位 101–300: $25 クリエイター機材＆Amazon/Play Storeギフト券",
           "順位 301–600: $15 サウンドライブラリ＆プラグインストアクーポン",
-          "順位 601–1000: $10 VoiceForge シーズンパス＆クーポンコード"
+          "順位 601–1000: $10 Voice & Dub Forge シーズンパス＆クーポンコード"
         ],
         "eligibilityNote": "シーズン終了後72時間以内に認証済みアカウントメール宛てにデジタル送付されます。"
       },
@@ -1091,7 +1091,7 @@
     },
     "transportBroadcast": "BroadcastChannel + IndexedDB（リアルタイム対応アダプター）",
     "transportLocal": "ローカルストレージ同期アダプター",
-    "acousticEngine": "VoiceForge 音響エンジン",
+    "acousticEngine": "Voice & Dub Forge 音響エンジン",
     "seasonTitle": "シーズン4: レゾナンスクラッシュ",
     "seasonEndsLabel": "2026年12月31日終了",
     "localStudioRegion": "ローカルスタジオ",
@@ -1156,7 +1156,7 @@
       "micUnavailable": "マイクAPIを利用できません。",
       "liveTakeTitle": "{{handle}} ライブアリーナテイク",
       "liveTakeSubmitted": "ライブアリーナテイクを解析＆提出しました！AI音声認識スコア: {{score}}/100（ブレイク {{breaks}}回）。",
-      "selectRecordingFirst": "先に保存済みのVoiceForgeスタジオ録音を選択してください。",
+      "selectRecordingFirst": "先に保存済みのVoice & Dub Forgeスタジオ録音を選択してください。",
       "noDecodableAudio": "選択された録音にデコード可能な音声データがありません。",
       "submittedTake": "「{{title}}」を提出しました！AI音声認識スコア: {{score}}/100（安定率 {{constancy}}%、ブレイク: {{breaks}}）。",
       "attachedVideo": "対戦動画「{{name}}」をアリーナステージプレーヤーに添付しました。",
@@ -1233,7 +1233,7 @@
       "bannerVerifiedDesc": "{{provider}} · {{model}} — キーの確認が完了し、利用可能です。",
       "bannerSavedLocalDesc": "{{provider}} · {{model}} — オンライン確認なしでこの端末に保存されています。",
       "bannerUnverifiedDesc": "この {{provider}} キーをまだ確認できませんでした。キーを再確認するか「テストせず保存」をお選びください。",
-      "bannerMissingDesc": "{{context}} を有効にするには、任意のAIプロバイダーのご自身のAPIキーを追加してください。VoiceForgeはブラウザー上で直接動作し、手数料の請求やサーバーでのキー保存は一切行いません。",
+      "bannerMissingDesc": "{{context}} を有効にするには、任意のAIプロバイダーのご自身のAPIキーを追加してください。Voice & Dub Forgeはブラウザー上で直接動作し、手数料の請求やサーバーでのキー保存は一切行いません。",
       "contextAiFeatures": "AI機能",
       "statusVerifiedSaved": "確認済み＆保存完了",
       "statusSavedLocally": "ローカル保存済み",
@@ -1352,7 +1352,7 @@
       "geminiQuota": "BYOKキーでGeminiのレート制限に達しました。数秒待って再試行するか、Google AI Studioでクォータを確認してください。",
       "geminiNoAudioOut": "このAPIキーまたはエンドポイントではGeminiネイティブ音声出力が有効になっていません。",
       "geminiNetwork": "Geminiへの接続中にネットワークエラーが発生しました。インターネット接続を確認して「再試行」を押してください。",
-      "geminiModelUnavailable": "指定されたGeminiモデルはこのAPIキーでは利用できません。VoiceForgeは自動的に代替モデルを試行しましたが解決しなかったため、再試行するか VITE_GEMINI_TEXT_MODEL を設定してください。",
+      "geminiModelUnavailable": "指定されたGeminiモデルはこのAPIキーでは利用できません。Voice & Dub Forgeは自動的に代替モデルを試行しましたが解決しなかったため、再試行するか VITE_GEMINI_TEXT_MODEL を設定してください。",
       "geminiEmptyPayload": "Gemini が {{context}} に対して空の応答を返しました。",
       "geminiUnreadablePayload": "Gemini が読み取れない {{context}} ペイロードを返しました。もう一度お試しください。",
       "geminiProxyFailed": "共有Geminiプロキシが失敗しました ({{status}})。",
@@ -1377,9 +1377,9 @@
   },
   "auth": {
     "modal": {
-      "signupTitle": "VoiceForge アカウント作成",
+      "signupTitle": "Voice & Dub Forge アカウント作成",
       "forgotTitle": "パスワードのリセット",
-      "loginTitle": "VoiceForge にサインイン",
+      "loginTitle": "Voice & Dub Forge にサインイン",
       "subtitle": "スタジオプロフィールと発声の成長記録を保存",
       "continueGoogle": "Google で続行",
       "openingGoogle": "Google を開いています...",
@@ -1480,7 +1480,7 @@
     }
   },
   "legal": {
-    "backHome": "VoiceForge ホームに戻る",
+    "backHome": "Voice & Dub Forge ホームに戻る",
     "lastUpdatedLabel": "最終更新日",
     "sendMessageHeading": "スタジオへメッセージを送信",
     "yourNameLabel": "お名前",
@@ -1499,11 +1499,11 @@
         "sections": [
           {
             "heading": "1. データ収集と端末権限の透明性",
-            "body": "VoiceForge（voice-forge.in）は、お客様のアフレコ・吹き替えワークステーションを動作させる目的に限定して個人情報および端末データを処理します。アカウント／プロフィール識別子（認証済みメールアドレスおよび表示名）は、設定された認証プロバイダーを通じてお客様が明示的に登録した場合にのみ収集されます。要求する端末権限は次のとおりです：マイク（ライブ音声録音、ピッチテレメトリ、練習ドリルに使用され、録音中のみ厳格に有効）、カメラ（任意。リップシンクや表情確認のために手動で有効化した際のみ動作）、およびスタジオテイクやオフライン設定を保存するためのブラウザーストレージ（IndexedDB / localStorage）。VoiceForgeはアプリケーションおよびデータ管理者（Data Fiduciary）としてのみ機能し、登録済みの「Consent Manager（同意管理事業者）」としての役割を担うものではなく、そのように主張することもありません。"
+            "body": "Voice & Dub Forge（voice-forge.in）は、お客様のアフレコ・吹き替えワークステーションを動作させる目的に限定して個人情報および端末データを処理します。アカウント／プロフィール識別子（認証済みメールアドレスおよび表示名）は、設定された認証プロバイダーを通じてお客様が明示的に登録した場合にのみ収集されます。要求する端末権限は次のとおりです：マイク（ライブ音声録音、ピッチテレメトリ、練習ドリルに使用され、録音中のみ厳格に有効）、カメラ（任意。リップシンクや表情確認のために手動で有効化した際のみ動作）、およびスタジオテイクやオフライン設定を保存するためのブラウザーストレージ（IndexedDB / localStorage）。Voice & Dub Forgeはアプリケーションおよびデータ管理者（Data Fiduciary）としてのみ機能し、登録済みの「Consent Manager（同意管理事業者）」としての役割を担うものではなく、そのように主張することもありません。"
           },
           {
             "heading": "2. 委託先処理の責任と18歳未満の保護措置",
-            "body": "第三者のクラウド認証、データベース、ストレージ、またはAIプロバイダーAPIがVoiceForgeに代わってデータを処理する場合であっても、VoiceForgeはお客様の個人データを保護し、処理を明示されたスタジオ目的に厳格に限定する完全な責任と説明責任を負います。またVoiceForgeは厳格な18歳未満／児童データ保護措置を実施しています：18歳未満のユーザーが登録するには保護者または法定代理人の確認可能な同意が必要であり、未成年者を対象とした行動トラッキング、プロファイリング、ターゲティング広告を厳禁します。"
+            "body": "第三者のクラウド認証、データベース、ストレージ、またはAIプロバイダーAPIがVoice & Dub Forgeに代わってデータを処理する場合であっても、Voice & Dub Forgeはお客様の個人データを保護し、処理を明示されたスタジオ目的に厳格に限定する完全な責任と説明責任を負います。またVoice & Dub Forgeは厳格な18歳未満／児童データ保護措置を実施しています：18歳未満のユーザーが登録するには保護者または法定代理人の確認可能な同意が必要であり、未成年者を対象とした行動トラッキング、プロファイリング、ターゲティング広告を厳禁します。"
           },
           {
             "heading": "3. ユーザーのデータ権利、90日以内の苦情解決と指名者（Nominee）オプション",
@@ -1515,7 +1515,7 @@
           },
           {
             "heading": "5. 個人用マルチプロバイダーBYOKキーと第三者AI規約",
-            "body": "VoiceForgeには開発者用のAIキーが一切埋め込まれていません。お客様自身のキー（Google Gemini、Anthropic Claude、OpenAI、OpenRouter、Groq、またはカスタムOpenAI互換エンドポイント）を接続した場合、そのキーはお使いのブラウザー内にローカル保存され、選択されたプロバイダーとHTTPS経由で直接通信します。"
+            "body": "Voice & Dub Forgeには開発者用のAIキーが一切埋め込まれていません。お客様自身のキー（Google Gemini、Anthropic Claude、OpenAI、OpenRouter、Groq、またはカスタムOpenAI互換エンドポイント）を接続した場合、そのキーはお使いのブラウザー内にローカル保存され、選択されたプロバイダーとHTTPS経由で直接通信します。"
           }
         ]
       },
@@ -1526,15 +1526,15 @@
         "sections": [
           {
             "heading": "1. スタジオへのアクセス、正規登録と明示的同意",
-            "body": "アカウントを作成またはVoiceForge（voice-forge.in）を利用することにより、お客様は使い捨てではない正規のメールアドレスと強力なパスワードを提供すること、ならびに事前チェックのない明示的な操作によって本利用規約およびプライバシーポリシーに同意することに承諾するものとします。VoiceForgeはアプリケーションおよびデータ管理者（Data Fiduciary）として運営されており、法的な「Consent Manager」として機能するものではありません。18歳未満のユーザーは、確認可能な保護者または法定代理人の同意がある場合に限りアカウントを作成できます。"
+            "body": "アカウントを作成またはVoice & Dub Forge（voice-forge.in）を利用することにより、お客様は使い捨てではない正規のメールアドレスと強力なパスワードを提供すること、ならびに事前チェックのない明示的な操作によって本利用規約およびプライバシーポリシーに同意することに承諾するものとします。Voice & Dub Forgeはアプリケーションおよびデータ管理者（Data Fiduciary）として運営されており、法的な「Consent Manager」として機能するものではありません。18歳未満のユーザーは、確認可能な保護者または法定代理人の同意がある場合に限りアカウントを作成できます。"
           },
           {
             "heading": "2. 音声練習の範囲と責任あるボイス倫理",
-            "body": "VoiceForgeは、合法的な創作、教育、アクセシビリティ、およびローカライズ業務のみを目的として、発声練習、吹き替え同期、ステム分離、スピーチコーチングツールを提供します。お客様は、詐欺、名誉毀損、ハラスメント、同意なき欺瞞、または知的財産権侵害のために実在の人物になりすます目的で、録音、吹き替え、またはボイスチェンジ出力を使用しないことに同意するものとします。"
+            "body": "Voice & Dub Forgeは、合法的な創作、教育、アクセシビリティ、およびローカライズ業務のみを目的として、発声練習、吹き替え同期、ステム分離、スピーチコーチングツールを提供します。お客様は、詐欺、名誉毀損、ハラスメント、同意なき欺瞞、または知的財産権侵害のために実在の人物になりすます目的で、録音、吹き替え、またはボイスチェンジ出力を使用しないことに同意するものとします。"
           },
           {
             "heading": "3. ユーザーメディアの所有権、外部委託先とアカウント削除",
-            "body": "お客様が読み込むまたは書き出す音声、台本、動画ファイルの完全な所有権および著作権上の責任はお客様に帰属します。第三者のクラウド認証やストレージ事業者が設定されている場合でも、契約上のデータ保護措置を確保する責任は引き続きVoiceForgeが負います。お客様は「ユーザープロフィール -> アカウント削除」からいつでもアカウントを永久に削除し、ローカルのスタジオ記録を消去することができます。"
+            "body": "お客様が読み込むまたは書き出す音声、台本、動画ファイルの完全な所有権および著作権上の責任はお客様に帰属します。第三者のクラウド認証やストレージ事業者が設定されている場合でも、契約上のデータ保護措置を確保する責任は引き続きVoice & Dub Forgeが負います。お客様は「ユーザープロフィール -> アカウント削除」からいつでもアカウントを永久に削除し、ローカルのスタジオ記録を消去することができます。"
           },
           {
             "heading": "4. 個人用BYOK APIキー、免責事項と苦情解決",
@@ -1549,7 +1549,7 @@
         "sections": [
           {
             "heading": "声の健康および医療に関するご注意",
-            "body": "VoiceForgeは教育目的のナレーション・吹き替え練習ツールを提供するものであり、医学的または臨床的な言語聴覚療法の助言を提供するものではありません。声がれ、喉の痛み、または発声疲労を感じた場合は、直ちに発声を休止し、専門の耳鼻咽喉科医または言語聴覚士にご相談ください。"
+            "body": "Voice & Dub Forgeは教育目的のナレーション・吹き替え練習ツールを提供するものであり、医学的または臨床的な言語聴覚療法の助言を提供するものではありません。声がれ、喉の痛み、または発声疲労を感じた場合は、直ちに発声を休止し、専門の耳鼻咽喉科医または言語聴覚士にご相談ください。"
           },
           {
             "heading": "AI評価およびブラウザー上のステム分離に関するご注意",
@@ -1559,12 +1559,12 @@
       },
       "about": {
         "id": "about",
-        "title": "VoiceForge について",
+        "title": "Voice & Dub Forge について",
         "updatedAt": "2026年12月11日",
         "sections": [
           {
             "heading": "私たちのミッション",
-            "body": "VoiceForge（voice-forge.in）は、声優、吹き替えアーティスト、多言語ナレーター、コンテンツクリエイターに向けて、ブラウザー上で完結する本格的なボイスオーバー＆アフレコ練習ワークステーションを提供します。"
+            "body": "Voice & Dub Forge（voice-forge.in）は、声優、吹き替えアーティスト、多言語ナレーター、コンテンツクリエイターに向けて、ブラウザー上で完結する本格的なボイスオーバー＆アフレコ練習ワークステーションを提供します。"
           }
         ]
       },
@@ -1584,8 +1584,8 @@
   "pwa": {
     "installBtn": "アプリをインストール",
     "installIosBtn": "インストール",
-    "modalTitle": "VoiceForge をインストール",
-    "modalSubtitle": "PCやスマートフォンで独立したアプリとしてVoiceForgeを起動できます。",
+    "modalTitle": "Voice & Dub Forge をインストール",
+    "modalSubtitle": "PCやスマートフォンで独立したアプリとしてVoice & Dub Forgeを起動できます。",
     "closeAria": "インストールガイドを閉じる",
     "iosTitle": "iPhone・iPad (Safari)",
     "iosStep1Prefix": "Safariツールバーの",
@@ -1596,10 +1596,10 @@
     "iosStep2Suffix": "を選択します。",
     "iosStep3Prefix": "右上の",
     "iosStep3Key": "追加",
-    "iosStep3Suffix": "をタップしてVoiceForgeを全画面で起動します。",
+    "iosStep3Suffix": "をタップしてVoice & Dub Forgeを全画面で起動します。",
     "desktopTitle": "デスクトップ (Chrome / Edge)",
     "desktopDescPrefix": "アドレスバーのインストールアイコンをクリックするか、ブラウザーメニューから次を選択してください:",
-    "desktopKey": "VoiceForge をインストール",
+    "desktopKey": "Voice & Dub Forge をインストール",
     "mobileTitle": "モバイル (Android & iOS)",
     "mobileDesc1": "Android版Chromeでは",
     "mobileAndroidKey": "ホーム画面に追加",

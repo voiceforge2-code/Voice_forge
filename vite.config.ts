@@ -15,6 +15,7 @@ export default defineConfig(() => {
         injectRegister: null,
         manifestFilename: 'manifest.json',
         includeAssets: [
+          'icon.svg',
           'favicon.ico',
           'favicon-32x32.png',
           'voiceforge-logo.png',
@@ -23,9 +24,9 @@ export default defineConfig(() => {
         ],
         manifest: {
           id: '/',
-          name: 'VoiceForge Studio',
-          short_name: 'VoiceForge',
-          description: 'AI Voice-Over & Dubbing Practice Studio PWA',
+          name: 'Voice & Dub Forge - AI Vocal Studio',
+          short_name: 'Voice & Dub Forge',
+          description: 'Professional AI vocal editing, dubbing, and audio creation workspace.',
           theme_color: '#0B0F17',
           background_color: '#0B0F17',
           display: 'standalone',

@@ -138,7 +138,7 @@
     "coachEmptyPrompt": "AI Coach review unlock karne ke liye upar take record ya select karein.",
     "coachMissingTitle": "Fixes & Suggestions",
     "byokBannerTitle": "Apna AI API Key Connect Karein",
-    "byokBannerDesc": "VoiceForge mein koi hidden keys nahi hain. Gemini, Claude, OpenAI ya OpenRouter key add karein.",
+    "byokBannerDesc": "Voice & Dub Forge mein koi hidden keys nahi hain. Gemini, Claude, OpenAI ya OpenRouter key add karein.",
     "apiSettingsBtn": "Provider Settings",
     "getAiApiKeyBtn": "API Key Paayein",
     "howToGetKeyToggle": "Setup Guide (4 Steps)",
@@ -197,14 +197,14 @@
     "endpointLabel": "Endpoint",
     "customCompatibleSummary": "Editable Base URL aur Model ID ke saath Custom / OpenAI-compatible endpoints supported hain.",
     "corsProxyNote": "Direct browser calls require CORS; proxy use karein agar endpoint browser requests block karta hai.",
-    "arenaTitle": "VoiceForge Arena",
+    "arenaTitle": "Voice & Dub Forge Arena",
     "arenaSubtitle": "1v1 se 8v8 squad voice battles · 60% AI score + 40% peer votes · Season rewards",
     "arenaRoomsTab": "Squad Rooms (1v1–8v8)",
     "arenaStageTab": "Stage & Voting",
     "arenaLeaderboardTab": "Leaderboard & Rewards",
     "installAppBtn": "App Install Karein",
     "installIosBtn": "Install",
-    "installModalTitle": "VoiceForge App Install Karein",
+    "installModalTitle": "Voice & Dub Forge App Install Karein",
     "installModalSubtitle": "Desktop ya mobile par standalone app ki tarah use karein.",
     "targetPrefix": "Target",
     "sampleLineLabel": "Sample Line",
@@ -236,7 +236,7 @@
     "customPromptPlaceholder": "Custom scene, character dialogue ya audition prompt describe karein...",
     "launchDrillBtn": "Vocal Session Launch Karein",
     "freestyleTitle": "Freestyle Audio Mode Chalu Hai",
-    "freestyleDesc": "No script needed. Freestyle bolein ya emote karein — VoiceForge pitch stability aur energy measure karega.",
+    "freestyleDesc": "No script needed. Freestyle bolein ya emote karein — Voice & Dub Forge pitch stability aur energy measure karega.",
     "freestyleClearBtn": "Freestyle Mode (Script Hatayein)",
     "chartScoreTitle": "Score Growth & Pitch Stability",
     "chartWpmTitle": "Delivery Pace (Words Per Minute)",
@@ -257,7 +257,7 @@
     "settingsOfflineTitle": "100% Offline Kaam Karta Hai (Key Zaroori Nahi)",
     "settingsOfflineDesc": "Mic recording, live pitch/dB telemetry, character presets, Voice FX rack, multi-track Video Editor, Vocal Stem Splitter, WAV/MP3/WebM export aur speech synthesis offline chalte hain bina kisi API key ke.",
     "settingsPwaTitle": "Cross-Platform App Install Karein (PWA)",
-    "settingsPwaDesc": "VoiceForge ko Windows, macOS, Android aur iOS par standalone studio access ke liye install karein.",
+    "settingsPwaDesc": "Voice & Dub Forge ko Windows, macOS, Android aur iOS par standalone studio access ke liye install karein.",
     "settingsStorageTitle": "Local Storage",
     "settingsStorageSavedTakes": "saved vocal takes",
     "allGuidesTab": "All Guides",
@@ -267,11 +267,11 @@
     "doneBtn": "Done"
   },
   "meta": {
-    "appTitle": "VoiceForge — AI Voice-Over aur Dubbing Practice Studio",
-    "appTitleTab": "{{tab}} · VoiceForge",
+    "appTitle": "Voice & Dub Forge — AI Voice-Over aur Dubbing Practice Studio",
+    "appTitleTab": "{{tab}} · Voice & Dub Forge",
     "offlineBanner": "Offline Mode — Cached guides aur local audio editor abhi bhi available hain.",
     "reloadStudio": "Studio Reload Karein",
-    "initError": "VoiceForge Studio Shuru Karne Mein Error",
+    "initError": "Voice & Dub Forge Studio Shuru Karne Mein Error",
     "targetArchetypePrefix": "Target style: {{target}}. {{summary}}",
     "day_one": "Din",
     "day_other": "Din",
@@ -296,7 +296,7 @@
   "header": {
     "primaryNav": "Main navigation",
     "mobileNav": "Mobile bottom navigation",
-    "logoAlt": "VoiceForge Logo",
+    "logoAlt": "Voice & Dub Forge Logo",
     "signInBtn": "Sign In",
     "openSettingsAria": "Studio Settings kholein",
     "verifiedTooltip": "{{email}} (Verified)",
@@ -348,7 +348,7 @@
     "freestyleHint": "Pure character mood mein khulkar bolein ya emote karein — Voice Coach pitch stability, breath support, breaks aur projection check karta hai.",
     "freestyleClearBtn": "Freestyle Mode (Script Hatayein)",
     "freestyleActiveTitle": "Freestyle Audio Mode Chalu Hai",
-    "freestyleActiveDesc": "Koi script zaroori nahi. Freestyle acting, projection ya dialogue record karein — VoiceForge seedhe aapki aawaz se pitch stability, cracks, gale ka strain, saans aur dynamic range measure karta hai.",
+    "freestyleActiveDesc": "Koi script zaroori nahi. Freestyle acting, projection ya dialogue record karein — Voice & Dub Forge seedhe aapki aawaz se pitch stability, cracks, gale ka strain, saans aur dynamic range measure karta hai.",
     "importAudioAria": "Local audio recording file import karein",
     "deleteTakeAria": "Saved take delete karein: {{title}}",
     "exportFormatAria": "Audio export format",
@@ -362,7 +362,7 @@
     "uploadVideoFirst": "Dialogue cues detect karne se pehle please video clip upload karein.",
     "detectCuesFailed": "Iss clip se script cues detect nahi ho paaye. Please dobara try karein.",
     "micApiUnavailable": "Iss browser context mein microphone recording API available nahi hai.",
-    "micDefaultName": "[VoiceForge Mic]",
+    "micDefaultName": "[Voice & Dub Forge Mic]",
     "takeTitlePattern": "{{scene}} · Take {{num}}",
     "pitchCrackHint": "Pitch crack ({{jump}} st) — apna airflow steady rakhein.",
     "vocalDropoutHint": "High energy par vocal dropout — peak par saans ka support banaye rakhein.",
@@ -622,7 +622,7 @@
     "fxBadgeMod": "Mod {{val}}Hz"
   },
   "videoEditor": {
-    "defaultEditTitle": "VoiceForge Video Edit",
+    "defaultEditTitle": "Voice & Dub Forge Video Edit",
     "editClipHeading": "Edit: {{name}}",
     "defaultClipName": "Clip 1",
     "mainVideoName": "Main Video",
@@ -876,7 +876,7 @@
     "defaultSpeaker": "TALENT"
   },
   "arena": {
-    "heroTitle": "VoiceForge Competitive Arena",
+    "heroTitle": "Voice & Dub Forge Competitive Arena",
     "heroSubtitle": "1v1 se 8v8 squad battles · Hybrid AI + Community Voting · Ranked Season Rewards",
     "yourRankPrefix": "Aapki Rank #{{rank}}",
     "handleAria": "Performer handle",
@@ -941,7 +941,7 @@
     "stopAndScore": "Rokein aur Take Score Karein",
     "scoringVocal": "Vocal Audio Score Ho Raha Hai...",
     "recordLiveTake": "Live Arena Take Record Karein",
-    "selectSavedTakeAria": "Submit karne ke liye saved VoiceForge take chunein",
+    "selectSavedTakeAria": "Submit karne ke liye saved Voice & Dub Forge take chunein",
     "orPickSaved": "-- Ya {{count}} Saved Studio Takes mein se chunein --",
     "submitTake": "Take Submit Karein",
     "matchShowcasePrefix": "Match Showcase · {{code}} · {{language}}",
@@ -1055,7 +1055,7 @@
         "items": [
           "Broadcast XLR/USB Condenser Microphone Bundle",
           "Foldable Acoustic Booth Shield aur Pop Filter",
-          "VoiceForge Season Trophy Plaque aur Creator Merch Box"
+          "Voice & Dub Forge Season Trophy Plaque aur Creator Merch Box"
         ],
         "eligibilityNote": "Kam se kam 5 verified Arena matches aur clean anti-cheat audio audit zaroori hai."
       },
@@ -1081,7 +1081,7 @@
         "items": [
           "Rank 101–300: $25 Creator Gear aur Amazon/Play Store Voucher",
           "Rank 301–600: $15 Sound Library aur Plugin Store Coupon",
-          "Rank 601–1000: $10 VoiceForge Season Pass aur Voucher Code"
+          "Rank 601–1000: $10 Voice & Dub Forge Season Pass aur Voucher Code"
         ],
         "eligibilityNote": "Season close hone ke 72 hours ke andar verified email par digitally bheja jata hai."
       },
@@ -1091,7 +1091,7 @@
     },
     "transportBroadcast": "BroadcastChannel + IndexedDB (Realtime-Ready Adapter)",
     "transportLocal": "Local Storage Sync Adapter",
-    "acousticEngine": "VoiceForge Acoustic Engine",
+    "acousticEngine": "Voice & Dub Forge Acoustic Engine",
     "seasonTitle": "Season 4: Resonance Clash",
     "seasonEndsLabel": "31 Dec 2026 ko end hoga",
     "localStudioRegion": "Local Studio",
@@ -1156,7 +1156,7 @@
       "micUnavailable": "Microphone API available nahi hai.",
       "liveTakeTitle": "{{handle}} Live Arena Take",
       "liveTakeSubmitted": "Live Arena take analyze aur submit ho gaya! AI Recognition Score: {{score}}/100 ({{breaks}} vocal breaks).",
-      "selectRecordingFirst": "Pehle koi saved VoiceForge Studio recording select karein.",
+      "selectRecordingFirst": "Pehle koi saved Voice & Dub Forge Studio recording select karein.",
       "noDecodableAudio": "Select ki gayi recording mein koi decodable audio payload nahi hai.",
       "submittedTake": "\"{{title}}\" submit ho gaya! AI Voice Score: {{score}}/100 (Constancy {{constancy}}%, Breaks: {{breaks}}).",
       "attachedVideo": "Match video \"{{name}}\" Arena Stage Player mein attach ho gaya.",
@@ -1233,7 +1233,7 @@
       "bannerVerifiedDesc": "{{provider}} · {{model}} — Key verify ho chuki hai aur use ke liye ready hai.",
       "bannerSavedLocalDesc": "{{provider}} · {{model}} — Bina online check ke iss device par store hai.",
       "bannerUnverifiedDesc": "Hum abhi iss {{provider}} key ko verify nahi kar paaye. Key dobara check karein ya Save Without Test chunein.",
-      "bannerMissingDesc": "{{context}} enable karne ke liye kisi bhi AI provider ki apni personal API key add karein. VoiceForge seedhe aapke browser se chalta hai aur koi fee charge nahi karta ya server par keys store nahi karta.",
+      "bannerMissingDesc": "{{context}} enable karne ke liye kisi bhi AI provider ki apni personal API key add karein. Voice & Dub Forge seedhe aapke browser se chalta hai aur koi fee charge nahi karta ya server par keys store nahi karta.",
       "contextAiFeatures": "AI features",
       "statusVerifiedSaved": "Verified aur Saved",
       "statusSavedLocally": "Locally Saved",
@@ -1352,7 +1352,7 @@
       "geminiQuota": "Aapki BYOK key par Gemini rate limit poora ho gaya. Kuch seconds wait karke retry karein, ya Google AI Studio mein quota check karein.",
       "geminiNoAudioOut": "Iss API key ya endpoint par Gemini native audio output enabled nahi hai.",
       "geminiNetwork": "Gemini se connect karte time network problem aayi. Apna internet check karein aur Retry dabayein.",
-      "geminiModelUnavailable": "Requested Gemini model iss API key par available nahi hai. VoiceForge ne fallback models try kiye—please retry karein ya VITE_GEMINI_TEXT_MODEL configure karein.",
+      "geminiModelUnavailable": "Requested Gemini model iss API key par available nahi hai. Voice & Dub Forge ne fallback models try kiye—please retry karein ya VITE_GEMINI_TEXT_MODEL configure karein.",
       "geminiEmptyPayload": "Gemini ne {{context}} ke liye empty response diya.",
       "geminiUnreadablePayload": "Gemini ne unreadable {{context}} payload bheja. Please retry karein.",
       "geminiProxyFailed": "Shared Gemini proxy fail ho gayi ({{status}}).",
@@ -1377,9 +1377,9 @@
   },
   "auth": {
     "modal": {
-      "signupTitle": "VoiceForge Account Banayein",
+      "signupTitle": "Voice & Dub Forge Account Banayein",
       "forgotTitle": "Password Reset Karein",
-      "loginTitle": "VoiceForge Mein Sign In Karein",
+      "loginTitle": "Voice & Dub Forge Mein Sign In Karein",
       "subtitle": "Apni studio profile aur vocal progress save rakhein",
       "continueGoogle": "Google Se Continue Karein",
       "openingGoogle": "Google khul raha hai...",
@@ -1480,7 +1480,7 @@
     }
   },
   "legal": {
-    "backHome": "VoiceForge Home Par Lautein",
+    "backHome": "Voice & Dub Forge Home Par Lautein",
     "lastUpdatedLabel": "Last updated",
     "sendMessageHeading": "Studio Message Bhejein",
     "yourNameLabel": "Aapka Naam",
@@ -1499,11 +1499,11 @@
         "sections": [
           {
             "heading": "1. Data Collection & Device Permissions Transparency",
-            "body": "VoiceForge (voice-forge.in) sirf aapke voice-over aur dubbing studio ko chalane ke liye data process karta hai. Configured auth provider se register karne par hum account identifiers (verified email aur display name) collect karte hain. Device permissions: Microphone (live vocal recording aur pitch check ke liye, sirf recording ke dauran active), Camera (optional lip-sync review ke liye, sirf aapke manual start karne par), aur local browser storage (IndexedDB/localStorage). VoiceForge ek standard Data Fiduciary / App hai aur koi registered \"Consent Manager\" hone ka daava nahi karta."
+            "body": "Voice & Dub Forge (voice-forge.in) sirf aapke voice-over aur dubbing studio ko chalane ke liye data process karta hai. Configured auth provider se register karne par hum account identifiers (verified email aur display name) collect karte hain. Device permissions: Microphone (live vocal recording aur pitch check ke liye, sirf recording ke dauran active), Camera (optional lip-sync review ke liye, sirf aapke manual start karne par), aur local browser storage (IndexedDB/localStorage). Voice & Dub Forge ek standard Data Fiduciary / App hai aur koi registered \"Consent Manager\" hone ka daava nahi karta."
           },
           {
             "heading": "2. Vendor Responsibility & Under-18 (Minors) Safeguards",
-            "body": "Agar third-party cloud auth, database, ya AI APIs VoiceForge ke behalf par data process karte hain, tab bhi aapke data ki security aur limited use ki poori zimmedari VoiceForge ki hi hoti hai. Under-18 users ke liye verifiable parental/guardian consent zaroori hai, aur minors ke data par behavioral tracking, profiling ya targeted ads poori tarah band hain."
+            "body": "Agar third-party cloud auth, database, ya AI APIs Voice & Dub Forge ke behalf par data process karte hain, tab bhi aapke data ki security aur limited use ki poori zimmedari Voice & Dub Forge ki hi hoti hai. Under-18 users ke liye verifiable parental/guardian consent zaroori hai, aur minors ke data par behavioral tracking, profiling ya targeted ads poori tarah band hain."
           },
           {
             "heading": "3. User Data Rights, 90-Day Grievance Redressal aur Nominee Option",
@@ -1515,7 +1515,7 @@
           },
           {
             "heading": "5. Personal BYOK API Keys Security",
-            "body": "VoiceForge mein koi hardcoded developer AI key nahi hai. Aapki personal Gemini, Claude, OpenAI ya custom key aapke browser mein hi locally save rehti hai."
+            "body": "Voice & Dub Forge mein koi hardcoded developer AI key nahi hai. Aapki personal Gemini, Claude, OpenAI ya custom key aapke browser mein hi locally save rehti hai."
           }
         ]
       },
@@ -1526,15 +1526,15 @@
         "sections": [
           {
             "heading": "1. Real Account Validation, Unchecked Consent & Eligibility",
-            "body": "VoiceForge (voice-forge.in) par Sign Up ya Sign In karne par aap real (non-disposable) email aur strong password dene, aur bina kisi pre-ticked box ke Terms & Privacy Policy explicitly accept karne ke liye agree karte hain. VoiceForge ek Data Fiduciary hai, koi \"Consent Manager\" nahi. 18 saal se kam umr ke users sirf parent/guardian consent ke saath hi account bana sakte hain."
+            "body": "Voice & Dub Forge (voice-forge.in) par Sign Up ya Sign In karne par aap real (non-disposable) email aur strong password dene, aur bina kisi pre-ticked box ke Terms & Privacy Policy explicitly accept karne ke liye agree karte hain. Voice & Dub Forge ek Data Fiduciary hai, koi \"Consent Manager\" nahi. 18 saal se kam umr ke users sirf parent/guardian consent ke saath hi account bana sakte hain."
           },
           {
             "heading": "2. Voice Acting Practice & Responsible Ethics",
-            "body": "VoiceForge dubbing, narration rehearsal aur voice FX tools sirf lawful creative aur educational practice ke liye hain. Fraud, defamation, ya bina permission kisi asli insaan ki nakal karna sakht mana hai."
+            "body": "Voice & Dub Forge dubbing, narration rehearsal aur voice FX tools sirf lawful creative aur educational practice ke liye hain. Fraud, defamation, ya bina permission kisi asli insaan ki nakal karna sakht mana hai."
           },
           {
             "heading": "3. Media Ownership, Vendor Liability & Account Deletion",
-            "body": "Aap jo audio ya video import/export karte hain uski copyright responsibility aapki rehti hai. Configured cloud vendors ke sath data safety ensure karne ki zimmedari VoiceForge ki rehti hai. Aap User Profile -> Delete Account se kabhi bhi apna account permanently delete kar sakte hain."
+            "body": "Aap jo audio ya video import/export karte hain uski copyright responsibility aapki rehti hai. Configured cloud vendors ke sath data safety ensure karne ki zimmedari Voice & Dub Forge ki rehti hai. Aap User Profile -> Delete Account se kabhi bhi apna account permanently delete kar sakte hain."
           },
           {
             "heading": "4. BYOK Quotas & 90-Day Grievance Support",
@@ -1549,7 +1549,7 @@
         "sections": [
           {
             "heading": "Vocal Health aur Medical Notice",
-            "body": "VoiceForge sirf educational voice-over practice tools deta hai, yeh medical advice nahi hai. Agar gale mein dard ya thakan ho toh aawaz ko aaram dein aur doctor se milein."
+            "body": "Voice & Dub Forge sirf educational voice-over practice tools deta hai, yeh medical advice nahi hai. Agar gale mein dard ya thakan ho toh aawaz ko aaram dein aur doctor se milein."
           },
           {
             "heading": "AI Scoring Notice",
@@ -1559,12 +1559,12 @@
       },
       "about": {
         "id": "about",
-        "title": "About VoiceForge",
+        "title": "About Voice & Dub Forge",
         "updatedAt": "December 11, 2026",
         "sections": [
           {
             "heading": "Hamara Mission",
-            "body": "VoiceForge (voice-forge.in) voice actors, dubbing artists aur creators ko browser mein hi complete voice-over aur dubbing workstation deta hai."
+            "body": "Voice & Dub Forge (voice-forge.in) voice actors, dubbing artists aur creators ko browser mein hi complete voice-over aur dubbing workstation deta hai."
           }
         ]
       },
@@ -1584,8 +1584,8 @@
   "pwa": {
     "installBtn": "App Install Karein",
     "installIosBtn": "Install",
-    "modalTitle": "VoiceForge Install Karein",
-    "modalSubtitle": "Desktop ya mobile par VoiceForge ko standalone app ki tarah chalayein.",
+    "modalTitle": "Voice & Dub Forge Install Karein",
+    "modalSubtitle": "Desktop ya mobile par Voice & Dub Forge ko standalone app ki tarah chalayein.",
     "closeAria": "Install guide band karein",
     "iosTitle": "iPhone aur iPad (Safari)",
     "iosStep1Prefix": "Safari toolbar mein",
@@ -1594,12 +1594,12 @@
     "iosStep2Prefix": "Select karein",
     "iosStep2Key": "Add to Home Screen",
     "iosStep2Suffix": ".",
-    "iosStep3Prefix": "VoiceForge ko full screen open karne ke liye",
+    "iosStep3Prefix": "Voice & Dub Forge ko full screen open karne ke liye",
     "iosStep3Key": "Add",
     "iosStep3Suffix": "par tap karein.",
     "desktopTitle": "Desktop (Chrome / Edge)",
     "desktopDescPrefix": "Address bar mein install icon par click karein, ya browser menu kholkar chunein",
-    "desktopKey": "Install VoiceForge",
+    "desktopKey": "Install Voice & Dub Forge",
     "mobileTitle": "Mobile (Android aur iOS)",
     "mobileDesc1": "Android Chrome mein chunein",
     "mobileAndroidKey": "Add to Home screen",

@@ -138,14 +138,14 @@
     "coachEmptyPrompt": "Spela in eller välj en tagning ovan för att analysera din röstleverans.",
     "coachMissingTitle": "Röstkorrigeringar & Anteckningar",
     "byokBannerTitle": "Anslut en AI-leverantör",
-    "byokBannerDesc": "VoiceForge lagrar inga servernycklar. Lägg till din egen Gemini-, Claude-, OpenAI-, OpenRouter- eller anpassade nyckel lokalt.",
+    "byokBannerDesc": "Voice & Dub Forge lagrar inga servernycklar. Lägg till din egen Gemini-, Claude-, OpenAI-, OpenRouter- eller anpassade nyckel lokalt.",
     "apiSettingsBtn": "Leverantörsinställningar",
     "getAiApiKeyBtn": "Hämta AI API-nyckel",
     "howToGetKeyToggle": "Installationsguide",
     "byokTutorialTitle": "Konfigurera API-nyckel",
     "byokStep1": "Öppna din leverantörslänk nedan, logga in och kopiera en API-nyckel.",
     "byokStep2": "Välj leverantör och Modell-ID (samt Bas-URL för anpassade proxys).",
-    "byokStep3": "Klistra in din nyckel i VoiceForge och kör en snabb kontroll.",
+    "byokStep3": "Klistra in din nyckel i Voice & Dub Forge och kör en snabb kontroll.",
     "byokStep4": "Nycklar stannar i webbläsarens lagring och anropar din valda slutpunkt direkt.",
     "pasteFromClipboardBtn": "Klistra in nyckel",
     "clipboardBlockedHint": "Urklippsåtkomst blockerades — klistra in manuellt i fältet.",
@@ -204,8 +204,8 @@
     "arenaLeaderboardTab": "Topplista",
     "installAppBtn": "Installera app",
     "installIosBtn": "Installera",
-    "installModalTitle": "Installera VoiceForge",
-    "installModalSubtitle": "Kör VoiceForge som fristående app på dator eller mobil.",
+    "installModalTitle": "Installera Voice & Dub Forge",
+    "installModalSubtitle": "Kör Voice & Dub Forge som fristående app på dator eller mobil.",
     "targetPrefix": "Mål",
     "sampleLineLabel": "Exempelreplik",
     "portalStudioDesc": "Live-dubbningsstudio, tonhöjdsspårare & AI-coach",
@@ -236,7 +236,7 @@
     "customPromptPlaceholder": "Beskriv din egen scen, karaktärsdialog eller audition-prompt...",
     "launchDrillBtn": "Starta röstsession",
     "freestyleTitle": "Freestyle-ljudläge aktivt",
-    "freestyleDesc": "Inget manus krävs. Spela in fritt skådespel, röstprojektion eller dialog — VoiceForge mäter tonhöjdsstabilitet, brott, halsspänning, andningsstöd och dynamiskt omfång direkt från din röst.",
+    "freestyleDesc": "Inget manus krävs. Spela in fritt skådespel, röstprojektion eller dialog — Voice & Dub Forge mäter tonhöjdsstabilitet, brott, halsspänning, andningsstöd och dynamiskt omfång direkt från din röst.",
     "freestyleClearBtn": "Freestyle-läge (Rensa manus)",
     "chartScoreTitle": "Poängutveckling & Tonhöjdskonstans",
     "chartWpmTitle": "Talhastighet (Ord per minut)",
@@ -257,7 +257,7 @@
     "settingsOfflineTitle": "Fungerar 100 % offline (ingen nyckel krävs)",
     "settingsOfflineDesc": "Mikrofoninspelning, live tonhöjds-/dB-telemetri, karaktärsförval, Voice FX-rack, flerspårig videoredigerare, röststemsdelare, WAV/MP3/WebM-export och talsyntes fungerar offline utan API-nyckel.",
     "settingsPwaTitle": "Plattformsoberoende appinstallation (PWA)",
-    "settingsPwaDesc": "Installera VoiceForge på Windows, macOS, Android och iOS för fristående studioåtkomst i helskärm och offline-cachning av guider.",
+    "settingsPwaDesc": "Installera Voice & Dub Forge på Windows, macOS, Android och iOS för fristående studioåtkomst i helskärm och offline-cachning av guider.",
     "settingsStorageTitle": "Lokal lagring",
     "settingsStorageSavedTakes": "sparade rösttagningar",
     "allGuidesTab": "Alla guider",
@@ -267,11 +267,11 @@
     "doneBtn": "Klar"
   },
   "meta": {
-    "appTitle": "VoiceForge — AI-övningsstudio för Voice-Over & Dubbning",
-    "appTitleTab": "{{tab}} · VoiceForge",
+    "appTitle": "Voice & Dub Forge — AI-övningsstudio för Voice-Over & Dubbning",
+    "appTitleTab": "{{tab}} · Voice & Dub Forge",
     "offlineBanner": "Offlineläge — Cachade guider och den lokala ljudredigeraren fortsätter att fungera.",
     "reloadStudio": "Ladda om studio",
-    "initError": "Startfel i VoiceForge Studio",
+    "initError": "Startfel i Voice & Dub Forge Studio",
     "targetArchetypePrefix": "Målarketyp: {{target}}. {{summary}}",
     "day_one": "Dag",
     "day_other": "Dagar",
@@ -296,7 +296,7 @@
   "header": {
     "primaryNav": "Huvudnavigering",
     "mobileNav": "Mobil nederkantnavigering",
-    "logoAlt": "VoiceForge-logotyp",
+    "logoAlt": "Voice & Dub Forge-logotyp",
     "signInBtn": "Logga in",
     "openSettingsAria": "Öppna studioinställningar",
     "verifiedTooltip": "{{email}} (Verifierad)",
@@ -348,7 +348,7 @@
     "freestyleHint": "Tala eller agera fritt med full karaktärsintensitet — Röstcoachen kontrollerar tonhöjdsstabilitet, andningsstöd, brott och projektion.",
     "freestyleClearBtn": "Freestyle-läge (Rensa manus)",
     "freestyleActiveTitle": "Freestyle-ljudläge aktivt",
-    "freestyleActiveDesc": "Inget manus krävs. Spela in fritt skådespel, röstprojektion eller dialog — VoiceForge mäter tonhöjdsstabilitet, brott, halsspänning, andningsstöd och dynamiskt omfång direkt från din röst.",
+    "freestyleActiveDesc": "Inget manus krävs. Spela in fritt skådespel, röstprojektion eller dialog — Voice & Dub Forge mäter tonhöjdsstabilitet, brott, halsspänning, andningsstöd och dynamiskt omfång direkt från din röst.",
     "importAudioAria": "Importera lokal ljudinspelningsfil",
     "deleteTakeAria": "Radera sparad tagning: {{title}}",
     "exportFormatAria": "Ljudexportformat",
@@ -362,7 +362,7 @@
     "uploadVideoFirst": "Ladda upp ett videoklipp först innan du identifierar dialog-cues.",
     "detectCuesFailed": "Kunde inte identifiera manus-cues från det här klippet. Försök igen.",
     "micApiUnavailable": "Mikrofoninspelnings-API:et är inte tillgängligt i denna webbläsarkontext.",
-    "micDefaultName": "[VoiceForge-mikrofon]",
+    "micDefaultName": "[Voice & Dub Forge-mikrofon]",
     "takeTitlePattern": "{{scene}} · Tagning {{num}}",
     "pitchCrackHint": "Tonhöjdsbrott ({{jump}} st) — stabilisera luftflödet.",
     "vocalDropoutHint": "Röstbortfall vid hög energi — stöd andningen genom toppen.",
@@ -622,7 +622,7 @@
     "fxBadgeMod": "Mod {{val}}Hz"
   },
   "videoEditor": {
-    "defaultEditTitle": "VoiceForge-videoredigering",
+    "defaultEditTitle": "Voice & Dub Forge-videoredigering",
     "editClipHeading": "Redigera: {{name}}",
     "defaultClipName": "Klipp 1",
     "mainVideoName": "Huvudvideo",
@@ -876,7 +876,7 @@
     "defaultSpeaker": "TALARE"
   },
   "arena": {
-    "heroTitle": "VoiceForge Tävlingsarena",
+    "heroTitle": "Voice & Dub Forge Tävlingsarena",
     "heroSubtitle": "1v1 till 8v8 lagstrider · Hybrid AI + Community-röstning · Rankade säsongsbelöningar",
     "yourRankPrefix": "Din placering #{{rank}}",
     "handleAria": "Artistnamn",
@@ -941,7 +941,7 @@
     "stopAndScore": "Stoppa & poängsätt",
     "scoringVocal": "Poängsätter röstljud...",
     "recordLiveTake": "Spela in live-arenatagning",
-    "selectSavedTakeAria": "Välj sparad VoiceForge-tagning att skicka in",
+    "selectSavedTakeAria": "Välj sparad Voice & Dub Forge-tagning att skicka in",
     "orPickSaved": "-- Eller välj bland {{count}} sparade studiotagningar --",
     "submitTake": "Skicka in tagning",
     "matchShowcasePrefix": "Matchvisning · {{code}} · {{language}}",
@@ -1055,7 +1055,7 @@
         "items": [
           "Broadcast XLR/USB-kondensatormikrofonpaket",
           "Hopfällbar akustisk skärm & popfilter",
-          "VoiceForge-säsongstroféplakett & kreatörslåda"
+          "Voice & Dub Forge-säsongstroféplakett & kreatörslåda"
         ],
         "eligibilityNote": "Kräver >= 5 verifierade Arena-matcher & ren antifusk-ljudgranskning."
       },
@@ -1081,7 +1081,7 @@
         "items": [
           "Placering 101–300: $25 Kreatörsutrustning & Amazon-/Play Store-presentkort",
           "Placering 301–600: $15 Ljudbibliotek- & plug-inbutikskupong",
-          "Placering 601–1000: $10 VoiceForge Säsongspass & presentkortskod"
+          "Placering 601–1000: $10 Voice & Dub Forge Säsongspass & presentkortskod"
         ],
         "eligibilityNote": "Levereras digitalt till verifierad e-postadress inom 72 timmar efter säsongsslut."
       },
@@ -1091,7 +1091,7 @@
     },
     "transportBroadcast": "BroadcastChannel + IndexedDB (Realtidsförberedd adapter)",
     "transportLocal": "Lokal Lagring Synkadapter",
-    "acousticEngine": "VoiceForge Akustikmotor",
+    "acousticEngine": "Voice & Dub Forge Akustikmotor",
     "seasonTitle": "Säsong 4: Resonansstriden",
     "seasonEndsLabel": "Slutar 31 dec 2026",
     "localStudioRegion": "Lokal studio",
@@ -1156,7 +1156,7 @@
       "micUnavailable": "Mikrofon-API inte tillgängligt.",
       "liveTakeTitle": "{{handle}} Live-arenatagning",
       "liveTakeSubmitted": "Live-arenatagning analyserad & inskickad! AI-igenkänningspoäng: {{score}}/100 ({{breaks}} röstbrott).",
-      "selectRecordingFirst": "Välj en sparad VoiceForge Studio-inspelning först.",
+      "selectRecordingFirst": "Välj en sparad Voice & Dub Forge Studio-inspelning först.",
       "noDecodableAudio": "Den valda inspelningen saknar avkodningsbara ljuddata.",
       "submittedTake": "Skickade in \"{{title}}\"! AI-röstigenkänningspoäng: {{score}}/100 (Konstans {{constancy}} %, Brott: {{breaks}}).",
       "attachedVideo": "Bifogade matchvideon \"{{name}}\" till Arena-scenspelaren.",
@@ -1233,7 +1233,7 @@
       "bannerVerifiedDesc": "{{provider}} · {{model}} — Nyckel kontrollerad och redo att användas.",
       "bannerSavedLocalDesc": "{{provider}} · {{model}} — Sparad på den här enheten utan onlinekontroll.",
       "bannerUnverifiedDesc": "Vi kunde inte verifiera den här {{provider}}-nyckeln ännu. Dubbelkolla nyckeln eller välj Spara utan test.",
-      "bannerMissingDesc": "Lägg till din personliga API-nyckel för valfri AI-leverantör för att aktivera {{context}}. VoiceForge körs direkt från din webbläsare och tar aldrig betalt eller lagrar nycklar på någon server.",
+      "bannerMissingDesc": "Lägg till din personliga API-nyckel för valfri AI-leverantör för att aktivera {{context}}. Voice & Dub Forge körs direkt från din webbläsare och tar aldrig betalt eller lagrar nycklar på någon server.",
       "contextAiFeatures": "AI-funktioner",
       "statusVerifiedSaved": "Verifierad & Sparad",
       "statusSavedLocally": "Sparad lokalt",
@@ -1352,7 +1352,7 @@
       "geminiQuota": "Hastighetsgräns för Gemini nådd på din BYOK-nyckel. Vänta några sekunder och försök igen, eller kontrollera din kvot i Google AI Studio.",
       "geminiNoAudioOut": "Geminis inbyggda ljudutdata är inte aktiverad för denna API-nyckel eller slutpunkt.",
       "geminiNetwork": "Nätverksavbrott vid anslutning till Gemini. Kontrollera din internetanslutning och tryck på Försök igen.",
-      "geminiModelUnavailable": "Den begärda Gemini-modellen är inte tillgänglig för denna API-nyckel. VoiceForge provade reservmodeller automatiskt — försök igen eller konfigurera VITE_GEMINI_TEXT_MODEL.",
+      "geminiModelUnavailable": "Den begärda Gemini-modellen är inte tillgänglig för denna API-nyckel. Voice & Dub Forge provade reservmodeller automatiskt — försök igen eller konfigurera VITE_GEMINI_TEXT_MODEL.",
       "geminiEmptyPayload": "Gemini returnerade ett tomt svar för {{context}}.",
       "geminiUnreadablePayload": "Gemini returnerade en oläsbar {{context}}-nyttolast. Försök igen.",
       "geminiProxyFailed": "Delad Gemini-proxy misslyckades ({{status}}).",
@@ -1377,9 +1377,9 @@
   },
   "auth": {
     "modal": {
-      "signupTitle": "Skapa VoiceForge-konto",
+      "signupTitle": "Skapa Voice & Dub Forge-konto",
       "forgotTitle": "Återställ lösenord",
-      "loginTitle": "Logga in på VoiceForge",
+      "loginTitle": "Logga in på Voice & Dub Forge",
       "subtitle": "Spara din studioprofil och dina röstframsteg",
       "continueGoogle": "Fortsätt med Google",
       "openingGoogle": "Öppnar Google...",
@@ -1480,7 +1480,7 @@
     }
   },
   "legal": {
-    "backHome": "Tillbaka till VoiceForge Hem",
+    "backHome": "Tillbaka till Voice & Dub Forge Hem",
     "lastUpdatedLabel": "Senast uppdaterad",
     "sendMessageHeading": "Skicka ett studiomeddelande",
     "yourNameLabel": "Ditt namn",
@@ -1499,11 +1499,11 @@
         "sections": [
           {
             "heading": "1. Datainsamling & Transparens för Enhetsbehörigheter",
-            "body": "VoiceForge (voice-forge.in) behandlar person- och enhetsdata enbart för att driva din arbetsstation för voice-over och dubbning. Vi samlar endast in konto-/profilidentifierare (verifierad e-postadress och visningsnamn) när du uttryckligen registrerar dig via en konfigurerad autentiseringsleverantör. Begärda enhetsbehörigheter: Mikrofon (används för direktröstinspelning, tonhöjdstelemetri och övningar, aktiv strikt under inspelning), Kamera (valfri, används för granskning av lip-sync och ansiktsuttryck, aktiv strikt vid manuell aktivering) samt webbläsarlagring (IndexedDB/localStorage) för att spara dina studiotagningar och offline-inställningar. VoiceForge agerar enbart som Application och Data Fiduciary och agerar INTE som, och påstår sig inte vara, en registrerad \"Consent Manager\"-enhet."
+            "body": "Voice & Dub Forge (voice-forge.in) behandlar person- och enhetsdata enbart för att driva din arbetsstation för voice-over och dubbning. Vi samlar endast in konto-/profilidentifierare (verifierad e-postadress och visningsnamn) när du uttryckligen registrerar dig via en konfigurerad autentiseringsleverantör. Begärda enhetsbehörigheter: Mikrofon (används för direktröstinspelning, tonhöjdstelemetri och övningar, aktiv strikt under inspelning), Kamera (valfri, används för granskning av lip-sync och ansiktsuttryck, aktiv strikt vid manuell aktivering) samt webbläsarlagring (IndexedDB/localStorage) för att spara dina studiotagningar och offline-inställningar. Voice & Dub Forge agerar enbart som Application och Data Fiduciary och agerar INTE som, och påstår sig inte vara, en registrerad \"Consent Manager\"-enhet."
           },
           {
             "heading": "2. Leverantörsansvar & Skydd för Personer under 18 år",
-            "body": "Även när tredjeparts molnautentisering, databas, lagring eller AI-leverantörers API:er behandlar data på uppdrag av VoiceForge förblir VoiceForge fullt ansvarigt för att skydda dina personuppgifter och begränsa behandlingen strikt till angivna studioändamål. VoiceForge tillämpar även strikta skydd för användare under 18 år / barns data: användare under 18 år kräver verifierbart samtycke från förälder eller vårdnadshavare för att registrera sig, och beteendespårning, profilering eller riktad reklam mot minderåriga är strängt förbjudet."
+            "body": "Även när tredjeparts molnautentisering, databas, lagring eller AI-leverantörers API:er behandlar data på uppdrag av Voice & Dub Forge förblir Voice & Dub Forge fullt ansvarigt för att skydda dina personuppgifter och begränsa behandlingen strikt till angivna studioändamål. Voice & Dub Forge tillämpar även strikta skydd för användare under 18 år / barns data: användare under 18 år kräver verifierbart samtycke från förälder eller vårdnadshavare för att registrera sig, och beteendespårning, profilering eller riktad reklam mot minderåriga är strängt förbjudet."
           },
           {
             "heading": "3. Användares Datarättigheter, Klagomålshantering inom 90 Dagar & Ombudsalternativ",
@@ -1515,7 +1515,7 @@
           },
           {
             "heading": "5. Personliga Multi-leverantörs-BYOK-nycklar & Tredjeparts AI-villkor",
-            "body": "VoiceForge levereras med noll hårdkodade utvecklar-AI-nycklar. När du ansluter din egen nyckel (Google Gemini, Anthropic Claude, OpenAI, OpenRouter, Groq eller en anpassad OpenAI-kompatibel slutpunkt) stannar din nyckel lokalt i din webbläsare och kommunicerar direkt över HTTPS med din valda leverantör."
+            "body": "Voice & Dub Forge levereras med noll hårdkodade utvecklar-AI-nycklar. När du ansluter din egen nyckel (Google Gemini, Anthropic Claude, OpenAI, OpenRouter, Groq eller en anpassad OpenAI-kompatibel slutpunkt) stannar din nyckel lokalt i din webbläsare och kommunicerar direkt över HTTPS med din valda leverantör."
           }
         ]
       },
@@ -1526,15 +1526,15 @@
         "sections": [
           {
             "heading": "1. Studioåtkomst, Äkta Registrering & Uttryckligt Samtycke",
-            "body": "Genom att skapa ett konto eller använda VoiceForge (voice-forge.in) samtycker du till att ange en äkta e-postadress som inte är en engångsadress och ett starkt lösenord, samt att acceptera dessa Användarvillkor och Integritetspolicyn utan förkryssat samtycke. VoiceForge verkar som Application och Data Fiduciary och gör inget anspråk på att verka som lagstadgad \"Consent Manager\". Användare under 18 år får endast skapa ett konto med verifierbart samtycke från förälder eller vårdnadshavare."
+            "body": "Genom att skapa ett konto eller använda Voice & Dub Forge (voice-forge.in) samtycker du till att ange en äkta e-postadress som inte är en engångsadress och ett starkt lösenord, samt att acceptera dessa Användarvillkor och Integritetspolicyn utan förkryssat samtycke. Voice & Dub Forge verkar som Application och Data Fiduciary och gör inget anspråk på att verka som lagstadgad \"Consent Manager\". Användare under 18 år får endast skapa ett konto med verifierbart samtycke från förälder eller vårdnadshavare."
           },
           {
             "heading": "2. Omfattning av Voice-Over-träning & Ansvarsfull Röstetik",
-            "body": "VoiceForge tillhandahåller verktyg för röstövning, dubbningsjustering, stemsdelning och talcoachning uteslutande för lagliga kreativa, utbildningsmässiga, tillgänglighets- och lokaliseringsarbetsflöden. Du samtycker till att aldrig använda inspelningar, dubbningar eller röstförändrade resultat för att utge dig för verkliga personer i syfte att begå bedrägeri, förtal, trakasserier, vilseledande utan samtycke eller upphovsrättsintrång."
+            "body": "Voice & Dub Forge tillhandahåller verktyg för röstövning, dubbningsjustering, stemsdelning och talcoachning uteslutande för lagliga kreativa, utbildningsmässiga, tillgänglighets- och lokaliseringsarbetsflöden. Du samtycker till att aldrig använda inspelningar, dubbningar eller röstförändrade resultat för att utge dig för verkliga personer i syfte att begå bedrägeri, förtal, trakasserier, vilseledande utan samtycke eller upphovsrättsintrång."
           },
           {
             "heading": "3. Användarens Mediaägande, Tredjepartsleverantörer & Kontoradering",
-            "body": "Du behåller fullt ägande och upphovsrättsligt ansvar för ljud-, manus- och videofiler som du importerar eller exporterar. När tredjeparts molnautentiserings- eller lagringsleverantörer är konfigurerade förblir VoiceForge ansvarigt för att säkerställa avtalsenliga dataskyddsgarantier. Du kan när som helst permanent radera ditt konto och rensa lokala studioposter från Användarprofil -> Radera konto."
+            "body": "Du behåller fullt ägande och upphovsrättsligt ansvar för ljud-, manus- och videofiler som du importerar eller exporterar. När tredjeparts molnautentiserings- eller lagringsleverantörer är konfigurerade förblir Voice & Dub Forge ansvarigt för att säkerställa avtalsenliga dataskyddsgarantier. Du kan när som helst permanent radera ditt konto och rensa lokala studioposter från Användarprofil -> Radera konto."
           },
           {
             "heading": "4. Personliga BYOK API-nycklar, Friskrivningar & Klagomålshantering",
@@ -1549,7 +1549,7 @@
         "sections": [
           {
             "heading": "Information om Rösthälsa & Medicin",
-            "body": "VoiceForge erbjuder pedagogiska övningsverktyg för voice-over och dubbning, inte medicinsk eller klinisk logopedisk rådgivning. Om du upplever heshet, halsont eller rösttrötthet bör du vila rösten omedelbart och rådfråga en legitimerad foniater eller logoped."
+            "body": "Voice & Dub Forge erbjuder pedagogiska övningsverktyg för voice-over och dubbning, inte medicinsk eller klinisk logopedisk rådgivning. Om du upplever heshet, halsont eller rösttrötthet bör du vila rösten omedelbart och rådfråga en legitimerad foniater eller logoped."
           },
           {
             "heading": "Information om AI-utvärdering & Stemsdelning i Webbläsare",
@@ -1559,12 +1559,12 @@
       },
       "about": {
         "id": "about",
-        "title": "Om VoiceForge",
+        "title": "Om Voice & Dub Forge",
         "updatedAt": "11 december 2026",
         "sections": [
           {
             "heading": "Vårt uppdrag",
-            "body": "VoiceForge (voice-forge.in) ger röstskådespelare, dubbningsartister, flerspråkiga berättare och innehållsskapare en komplett webbläsarbaserad arbetsstation för Voice-Over & Dubbning."
+            "body": "Voice & Dub Forge (voice-forge.in) ger röstskådespelare, dubbningsartister, flerspråkiga berättare och innehållsskapare en komplett webbläsarbaserad arbetsstation för Voice-Over & Dubbning."
           }
         ]
       },
@@ -1584,8 +1584,8 @@
   "pwa": {
     "installBtn": "Installera app",
     "installIosBtn": "Installera",
-    "modalTitle": "Installera VoiceForge",
-    "modalSubtitle": "Kör VoiceForge som fristående app på dator eller mobil.",
+    "modalTitle": "Installera Voice & Dub Forge",
+    "modalSubtitle": "Kör Voice & Dub Forge som fristående app på dator eller mobil.",
     "closeAria": "Stäng installationsguide",
     "iosTitle": "iPhone och iPad (Safari)",
     "iosStep1Prefix": "Tryck på",
@@ -1596,10 +1596,10 @@
     "iosStep2Suffix": ".",
     "iosStep3Prefix": "Tryck på",
     "iosStep3Key": "Lägg till",
-    "iosStep3Suffix": "för att öppna VoiceForge i helskärm.",
+    "iosStep3Suffix": "för att öppna Voice & Dub Forge i helskärm.",
     "desktopTitle": "Dator (Chrome / Edge)",
     "desktopDescPrefix": "Klicka på installationsikonen i adressfältet, eller öppna webbläsarmenyn och välj",
-    "desktopKey": "Installera VoiceForge",
+    "desktopKey": "Installera Voice & Dub Forge",
     "mobileTitle": "Mobil (Android & iOS)",
     "mobileDesc1": "I Android Chrome väljer du",
     "mobileAndroidKey": "Lägg till på startskärmen",

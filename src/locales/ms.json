@@ -138,14 +138,14 @@
     "coachEmptyPrompt": "Rakam atau pilih rakaman di atas untuk menganalisis penyampaian vokal anda.",
     "coachMissingTitle": "Pembaikan & Nota Vokal",
     "byokBannerTitle": "Sambungkan Pembekal AI",
-    "byokBannerDesc": "VoiceForge tidak menyimpan kunci pelayan. Tambah kunci Gemini, Claude, OpenAI, OpenRouter, atau kunci tersuai anda secara setempat.",
+    "byokBannerDesc": "Voice & Dub Forge tidak menyimpan kunci pelayan. Tambah kunci Gemini, Claude, OpenAI, OpenRouter, atau kunci tersuai anda secara setempat.",
     "apiSettingsBtn": "Tetapan Pembekal",
     "getAiApiKeyBtn": "Dapatkan Kunci AI API",
     "howToGetKeyToggle": "Panduan persediaan",
     "byokTutorialTitle": "Persediaan Kunci API",
     "byokStep1": "Buka pautan pembekal anda di bawah, log masuk, dan salin kunci API.",
     "byokStep2": "Pilih pembekal dan ID Model (serta URL Asas untuk proksi tersuai).",
-    "byokStep3": "Tampal kunci anda ke dalam VoiceForge dan jalankan semakan pantas.",
+    "byokStep3": "Tampal kunci anda ke dalam Voice & Dub Forge dan jalankan semakan pantas.",
     "byokStep4": "Kunci kekal dalam storan pelayar dan memanggil titik akhir pilihan anda secara terus.",
     "pasteFromClipboardBtn": "Tampal Kunci",
     "clipboardBlockedHint": "Akses papan keratan disekat—tampal secara manual ke dalam medan.",
@@ -204,8 +204,8 @@
     "arenaLeaderboardTab": "Papan Pendahulu",
     "installAppBtn": "Pasang Aplikasi",
     "installIosBtn": "Pasang",
-    "installModalTitle": "Pasang VoiceForge",
-    "installModalSubtitle": "Jalankan VoiceForge sebagai aplikasi kendiri pada desktop atau peranti mudah alih.",
+    "installModalTitle": "Pasang Voice & Dub Forge",
+    "installModalSubtitle": "Jalankan Voice & Dub Forge sebagai aplikasi kendiri pada desktop atau peranti mudah alih.",
     "targetPrefix": "Sasaran",
     "sampleLineLabel": "Baris Contoh",
     "portalStudioDesc": "Bilik alih suara langsung, penjejak pic & jurulatih AI",
@@ -236,7 +236,7 @@
     "customPromptPlaceholder": "Terangkan adegan tersuai, dialog watak, atau prom uji bakat anda...",
     "launchDrillBtn": "Mulakan Sesi Vokal",
     "freestyleTitle": "Mod Audio Gaya Bebas Aktif",
-    "freestyleDesc": "Tiada skrip diperlukan. Rakam lakonan gaya bebas, projeksi, atau dialog — VoiceForge mengukur kestabilan pic, retakan, ketegangan tekak, sokongan nafas, dan julat dinamik terus daripada suara anda.",
+    "freestyleDesc": "Tiada skrip diperlukan. Rakam lakonan gaya bebas, projeksi, atau dialog — Voice & Dub Forge mengukur kestabilan pic, retakan, ketegangan tekak, sokongan nafas, dan julat dinamik terus daripada suara anda.",
     "freestyleClearBtn": "Mod Gaya Bebas (Kosongkan Skrip)",
     "chartScoreTitle": "Pertumbuhan Skor & Ketekalan Pic",
     "chartWpmTitle": "Kelajuan Penyampaian (Perkataan Seminit)",
@@ -257,7 +257,7 @@
     "settingsOfflineTitle": "Berfungsi 100% Luar Talian (Tiada Kunci Diperlukan)",
     "settingsOfflineDesc": "Rakaman mik, telemetri pic/dB langsung, pratetap watak, rak Voice FX, Editor Video berbilang trek, Pemisah Stem Vokal, eksport WAV/MP3/WebM, dan sintesis pertuturan berfungsi secara luar talian tanpa sebarang kunci API.",
     "settingsPwaTitle": "Pemasangan Aplikasi Merentas Platform (PWA)",
-    "settingsPwaDesc": "Pasang VoiceForge pada Windows, macOS, Android, dan iOS untuk akses studio kendiri skrin penuh serta penyimpanan panduan luar talian.",
+    "settingsPwaDesc": "Pasang Voice & Dub Forge pada Windows, macOS, Android, dan iOS untuk akses studio kendiri skrin penuh serta penyimpanan panduan luar talian.",
     "settingsStorageTitle": "Storan Setempat",
     "settingsStorageSavedTakes": "rakaman vokal disimpan",
     "allGuidesTab": "Semua Panduan",
@@ -267,11 +267,11 @@
     "doneBtn": "Selesai"
   },
   "meta": {
-    "appTitle": "VoiceForge — Studio Latihan Suara Latar & Alih Suara AI",
-    "appTitleTab": "{{tab}} · VoiceForge",
+    "appTitle": "Voice & Dub Forge — Studio Latihan Suara Latar & Alih Suara AI",
+    "appTitleTab": "{{tab}} · Voice & Dub Forge",
     "offlineBanner": "Mod Luar Talian — Panduan tersimpan dan editor audio setempat masih tersedia.",
     "reloadStudio": "Muat Semula Studio",
-    "initError": "Ralat Permulaan Studio VoiceForge",
+    "initError": "Ralat Permulaan Studio Voice & Dub Forge",
     "targetArchetypePrefix": "Arketip sasaran: {{target}}. {{summary}}",
     "day_one": "Hari",
     "day_other": "Hari",
@@ -296,7 +296,7 @@
   "header": {
     "primaryNav": "Navigasi utama",
     "mobileNav": "Navigasi bawah mudah alih",
-    "logoAlt": "Logo VoiceForge",
+    "logoAlt": "Logo Voice & Dub Forge",
     "signInBtn": "Log Masuk",
     "openSettingsAria": "Buka Tetapan Studio",
     "verifiedTooltip": "{{email}} (Disahkan)",
@@ -348,7 +348,7 @@
     "freestyleHint": "Bercakap atau beraksi dengan bebas pada intensiti watak penuh — Jurulatih Suara menyemak kestabilan pic, sokongan nafas, retakan suara, dan projeksi.",
     "freestyleClearBtn": "Mod Gaya Bebas (Kosongkan Skrip)",
     "freestyleActiveTitle": "Mod Audio Gaya Bebas Aktif",
-    "freestyleActiveDesc": "Tiada skrip diperlukan. Rakam lakonan gaya bebas, projeksi, atau dialog — VoiceForge mengukur kestabilan pic, retakan, ketegangan tekak, sokongan nafas, dan julat dinamik terus daripada suara anda.",
+    "freestyleActiveDesc": "Tiada skrip diperlukan. Rakam lakonan gaya bebas, projeksi, atau dialog — Voice & Dub Forge mengukur kestabilan pic, retakan, ketegangan tekak, sokongan nafas, dan julat dinamik terus daripada suara anda.",
     "importAudioAria": "Import fail rakaman audio setempat",
     "deleteTakeAria": "Padam rakaman disimpan: {{title}}",
     "exportFormatAria": "Format eksport audio",
@@ -362,7 +362,7 @@
     "uploadVideoFirst": "Sila muat naik klip video dahulu sebelum mengesan isyarat dialog.",
     "detectCuesFailed": "Tidak dapat mengesan isyarat skrip daripada klip ini. Sila cuba lagi.",
     "micApiUnavailable": "API rakaman mikrofon tidak tersedia dalam konteks pelayar ini.",
-    "micDefaultName": "[Mik VoiceForge]",
+    "micDefaultName": "[Mik Voice & Dub Forge]",
     "takeTitlePattern": "{{scene}} · Rakaman {{num}}",
     "pitchCrackHint": "Retakan pic ({{jump}} st) — stabilkan aliran udara anda.",
     "vocalDropoutHint": "Vokal terputus di bawah tenaga tinggi — sokong nafas melepasi puncak.",
@@ -622,7 +622,7 @@
     "fxBadgeMod": "Mod {{val}}Hz"
   },
   "videoEditor": {
-    "defaultEditTitle": "Suntingan Video VoiceForge",
+    "defaultEditTitle": "Suntingan Video Voice & Dub Forge",
     "editClipHeading": "Sunting: {{name}}",
     "defaultClipName": "Klip 1",
     "mainVideoName": "Video Utama",
@@ -876,7 +876,7 @@
     "defaultSpeaker": "BAKAT"
   },
   "arena": {
-    "heroTitle": "Arena Kompetitif VoiceForge",
+    "heroTitle": "Arena Kompetitif Voice & Dub Forge",
     "heroSubtitle": "Pertarungan skuad 1v1 hingga 8v8 · AI Hibrid + Undian Komuniti · Ganjaran Musim Berkedudukan",
     "yourRankPrefix": "Kedudukan Anda #{{rank}}",
     "handleAria": "Nama pengguna pelakon",
@@ -941,7 +941,7 @@
     "stopAndScore": "Henti & Kira Skor",
     "scoringVocal": "Mengira Skor Audio Vokal...",
     "recordLiveTake": "Rakam Secara Langsung di Arena",
-    "selectSavedTakeAria": "Pilih rakaman VoiceForge disimpan untuk dihantar",
+    "selectSavedTakeAria": "Pilih rakaman Voice & Dub Forge disimpan untuk dihantar",
     "orPickSaved": "-- Atau pilih daripada {{count}} Rakaman Studio Disimpan --",
     "submitTake": "Hantar Rakaman",
     "matchShowcasePrefix": "Pameran Perlawanan · {{code}} · {{language}}",
@@ -1055,7 +1055,7 @@
         "items": [
           "Pakej Mikrofon Kondenser Penyiaran XLR/USB",
           "Perisai Bilik Akustik Boleh Lipat & Penapis Pop",
-          "Plak Trofi Musim VoiceForge & Kotak Barangan Pencipta"
+          "Plak Trofi Musim Voice & Dub Forge & Kotak Barangan Pencipta"
         ],
         "eligibilityNote": "Memerlukan >= 5 perlawanan Arena disahkan & audit audio anti-tipu yang bersih."
       },
@@ -1081,7 +1081,7 @@
         "items": [
           "Kedudukan 101–300: Peralatan Pencipta $25 & Baucar Amazon/Play Store",
           "Kedudukan 301–600: Kupon Pustaka Bunyi & Kedai Pemalam $15",
-          "Kedudukan 601–1000: Pas Musim VoiceForge $10 & Kod Baucar"
+          "Kedudukan 601–1000: Pas Musim Voice & Dub Forge $10 & Kod Baucar"
         ],
         "eligibilityNote": "Dihantar secara digital ke e-mel akaun yang disahkan dalam tempoh 72 jam selepas musim tamat."
       },
@@ -1091,7 +1091,7 @@
     },
     "transportBroadcast": "BroadcastChannel + IndexedDB (Penyesuai Sedia Masa Nyata)",
     "transportLocal": "Penyesuai Segerak Storan Setempat",
-    "acousticEngine": "Enjin Akustik VoiceForge",
+    "acousticEngine": "Enjin Akustik Voice & Dub Forge",
     "seasonTitle": "Musim 4: Pertembungan Resonans",
     "seasonEndsLabel": "Berakhir 31 Dis 2026",
     "localStudioRegion": "Studio Setempat",
@@ -1156,7 +1156,7 @@
       "micUnavailable": "API mikrofon tidak tersedia.",
       "liveTakeTitle": "Rakaman Arena Langsung {{handle}}",
       "liveTakeSubmitted": "Rakaman Arena langsung dianalisis & dihantar! Skor Pengecaman AI: {{score}}/100 ({{breaks}} pecahan vokal).",
-      "selectRecordingFirst": "Pilih rakaman Studio VoiceForge yang disimpan dahulu.",
+      "selectRecordingFirst": "Pilih rakaman Studio Voice & Dub Forge yang disimpan dahulu.",
       "noDecodableAudio": "Rakaman yang dipilih tidak mempunyai muatan audio yang boleh dinyahkod.",
       "submittedTake": "\"{{title}}\" dihantar! Skor Pengecaman Suara AI: {{score}}/100 (Ketekalan {{constancy}}%, Pecahan: {{breaks}}).",
       "attachedVideo": "Video perlawanan \"{{name}}\" dilampirkan pada Pemain Pentas Arena.",
@@ -1233,7 +1233,7 @@
       "bannerVerifiedDesc": "{{provider}} · {{model}} — Kunci disemak dan sedia digunakan.",
       "bannerSavedLocalDesc": "{{provider}} · {{model}} — Disimpan pada peranti ini tanpa semakan dalam talian.",
       "bannerUnverifiedDesc": "Kami belum dapat mengesahkan kunci {{provider}} ini lagi. Semak semula kunci atau pilih Simpan Tanpa Ujian.",
-      "bannerMissingDesc": "Tambah kunci API peribadi anda untuk mana-mana pembekal AI bagi mendayakan {{context}}. VoiceForge berjalan terus daripada pelayar anda dan tidak pernah mengenakan caj atau menyimpan kunci pada pelayan.",
+      "bannerMissingDesc": "Tambah kunci API peribadi anda untuk mana-mana pembekal AI bagi mendayakan {{context}}. Voice & Dub Forge berjalan terus daripada pelayar anda dan tidak pernah mengenakan caj atau menyimpan kunci pada pelayan.",
       "contextAiFeatures": "ciri AI",
       "statusVerifiedSaved": "Disahkan & Disimpan",
       "statusSavedLocally": "Disimpan Secara Setempat",
@@ -1352,7 +1352,7 @@
       "geminiQuota": "Had kadar Gemini dicapai pada kunci BYOK anda. Tunggu beberapa saat dan cuba lagi, atau semak kuota anda dalam Google AI Studio.",
       "geminiNoAudioOut": "Output audio asli Gemini tidak didayakan pada kunci API atau titik akhir ini.",
       "geminiNetwork": "Gangguan rangkaian semasa menyambung ke Gemini. Semak sambungan internet anda dan ketik Cuba Lagi.",
-      "geminiModelUnavailable": "Model Gemini yang diminta tidak tersedia untuk kunci API ini. VoiceForge telah mencuba model sandaran secara automatik—sila cuba lagi atau konfigurasikan VITE_GEMINI_TEXT_MODEL.",
+      "geminiModelUnavailable": "Model Gemini yang diminta tidak tersedia untuk kunci API ini. Voice & Dub Forge telah mencuba model sandaran secara automatik—sila cuba lagi atau konfigurasikan VITE_GEMINI_TEXT_MODEL.",
       "geminiEmptyPayload": "Gemini memulangkan respons kosong untuk {{context}}.",
       "geminiUnreadablePayload": "Gemini memulangkan muatan {{context}} yang tidak boleh dibaca. Sila cuba lagi.",
       "geminiProxyFailed": "Proksi Gemini kongsi gagal ({{status}}).",
@@ -1377,9 +1377,9 @@
   },
   "auth": {
     "modal": {
-      "signupTitle": "Cipta Akaun VoiceForge",
+      "signupTitle": "Cipta Akaun Voice & Dub Forge",
       "forgotTitle": "Set Semula Kata Laluan",
-      "loginTitle": "Log Masuk ke VoiceForge",
+      "loginTitle": "Log Masuk ke Voice & Dub Forge",
       "subtitle": "Simpan profil studio dan kemajuan vokal anda",
       "continueGoogle": "Teruskan dengan Google",
       "openingGoogle": "Membuka Google...",
@@ -1480,7 +1480,7 @@
     }
   },
   "legal": {
-    "backHome": "Kembali ke Utama VoiceForge",
+    "backHome": "Kembali ke Utama Voice & Dub Forge",
     "lastUpdatedLabel": "Terakhir dikemas kini",
     "sendMessageHeading": "Hantar Mesej Studio",
     "yourNameLabel": "Nama Anda",
@@ -1499,11 +1499,11 @@
         "sections": [
           {
             "heading": "1. Pengumpulan Data & Ketelusan Kebenaran Peranti",
-            "body": "VoiceForge (voice-forge.in) memproses data peribadi dan peranti secara ketat untuk mengendalikan stesen kerja suara latar dan alih suara anda. Kami mengumpul pengecam akaun/profil (alamat e-mel disahkan dan nama paparan) hanya apabila anda mendaftar secara eksplisit melalui pembekal pengesahan yang dikonfigurasikan. Kebenaran peranti yang diminta: Mikrofon (digunakan untuk rakaman vokal langsung, telemetri pic, dan latihan ulang kaji, aktif secara ketat semasa merakam), Kamera (pilihan, digunakan untuk penyegerakan bibir dan semakan ekspresi visual, aktif secara ketat apabila diaktifkan secara manual), serta storan pelayar (IndexedDB/localStorage) untuk menyimpan rakaman studio dan keutamaan luar talian anda. VoiceForge bertindak semata-mata sebagai Fidusiari Aplikasi dan Data dan TIDAK bertindak sebagai atau mendakwa dirinya sebagai entiti \"Pengurus Keizinan\" yang berdaftar."
+            "body": "Voice & Dub Forge (voice-forge.in) memproses data peribadi dan peranti secara ketat untuk mengendalikan stesen kerja suara latar dan alih suara anda. Kami mengumpul pengecam akaun/profil (alamat e-mel disahkan dan nama paparan) hanya apabila anda mendaftar secara eksplisit melalui pembekal pengesahan yang dikonfigurasikan. Kebenaran peranti yang diminta: Mikrofon (digunakan untuk rakaman vokal langsung, telemetri pic, dan latihan ulang kaji, aktif secara ketat semasa merakam), Kamera (pilihan, digunakan untuk penyegerakan bibir dan semakan ekspresi visual, aktif secara ketat apabila diaktifkan secara manual), serta storan pelayar (IndexedDB/localStorage) untuk menyimpan rakaman studio dan keutamaan luar talian anda. Voice & Dub Forge bertindak semata-mata sebagai Fidusiari Aplikasi dan Data dan TIDAK bertindak sebagai atau mendakwa dirinya sebagai entiti \"Pengurus Keizinan\" yang berdaftar."
           },
           {
             "heading": "2. Tanggungjawab Pemprosesan Vendor & Perlindungan Bawah 18 Tahun",
-            "body": "Walaupun pengesahan awan pihak ketiga, pangkalan data, storan, atau API pembekal AI memproses data bagi pihak VoiceForge, VoiceForge kekal bertanggungjawab sepenuhnya dan dipertanggungjawabkan untuk melindungi data peribadi anda serta mengehadkan pemprosesan secara ketat kepada tujuan studio yang dinyatakan. VoiceForge juga menguatkuasakan perlindungan Data Bawah 18 Tahun / Kanak-kanak yang ketat: pengguna di bawah 18 tahun memerlukan keizinan ibu bapa atau penjaga sah yang boleh disahkan untuk mendaftar, dan kami melarang sama sekali penjejakan tingkah laku, pemprofilan, atau pengiklanan bersasar yang melibatkan kanak-kanak bawah umur."
+            "body": "Walaupun pengesahan awan pihak ketiga, pangkalan data, storan, atau API pembekal AI memproses data bagi pihak Voice & Dub Forge, Voice & Dub Forge kekal bertanggungjawab sepenuhnya dan dipertanggungjawabkan untuk melindungi data peribadi anda serta mengehadkan pemprosesan secara ketat kepada tujuan studio yang dinyatakan. Voice & Dub Forge juga menguatkuasakan perlindungan Data Bawah 18 Tahun / Kanak-kanak yang ketat: pengguna di bawah 18 tahun memerlukan keizinan ibu bapa atau penjaga sah yang boleh disahkan untuk mendaftar, dan kami melarang sama sekali penjejakan tingkah laku, pemprofilan, atau pengiklanan bersasar yang melibatkan kanak-kanak bawah umur."
           },
           {
             "heading": "3. Hak Data Pengguna, Penyelesaian Aduan 90 Hari & Pilihan Penama",
@@ -1515,7 +1515,7 @@
           },
           {
             "heading": "5. Kunci BYOK Berbilang Pembekal Peribadi & Terma AI Pihak Ketiga",
-            "body": "VoiceForge dihantar dengan sifar kunci AI pembangun yang dikodkan keras. Apabila anda menyambungkan kunci anda sendiri (Google Gemini, Anthropic Claude, OpenAI, OpenRouter, Groq, atau titik akhir tersuai serasi OpenAI), kunci anda kekal secara setempat dalam pelayar anda dan berkomunikasi secara terus melalui HTTPS dengan pembekal pilihan anda."
+            "body": "Voice & Dub Forge dihantar dengan sifar kunci AI pembangun yang dikodkan keras. Apabila anda menyambungkan kunci anda sendiri (Google Gemini, Anthropic Claude, OpenAI, OpenRouter, Groq, atau titik akhir tersuai serasi OpenAI), kunci anda kekal secara setempat dalam pelayar anda dan berkomunikasi secara terus melalui HTTPS dengan pembekal pilihan anda."
           }
         ]
       },
@@ -1526,15 +1526,15 @@
         "sections": [
           {
             "heading": "1. Akses Studio, Pendaftaran Sahih & Keizinan Eksplisit",
-            "body": "Dengan mencipta akaun atau menggunakan VoiceForge (voice-forge.in), anda bersetuju untuk memberikan alamat e-mel yang sahih serta bukan pakai buang dan kata laluan yang kukuh, serta menerima Terma & Syarat ini dan Dasar Privasi tanpa persetujuan yang ditanda terlebih dahulu. VoiceForge beroperasi sebagai Fidusiari Aplikasi dan Data dan tidak membuat sebarang dakwaan untuk beroperasi sebagai \"Pengurus Keizinan\" berkanun. Pengguna berumur di bawah 18 tahun hanya boleh mencipta akaun dengan keizinan ibu bapa atau penjaga yang boleh disahkan."
+            "body": "Dengan mencipta akaun atau menggunakan Voice & Dub Forge (voice-forge.in), anda bersetuju untuk memberikan alamat e-mel yang sahih serta bukan pakai buang dan kata laluan yang kukuh, serta menerima Terma & Syarat ini dan Dasar Privasi tanpa persetujuan yang ditanda terlebih dahulu. Voice & Dub Forge beroperasi sebagai Fidusiari Aplikasi dan Data dan tidak membuat sebarang dakwaan untuk beroperasi sebagai \"Pengurus Keizinan\" berkanun. Pengguna berumur di bawah 18 tahun hanya boleh mencipta akaun dengan keizinan ibu bapa atau penjaga yang boleh disahkan."
           },
           {
             "heading": "2. Skop Latihan Suara Latar & Etika Suara Bertanggungjawab",
-            "body": "VoiceForge menyediakan alatan latihan vokal, penjajaran alih suara, pengasingan stem, dan bimbingan pertuturan secara eksklusif untuk aliran kerja kreatif, pendidikan, kebolehcapaian, dan penyetempatan yang sah. Anda bersetuju untuk tidak sekali-kali menggunakan rakaman, alih suara, atau output pengubah suara untuk menyamar sebagai individu sebenar bagi tujuan penipuan, fitnah, gangguan, penipuan tanpa keizinan, atau pelanggaran harta intelek."
+            "body": "Voice & Dub Forge menyediakan alatan latihan vokal, penjajaran alih suara, pengasingan stem, dan bimbingan pertuturan secara eksklusif untuk aliran kerja kreatif, pendidikan, kebolehcapaian, dan penyetempatan yang sah. Anda bersetuju untuk tidak sekali-kali menggunakan rakaman, alih suara, atau output pengubah suara untuk menyamar sebagai individu sebenar bagi tujuan penipuan, fitnah, gangguan, penipuan tanpa keizinan, atau pelanggaran harta intelek."
           },
           {
             "heading": "3. Pemilikan Media Pengguna, Vendor Pihak Ketiga & Pemadaman Akaun",
-            "body": "Anda mengekalkan pemilikan penuh dan tanggungjawab hak cipta bagi fail audio, skrip, dan video yang anda import atau eksport. Apabila vendor pengesahan awan atau storan pihak ketiga dikonfigurasikan, VoiceForge kekal bertanggungjawab memastikan perlindungan data berkontrak. Anda boleh memadamkan akaun anda secara kekal dan membersihkan rekod studio setempat pada bila-bila masa dari Profil Pengguna -> Padam Akaun."
+            "body": "Anda mengekalkan pemilikan penuh dan tanggungjawab hak cipta bagi fail audio, skrip, dan video yang anda import atau eksport. Apabila vendor pengesahan awan atau storan pihak ketiga dikonfigurasikan, Voice & Dub Forge kekal bertanggungjawab memastikan perlindungan data berkontrak. Anda boleh memadamkan akaun anda secara kekal dan membersihkan rekod studio setempat pada bila-bila masa dari Profil Pengguna -> Padam Akaun."
           },
           {
             "heading": "4. Kunci API BYOK Peribadi, Penafian & Penyelesaian Aduan",
@@ -1549,7 +1549,7 @@
         "sections": [
           {
             "heading": "Notis Kesihatan Vokal & Perubatan",
-            "body": "VoiceForge menawarkan alatan latihan suara latar dan alih suara pendidikan, bukan nasihat perubatan atau patologi pertuturan-bahasa klinikal. Jika anda mengalami suara serak, sakit tekak, atau keletihan vokal, rehatkan suara anda serta-merta dan rujuk pakar laringologi atau pakar patologi pertuturan-bahasa berlesen."
+            "body": "Voice & Dub Forge menawarkan alatan latihan suara latar dan alih suara pendidikan, bukan nasihat perubatan atau patologi pertuturan-bahasa klinikal. Jika anda mengalami suara serak, sakit tekak, atau keletihan vokal, rehatkan suara anda serta-merta dan rujuk pakar laringologi atau pakar patologi pertuturan-bahasa berlesen."
           },
           {
             "heading": "Notis Penilaian AI & Pengasingan Stem Pelayar",
@@ -1559,12 +1559,12 @@
       },
       "about": {
         "id": "about",
-        "title": "Perihal VoiceForge",
+        "title": "Perihal Voice & Dub Forge",
         "updatedAt": "11 Disember 2026",
         "sections": [
           {
             "heading": "Misi Kami",
-            "body": "VoiceForge (voice-forge.in) melengkapkan pelakon suara, artis alih suara, pencerita pelbagai bahasa, dan pencipta kandungan dengan stesen kerja Latihan Suara Latar & Alih Suara asli pelayar yang lengkap."
+            "body": "Voice & Dub Forge (voice-forge.in) melengkapkan pelakon suara, artis alih suara, pencerita pelbagai bahasa, dan pencipta kandungan dengan stesen kerja Latihan Suara Latar & Alih Suara asli pelayar yang lengkap."
           }
         ]
       },
@@ -1584,8 +1584,8 @@
   "pwa": {
     "installBtn": "Pasang Aplikasi",
     "installIosBtn": "Pasang",
-    "modalTitle": "Pasang VoiceForge",
-    "modalSubtitle": "Jalankan VoiceForge sebagai aplikasi kendiri pada desktop atau peranti mudah alih.",
+    "modalTitle": "Pasang Voice & Dub Forge",
+    "modalSubtitle": "Jalankan Voice & Dub Forge sebagai aplikasi kendiri pada desktop atau peranti mudah alih.",
     "closeAria": "Tutup panduan pemasangan",
     "iosTitle": "iPhone dan iPad (Safari)",
     "iosStep1Prefix": "Ketik",
@@ -1596,10 +1596,10 @@
     "iosStep2Suffix": ".",
     "iosStep3Prefix": "Ketik",
     "iosStep3Key": "Tambah",
-    "iosStep3Suffix": "untuk membuka VoiceForge pada skrin penuh.",
+    "iosStep3Suffix": "untuk membuka Voice & Dub Forge pada skrin penuh.",
     "desktopTitle": "Komputer Desktop (Chrome / Edge)",
     "desktopDescPrefix": "Klik ikon pasang pada bar alamat anda, atau buka menu pelayar dan pilih",
-    "desktopKey": "Pasang VoiceForge",
+    "desktopKey": "Pasang Voice & Dub Forge",
     "mobileTitle": "Mudah Alih (Android & iOS)",
     "mobileDesc1": "Dalam Android Chrome, pilih",
     "mobileAndroidKey": "Tambah ke skrin utama",

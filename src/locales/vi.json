@@ -138,14 +138,14 @@
     "coachEmptyPrompt": "Thu âm hoặc chọn một bản thu ở trên để phân tích phần thể hiện giọng nói.",
     "coachMissingTitle": "Chỉnh Sửa Giọng & Ghi Chú",
     "byokBannerTitle": "Kết Nối Nhà Cung Cấp AI",
-    "byokBannerDesc": "VoiceForge không lưu khóa trên máy chủ. Hãy tự thêm khóa Gemini, Claude, OpenAI, OpenRouter hoặc khóa tùy chỉnh cục bộ.",
+    "byokBannerDesc": "Voice & Dub Forge không lưu khóa trên máy chủ. Hãy tự thêm khóa Gemini, Claude, OpenAI, OpenRouter hoặc khóa tùy chỉnh cục bộ.",
     "apiSettingsBtn": "Cài Đặt Nhà Cung Cấp",
     "getAiApiKeyBtn": "Lấy khóa API AI",
     "howToGetKeyToggle": "Cách lấy khóa?",
     "byokTutorialTitle": "Thiết Lập Khóa API",
     "byokStep1": "Mở liên kết nhà cung cấp bên dưới, đăng nhập và sao chép khóa API.",
     "byokStep2": "Chọn nhà cung cấp và ID Mô hình (cùng Base URL cho proxy tùy chỉnh).",
-    "byokStep3": "Dán khóa vào VoiceForge và chạy kiểm tra nhanh.",
+    "byokStep3": "Dán khóa vào Voice & Dub Forge và chạy kiểm tra nhanh.",
     "byokStep4": "Khóa được lưu trong bộ nhớ trình duyệt và gọi trực tiếp đến điểm cuối bạn chọn.",
     "pasteFromClipboardBtn": "Dán Khóa",
     "clipboardBlockedHint": "Quyền truy cập bảng nhớ tạm bị chặn—hãy dán thủ công vào ô nhập.",
@@ -204,8 +204,8 @@
     "arenaLeaderboardTab": "Bảng Xếp Hạng",
     "installAppBtn": "Cài Đặt Ứng Dụng",
     "installIosBtn": "Cài đặt",
-    "installModalTitle": "Cài Đặt VoiceForge",
-    "installModalSubtitle": "Chạy VoiceForge như một ứng dụng độc lập trên máy tính hoặc điện thoại.",
+    "installModalTitle": "Cài Đặt Voice & Dub Forge",
+    "installModalSubtitle": "Chạy Voice & Dub Forge như một ứng dụng độc lập trên máy tính hoặc điện thoại.",
     "targetPrefix": "Mục tiêu",
     "sampleLineLabel": "Câu Mẫu",
     "portalStudioDesc": "Buồng lồng tiếng trực tiếp, theo dõi cao độ & đạo diễn AI",
@@ -236,7 +236,7 @@
     "customPromptPlaceholder": "Mô tả phân cảnh tùy chỉnh, lời thoại nhân vật hoặc bài thử giọng bạn muốn...",
     "launchDrillBtn": "Bắt Đầu Phiên Luyện Giọng",
     "freestyleTitle": "Chế Độ Âm Thanh Tự Do Đang Bật",
-    "freestyleDesc": "Không cần kịch bản. Thu âm diễn xuất tự do, phóng giọng hoặc đối thoại — VoiceForge đo trực tiếp độ ổn định cao độ, vết vỡ giọng, độ căng họng, hơi thở và dải động từ giọng bạn.",
+    "freestyleDesc": "Không cần kịch bản. Thu âm diễn xuất tự do, phóng giọng hoặc đối thoại — Voice & Dub Forge đo trực tiếp độ ổn định cao độ, vết vỡ giọng, độ căng họng, hơi thở và dải động từ giọng bạn.",
     "freestyleClearBtn": "Chế Độ Tự Do (Xóa Kịch Bản)",
     "chartScoreTitle": "Tăng Trưởng Điểm & Độ Ổn Định Cao Độ",
     "chartWpmTitle": "Tốc Độ Nhả Chữ (Từ Mỗi Phút)",
@@ -257,7 +257,7 @@
     "settingsOfflineTitle": "Hoạt Động 100% Ngoại Tuyến (Không Cần Khóa)",
     "settingsOfflineDesc": "Thu âm micro, đo cao độ/dB trực tiếp, mẫu nhân vật, dàn hiệu ứng FX Giọng nói, Trình chỉnh sửa Video đa rãnh, Tách Lớp Giọng, xuất WAV/MP3/WebM và tổng hợp giọng nói đều chạy ngoại tuyến không cần khóa API.",
     "settingsPwaTitle": "Cài Đặt Ứng Dụng Đa Nền Tảng (PWA)",
-    "settingsPwaDesc": "Cài đặt VoiceForge trên Windows, macOS, Android và iOS để dùng phòng thu độc lập toàn màn hình và lưu đệm hướng dẫn ngoại tuyến.",
+    "settingsPwaDesc": "Cài đặt Voice & Dub Forge trên Windows, macOS, Android và iOS để dùng phòng thu độc lập toàn màn hình và lưu đệm hướng dẫn ngoại tuyến.",
     "settingsStorageTitle": "Bộ Nhớ Cục Bộ",
     "settingsStorageSavedTakes": "bản thu giọng đã lưu",
     "allGuidesTab": "Tất Cả Hướng Dẫn",
@@ -267,11 +267,11 @@
     "doneBtn": "Xong"
   },
   "meta": {
-    "appTitle": "VoiceForge — Phòng Thu Luyện Lồng Tiếng & Thuyết Minh AI",
-    "appTitleTab": "{{tab}} · VoiceForge",
+    "appTitle": "Voice & Dub Forge — Phòng Thu Luyện Lồng Tiếng & Thuyết Minh AI",
+    "appTitleTab": "{{tab}} · Voice & Dub Forge",
     "offlineBanner": "Chế Độ Ngoại Tuyến — Hướng dẫn đã lưu đệm và trình sửa âm thanh cục bộ vẫn khả dụng.",
     "reloadStudio": "Tải Lại Phòng Thu",
-    "initError": "Lỗi Khởi Tạo Phòng Thu VoiceForge",
+    "initError": "Lỗi Khởi Tạo Phòng Thu Voice & Dub Forge",
     "targetArchetypePrefix": "Hình mẫu mục tiêu: {{target}}. {{summary}}",
     "day_one": "Ngày",
     "day_other": "Ngày",
@@ -296,7 +296,7 @@
   "header": {
     "primaryNav": "Điều hướng chính",
     "mobileNav": "Điều hướng dưới cùng trên di động",
-    "logoAlt": "Biểu trưng VoiceForge",
+    "logoAlt": "Biểu trưng Voice & Dub Forge",
     "signInBtn": "Đăng nhập",
     "openSettingsAria": "Mở Cài đặt Phòng thu",
     "verifiedTooltip": "{{email}} (Đã xác minh)",
@@ -348,7 +348,7 @@
     "freestyleHint": "Hãy nói hoặc bộc lộ cảm xúc tự do ở cường độ nhân vật tối đa — Đạo diễn Giọng kiểm tra độ ổn định cao độ, hơi thở, vỡ giọng và độ vang phóng.",
     "freestyleClearBtn": "Chế Độ Tự Do (Xóa Kịch Bản)",
     "freestyleActiveTitle": "Chế Độ Âm Thanh Tự Do Đang Bật",
-    "freestyleActiveDesc": "Không cần kịch bản. Thu âm diễn xuất tự do, phóng giọng hoặc đối thoại — VoiceForge đo trực tiếp độ ổn định cao độ, vết vỡ giọng, độ căng họng, hơi thở và dải động từ giọng bạn.",
+    "freestyleActiveDesc": "Không cần kịch bản. Thu âm diễn xuất tự do, phóng giọng hoặc đối thoại — Voice & Dub Forge đo trực tiếp độ ổn định cao độ, vết vỡ giọng, độ căng họng, hơi thở và dải động từ giọng bạn.",
     "importAudioAria": "Nhập tệp ghi âm âm thanh cục bộ",
     "deleteTakeAria": "Xóa bản thu đã lưu: {{title}}",
     "exportFormatAria": "Định dạng xuất âm thanh",
@@ -362,7 +362,7 @@
     "uploadVideoFirst": "Vui lòng tải lên một đoạn video trước khi nhận diện mốc hội thoại.",
     "detectCuesFailed": "Không thể nhận diện mốc kịch bản từ đoạn clip này. Vui lòng thử lại.",
     "micApiUnavailable": "API thu âm micro không khả dụng trong ngữ cảnh trình duyệt này.",
-    "micDefaultName": "[Micro VoiceForge]",
+    "micDefaultName": "[Micro Voice & Dub Forge]",
     "takeTitlePattern": "{{scene}} · Bản thu {{num}}",
     "pitchCrackHint": "Vỡ cao độ ({{jump}} st) — giữ luồng hơi ổn định.",
     "vocalDropoutHint": "Đứt quãng giọng khi dồn lực — giữ hơi nâng đỡ qua đỉnh cao trào.",
@@ -622,7 +622,7 @@
     "fxBadgeMod": "Điều biến {{val}}Hz"
   },
   "videoEditor": {
-    "defaultEditTitle": "Bản Dựng Video VoiceForge",
+    "defaultEditTitle": "Bản Dựng Video Voice & Dub Forge",
     "editClipHeading": "Chỉnh sửa: {{name}}",
     "defaultClipName": "Đoạn 1",
     "mainVideoName": "Video Chính",
@@ -876,7 +876,7 @@
     "defaultSpeaker": "DIỄN VIÊN"
   },
   "arena": {
-    "heroTitle": "Đấu Trường Thi Đấu VoiceForge",
+    "heroTitle": "Đấu Trường Thi Đấu Voice & Dub Forge",
     "heroSubtitle": "Đấu đội từ 1v1 đến 8v8 · Kết hợp Chấm Điểm AI + Bình Chọn Cộng Đồng · Thưởng Xếp Hạng Mùa Giải",
     "yourRankPrefix": "Hạng Của Bạn #{{rank}}",
     "handleAria": "Biệt danh nghệ sĩ",
@@ -941,7 +941,7 @@
     "stopAndScore": "Dừng & Chấm Điểm",
     "scoringVocal": "Đang Chấm Điểm Giọng Hát/Thoại...",
     "recordLiveTake": "Thu Bản Đấu Trường Trực Tiếp",
-    "selectSavedTakeAria": "Chọn bản thu VoiceForge đã lưu để nộp",
+    "selectSavedTakeAria": "Chọn bản thu Voice & Dub Forge đã lưu để nộp",
     "orPickSaved": "-- Hoặc chọn từ {{count}} Bản Thu Phòng Thu Đã Lưu --",
     "submitTake": "Nộp Bản Thu",
     "matchShowcasePrefix": "Trình Diễn Trận Đấu · {{code}} · {{language}}",
@@ -1055,7 +1055,7 @@
         "items": [
           "Bộ Micro Condenser Phát Thanh XLR/USB",
           "Tấm Chắn Tiêu Âm Gấp Gọn & Màng Lọc Âm Nổ",
-          "Cúp Kỷ Niệm Mùa Giải VoiceForge & Hộp Quà Nhà Sáng Tạo"
+          "Cúp Kỷ Niệm Mùa Giải Voice & Dub Forge & Hộp Quà Nhà Sáng Tạo"
         ],
         "eligibilityNote": "Yêu cầu >= 5 trận Đấu trường đã xác minh & vượt qua kiểm định âm thanh chống gian lận."
       },
@@ -1081,7 +1081,7 @@
         "items": [
           "Hạng 101–300: Phiếu Thiết Bị Sáng Tạo & Amazon/Play Store trị giá $25",
           "Hạng 301–600: Mã Cửa Hàng Thư Viện Âm Thanh & Plugin trị giá $15",
-          "Hạng 601–1000: Thẻ Mùa Giải VoiceForge & Mã Phiếu Quà Tặng trị giá $10"
+          "Hạng 601–1000: Thẻ Mùa Giải Voice & Dub Forge & Mã Phiếu Quà Tặng trị giá $10"
         ],
         "eligibilityNote": "Gửi điện tử tới email tài khoản đã xác minh trong vòng 72 giờ sau khi kết thúc mùa."
       },
@@ -1091,7 +1091,7 @@
     },
     "transportBroadcast": "BroadcastChannel + IndexedDB (Bộ điều hợp sẵn sàng thời gian thực)",
     "transportLocal": "Bộ Điều Hợp Đồng Bộ Bộ Nhớ Cục Bộ",
-    "acousticEngine": "Bộ Máy Âm Học VoiceForge",
+    "acousticEngine": "Bộ Máy Âm Học Voice & Dub Forge",
     "seasonTitle": "Mùa 4: Giao Tranh Cộng Hưởng",
     "seasonEndsLabel": "Kết thúc 31/12/2026",
     "localStudioRegion": "Phòng Thu Cục Bộ",
@@ -1156,7 +1156,7 @@
       "micUnavailable": "API micro không khả dụng.",
       "liveTakeTitle": "{{handle}} Bản Thu Trực Tiếp",
       "liveTakeSubmitted": "Đã phân tích & nộp bản Đấu trường trực tiếp! Điểm Nhận Diện AI: {{score}}/100 ({{breaks}} lỗi vỡ giọng).",
-      "selectRecordingFirst": "Hãy chọn một bản thu Phòng thu VoiceForge đã lưu trước.",
+      "selectRecordingFirst": "Hãy chọn một bản thu Phòng thu Voice & Dub Forge đã lưu trước.",
       "noDecodableAudio": "Bản thu đã chọn không chứa dữ liệu âm thanh giải mã được.",
       "submittedTake": "Đã nộp \"{{title}}\"! Điểm Nhận Diện Giọng AI: {{score}}/100 (Độ vững {{constancy}}%, Lỗi vỡ: {{breaks}}).",
       "attachedVideo": "Đã gắn video trận đấu \"{{name}}\" vào Trình Phát Sân Khấu Đấu Trường.",
@@ -1233,7 +1233,7 @@
       "bannerVerifiedDesc": "{{provider}} · {{model}} — Khóa đã được kiểm tra và sẵn sàng sử dụng.",
       "bannerSavedLocalDesc": "{{provider}} · {{model}} — Đã lưu trên thiết bị này mà chưa kiểm tra trực tuyến.",
       "bannerUnverifiedDesc": "Chúng tôi chưa thể xác minh khóa {{provider}} này. Hãy kiểm tra lại khóa hoặc chọn Lưu Không Cần Thử.",
-      "bannerMissingDesc": "Thêm khóa API cá nhân cho bất kỳ nhà cung cấp AI nào để bật {{context}}. VoiceForge chạy trực tiếp từ trình duyệt của bạn, không thu phí và không lưu khóa trên máy chủ.",
+      "bannerMissingDesc": "Thêm khóa API cá nhân cho bất kỳ nhà cung cấp AI nào để bật {{context}}. Voice & Dub Forge chạy trực tiếp từ trình duyệt của bạn, không thu phí và không lưu khóa trên máy chủ.",
       "contextAiFeatures": "các tính năng AI",
       "statusVerifiedSaved": "Đã Xác Minh & Lưu",
       "statusSavedLocally": "Đã Lưu Cục Bộ",
@@ -1352,7 +1352,7 @@
       "geminiQuota": "Đã đạt giới hạn tốc độ Gemini trên khóa BYOK của bạn. Đợi vài giây rồi thử lại, hoặc kiểm tra hạn mức trong Google AI Studio.",
       "geminiNoAudioOut": "Đầu ra âm thanh gốc của Gemini chưa được bật trên khóa API hoặc điểm cuối này.",
       "geminiNetwork": "Sự cố mạng khi kết nối tới Gemini. Hãy kiểm tra kết nối internet và nhấn Thử lại.",
-      "geminiModelUnavailable": "Mô hình Gemini được yêu cầu hiện không khả dụng cho khóa API này. VoiceForge đã tự động thử các mô hình dự phòng—vui lòng thử lại hoặc cấu hình VITE_GEMINI_TEXT_MODEL.",
+      "geminiModelUnavailable": "Mô hình Gemini được yêu cầu hiện không khả dụng cho khóa API này. Voice & Dub Forge đã tự động thử các mô hình dự phòng—vui lòng thử lại hoặc cấu hình VITE_GEMINI_TEXT_MODEL.",
       "geminiEmptyPayload": "Gemini trả về phản hồi trống cho {{context}}.",
       "geminiUnreadablePayload": "Gemini trả về dữ liệu {{context}} không thể đọc được. Vui lòng thử lại.",
       "geminiProxyFailed": "Proxy Gemini dùng chung thất bại ({{status}}).",
@@ -1377,9 +1377,9 @@
   },
   "auth": {
     "modal": {
-      "signupTitle": "Tạo Tài Khoản VoiceForge",
+      "signupTitle": "Tạo Tài Khoản Voice & Dub Forge",
       "forgotTitle": "Đặt Lại Mật Khẩu",
-      "loginTitle": "Đăng Nhập VoiceForge",
+      "loginTitle": "Đăng Nhập Voice & Dub Forge",
       "subtitle": "Lưu hồ sơ phòng thu và tiến độ luyện giọng của bạn",
       "continueGoogle": "Tiếp tục với Google",
       "openingGoogle": "Đang mở Google...",
@@ -1480,7 +1480,7 @@
     }
   },
   "legal": {
-    "backHome": "Quay Lại Trang Chủ VoiceForge",
+    "backHome": "Quay Lại Trang Chủ Voice & Dub Forge",
     "lastUpdatedLabel": "Cập nhật lần cuối",
     "sendMessageHeading": "Gửi Tin Nhắn Cho Phòng Thu",
     "yourNameLabel": "Tên Của Bạn",
@@ -1499,11 +1499,11 @@
         "sections": [
           {
             "heading": "1. Thu Thập Dữ Liệu & Minh Bạch Quyền Thiết Bị",
-            "body": "VoiceForge (voice-forge.in) xử lý dữ liệu cá nhân và thiết bị nghiêm ngặt chỉ nhằm vận hành trạm luyện tập lồng tiếng và thuyết minh của bạn. Chúng tôi chỉ thu thập thông tin định danh tài khoản/hồ sơ (địa chỉ email đã xác minh và tên hiển thị) khi bạn chủ động đăng ký qua một nhà cung cấp xác thực được cấu hình. Các quyền thiết bị được yêu cầu gồm: Micro (dùng cho thu âm giọng nói trực tiếp, đo cao độ và bài tập diễn tập, chỉ hoạt động khi đang thu âm), Máy ảnh (tùy chọn, dùng để kiểm tra khớp khẩu hình và biểu cảm hình ảnh, chỉ hoạt động khi người dùng chủ động bật) và bộ nhớ trình duyệt (IndexedDB/localStorage) để lưu các bản thu phòng thu và tùy chọn ngoại tuyến. VoiceForge chỉ đóng vai trò là Đơn vị Vận hành Ứng dụng và Bên Quản lý Dữ liệu (Data Fiduciary), và KHÔNG đóng vai trò hay tuyên bố là một tổ chức \"Consent Manager\" đã đăng ký."
+            "body": "Voice & Dub Forge (voice-forge.in) xử lý dữ liệu cá nhân và thiết bị nghiêm ngặt chỉ nhằm vận hành trạm luyện tập lồng tiếng và thuyết minh của bạn. Chúng tôi chỉ thu thập thông tin định danh tài khoản/hồ sơ (địa chỉ email đã xác minh và tên hiển thị) khi bạn chủ động đăng ký qua một nhà cung cấp xác thực được cấu hình. Các quyền thiết bị được yêu cầu gồm: Micro (dùng cho thu âm giọng nói trực tiếp, đo cao độ và bài tập diễn tập, chỉ hoạt động khi đang thu âm), Máy ảnh (tùy chọn, dùng để kiểm tra khớp khẩu hình và biểu cảm hình ảnh, chỉ hoạt động khi người dùng chủ động bật) và bộ nhớ trình duyệt (IndexedDB/localStorage) để lưu các bản thu phòng thu và tùy chọn ngoại tuyến. Voice & Dub Forge chỉ đóng vai trò là Đơn vị Vận hành Ứng dụng và Bên Quản lý Dữ liệu (Data Fiduciary), và KHÔNG đóng vai trò hay tuyên bố là một tổ chức \"Consent Manager\" đã đăng ký."
           },
           {
             "heading": "2. Trách Nhiệm Xử Lý Của Nhà Cung Cấp & Bảo Vệ Người Dưới 18 Tuổi",
-            "body": "Ngay cả khi các dịch vụ xác thực đám mây, cơ sở dữ liệu, lưu trữ hoặc API nhà cung cấp AI bên thứ ba xử lý dữ liệu thay mặt cho VoiceForge, VoiceForge vẫn chịu hoàn toàn trách nhiệm và nghĩa vụ giải trình trong việc bảo vệ dữ liệu cá nhân của bạn và giới hạn việc xử lý nghiêm ngặt trong các mục đích phòng thu đã nêu. VoiceForge cũng áp dụng các biện pháp bảo vệ nghiêm ngặt đối với Dữ liệu Người dưới 18 tuổi / Trẻ em: người dùng dưới 18 tuổi cần có sự đồng ý có thể xác minh của cha mẹ hoặc người giám hộ hợp pháp để đăng ký, và chúng tôi nghiêm cấm hoàn toàn việc theo dõi hành vi, lập hồ sơ người dùng hoặc quảng cáo nhắm mục tiêu liên quan đến trẻ vị thành niên."
+            "body": "Ngay cả khi các dịch vụ xác thực đám mây, cơ sở dữ liệu, lưu trữ hoặc API nhà cung cấp AI bên thứ ba xử lý dữ liệu thay mặt cho Voice & Dub Forge, Voice & Dub Forge vẫn chịu hoàn toàn trách nhiệm và nghĩa vụ giải trình trong việc bảo vệ dữ liệu cá nhân của bạn và giới hạn việc xử lý nghiêm ngặt trong các mục đích phòng thu đã nêu. Voice & Dub Forge cũng áp dụng các biện pháp bảo vệ nghiêm ngặt đối với Dữ liệu Người dưới 18 tuổi / Trẻ em: người dùng dưới 18 tuổi cần có sự đồng ý có thể xác minh của cha mẹ hoặc người giám hộ hợp pháp để đăng ký, và chúng tôi nghiêm cấm hoàn toàn việc theo dõi hành vi, lập hồ sơ người dùng hoặc quảng cáo nhắm mục tiêu liên quan đến trẻ vị thành niên."
           },
           {
             "heading": "3. Quyền Dữ Liệu Người Dùng, Giải Quyết Khiếu Nại Trong 90 Ngày & Tùy Chọn Người Được Chỉ Định",
@@ -1515,7 +1515,7 @@
           },
           {
             "heading": "5. Khóa BYOK Đa Nhà Cung Cấp Cá Nhân & Điều Khoản AI Bên Thứ Ba",
-            "body": "VoiceForge hoàn toàn không tích hợp sẵn khóa AI của nhà phát triển. Khi bạn kết nối khóa riêng của mình (Google Gemini, Anthropic Claude, OpenAI, OpenRouter, Groq hoặc một điểm cuối tùy chỉnh tương thích OpenAI), khóa của bạn được giữ cục bộ trong trình duyệt và giao tiếp trực tiếp qua HTTPS với nhà cung cấp bạn đã chọn."
+            "body": "Voice & Dub Forge hoàn toàn không tích hợp sẵn khóa AI của nhà phát triển. Khi bạn kết nối khóa riêng của mình (Google Gemini, Anthropic Claude, OpenAI, OpenRouter, Groq hoặc một điểm cuối tùy chỉnh tương thích OpenAI), khóa của bạn được giữ cục bộ trong trình duyệt và giao tiếp trực tiếp qua HTTPS với nhà cung cấp bạn đã chọn."
           }
         ]
       },
@@ -1526,15 +1526,15 @@
         "sections": [
           {
             "heading": "1. Quyền Truy Cập Phòng Thu, Đăng Ký Xác Thực & Đồng Ý Rõ Ràng",
-            "body": "Khi tạo tài khoản hoặc sử dụng VoiceForge (voice-forge.in), bạn đồng ý cung cấp địa chỉ email thật, không phải email dùng một lần, cùng mật khẩu mạnh, và chấp nhận các Điều khoản & Điều kiện này cũng như Chính sách Bảo mật mà không có sự đồng ý được đánh dấu sẵn. VoiceForge vận hành như một Ứng dụng và Bên Quản lý Dữ liệu (Data Fiduciary) và không tuyên bố hoạt động với tư cách một \"Consent Manager\" theo luật định. Người dùng dưới 18 tuổi chỉ được phép tạo tài khoản khi có sự đồng ý có thể xác minh của cha mẹ hoặc người giám hộ."
+            "body": "Khi tạo tài khoản hoặc sử dụng Voice & Dub Forge (voice-forge.in), bạn đồng ý cung cấp địa chỉ email thật, không phải email dùng một lần, cùng mật khẩu mạnh, và chấp nhận các Điều khoản & Điều kiện này cũng như Chính sách Bảo mật mà không có sự đồng ý được đánh dấu sẵn. Voice & Dub Forge vận hành như một Ứng dụng và Bên Quản lý Dữ liệu (Data Fiduciary) và không tuyên bố hoạt động với tư cách một \"Consent Manager\" theo luật định. Người dùng dưới 18 tuổi chỉ được phép tạo tài khoản khi có sự đồng ý có thể xác minh của cha mẹ hoặc người giám hộ."
           },
           {
             "heading": "2. Phạm Vi Luyện Lồng Tiếng & Đạo Đức Giọng Nói Có Trách Nhiệm",
-            "body": "VoiceForge cung cấp các công cụ luyện thanh, căn chỉnh lồng tiếng, tách lớp âm thanh và huấn luyện phát âm dành riêng cho các quy trình sáng tạo, giáo dục, hỗ trợ tiếp cận và bản địa hóa hợp pháp. Bạn cam kết không bao giờ sử dụng các bản thu, bản lồng tiếng hoặc đầu ra biến đổi giọng nói để mạo danh cá nhân có thật nhằm lừa đảo, phỉ báng, quấy rối, đánh lừa không có sự đồng thuận hoặc xâm phạm quyền sở hữu trí tuệ."
+            "body": "Voice & Dub Forge cung cấp các công cụ luyện thanh, căn chỉnh lồng tiếng, tách lớp âm thanh và huấn luyện phát âm dành riêng cho các quy trình sáng tạo, giáo dục, hỗ trợ tiếp cận và bản địa hóa hợp pháp. Bạn cam kết không bao giờ sử dụng các bản thu, bản lồng tiếng hoặc đầu ra biến đổi giọng nói để mạo danh cá nhân có thật nhằm lừa đảo, phỉ báng, quấy rối, đánh lừa không có sự đồng thuận hoặc xâm phạm quyền sở hữu trí tuệ."
           },
           {
             "heading": "3. Quyền Sở Hữu Nội Dung Người Dùng, Nhà Cung Cấp Bên Thứ Ba & Xóa Tài Khoản",
-            "body": "Bạn giữ toàn quyền sở hữu và trách nhiệm bản quyền đối với các tệp âm thanh, kịch bản và video mà bạn nhập vào hoặc xuất ra. Khi cấu hình các nhà cung cấp xác thực hoặc lưu trữ đám mây bên thứ ba, VoiceForge vẫn chịu trách nhiệm đảm bảo các cam kết bảo vệ dữ liệu theo hợp đồng. Bạn có thể xóa vĩnh viễn tài khoản và xóa sạch dữ liệu phòng thu cục bộ bất kỳ lúc nào tại Hồ sơ Người dùng -> Xóa Tài khoản."
+            "body": "Bạn giữ toàn quyền sở hữu và trách nhiệm bản quyền đối với các tệp âm thanh, kịch bản và video mà bạn nhập vào hoặc xuất ra. Khi cấu hình các nhà cung cấp xác thực hoặc lưu trữ đám mây bên thứ ba, Voice & Dub Forge vẫn chịu trách nhiệm đảm bảo các cam kết bảo vệ dữ liệu theo hợp đồng. Bạn có thể xóa vĩnh viễn tài khoản và xóa sạch dữ liệu phòng thu cục bộ bất kỳ lúc nào tại Hồ sơ Người dùng -> Xóa Tài khoản."
           },
           {
             "heading": "4. Khóa API BYOK Cá Nhân, Miễn Trừ Trách Nhiệm & Giải Quyết Khiếu Nại",
@@ -1549,7 +1549,7 @@
         "sections": [
           {
             "heading": "Lưu Ý Y Tế & Sức Khỏe Thanh Quản",
-            "body": "VoiceForge cung cấp công cụ luyện tập thuyết minh và lồng tiếng mang tính giáo dục, không phải tư vấn y khoa hay bệnh lý ngôn ngữ - giọng nói lâm sàng. Nếu bạn gặp tình trạng khàn tiếng, đau họng hoặc mỏi giọng, hãy cho giọng nghỉ ngơi ngay lập tức và tham khảo ý kiến bác sĩ chuyên khoa thanh quản hoặc chuyên gia âm ngữ trị liệu có giấy phép."
+            "body": "Voice & Dub Forge cung cấp công cụ luyện tập thuyết minh và lồng tiếng mang tính giáo dục, không phải tư vấn y khoa hay bệnh lý ngôn ngữ - giọng nói lâm sàng. Nếu bạn gặp tình trạng khàn tiếng, đau họng hoặc mỏi giọng, hãy cho giọng nghỉ ngơi ngay lập tức và tham khảo ý kiến bác sĩ chuyên khoa thanh quản hoặc chuyên gia âm ngữ trị liệu có giấy phép."
           },
           {
             "heading": "Lưu Ý Về Đánh Giá AI & Tách Lớp Âm Thanh Trên Trình Duyệt",
@@ -1559,12 +1559,12 @@
       },
       "about": {
         "id": "about",
-        "title": "Giới Thiệu Về VoiceForge",
+        "title": "Giới Thiệu Về Voice & Dub Forge",
         "updatedAt": "11 tháng 12, 2026",
         "sections": [
           {
             "heading": "Sứ Mệnh Của Chúng Tôi",
-            "body": "VoiceForge (voice-forge.in) trang bị cho diễn viên lồng tiếng, nghệ sĩ thuyết minh, người dẫn chuyện đa ngôn ngữ và nhà sáng tạo nội dung một trạm làm việc Luyện Tập Thuyết Minh & Lồng Tiếng hoàn chỉnh chạy trực tiếp ngay trên trình duyệt."
+            "body": "Voice & Dub Forge (voice-forge.in) trang bị cho diễn viên lồng tiếng, nghệ sĩ thuyết minh, người dẫn chuyện đa ngôn ngữ và nhà sáng tạo nội dung một trạm làm việc Luyện Tập Thuyết Minh & Lồng Tiếng hoàn chỉnh chạy trực tiếp ngay trên trình duyệt."
           }
         ]
       },
@@ -1584,8 +1584,8 @@
   "pwa": {
     "installBtn": "Cài Đặt Ứng Dụng",
     "installIosBtn": "Cài đặt",
-    "modalTitle": "Cài Đặt VoiceForge",
-    "modalSubtitle": "Chạy VoiceForge như một ứng dụng độc lập trên máy tính hoặc điện thoại.",
+    "modalTitle": "Cài Đặt Voice & Dub Forge",
+    "modalSubtitle": "Chạy Voice & Dub Forge như một ứng dụng độc lập trên máy tính hoặc điện thoại.",
     "closeAria": "Đóng hướng dẫn cài đặt",
     "iosTitle": "iPhone và iPad (Safari)",
     "iosStep1Prefix": "Nhấn vào biểu tượng",
@@ -1596,10 +1596,10 @@
     "iosStep2Suffix": ".",
     "iosStep3Prefix": "Nhấn",
     "iosStep3Key": "Thêm",
-    "iosStep3Suffix": "để mở VoiceForge toàn màn hình.",
+    "iosStep3Suffix": "để mở Voice & Dub Forge toàn màn hình.",
     "desktopTitle": "Máy tính (Chrome / Edge)",
     "desktopDescPrefix": "Nhấp biểu tượng cài đặt trên thanh địa chỉ, hoặc mở menu trình duyệt và chọn",
-    "desktopKey": "Cài đặt VoiceForge",
+    "desktopKey": "Cài đặt Voice & Dub Forge",
     "mobileTitle": "Di động (Android & iOS)",
     "mobileDesc1": "Trên Chrome Android, hãy chọn",
     "mobileAndroidKey": "Thêm vào Màn hình chính",

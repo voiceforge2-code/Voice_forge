@@ -138,14 +138,14 @@
     "coachEmptyPrompt": "Neem hierboven een opname op of selecteer er een om je stemvoordracht te analyseren.",
     "coachMissingTitle": "Stemcorrecties & Notities",
     "byokBannerTitle": "Koppel een AI-aanbieder",
-    "byokBannerDesc": "VoiceForge bewaart geen serversleutels. Voeg lokaal je eigen Gemini-, Claude-, OpenAI-, OpenRouter- of aangepaste sleutel toe.",
+    "byokBannerDesc": "Voice & Dub Forge bewaart geen serversleutels. Voeg lokaal je eigen Gemini-, Claude-, OpenAI-, OpenRouter- of aangepaste sleutel toe.",
     "apiSettingsBtn": "Aanbiederinstellingen",
     "getAiApiKeyBtn": "AI API-sleutel ophalen",
     "howToGetKeyToggle": "Installatiegids",
     "byokTutorialTitle": "API-sleutel instellen",
     "byokStep1": "Open de link van je aanbieder hieronder, log in en kopieer een API-sleutel.",
     "byokStep2": "Kies de aanbieder en het Model-ID (plus Basis-URL voor aangepaste proxy's).",
-    "byokStep3": "Plak je sleutel in VoiceForge en voer een korte controle uit.",
+    "byokStep3": "Plak je sleutel in Voice & Dub Forge en voer een korte controle uit.",
     "byokStep4": "Sleutels blijven in browseropslag en roepen je gekozen eindpunt rechtstreeks aan.",
     "pasteFromClipboardBtn": "Sleutel plakken",
     "clipboardBlockedHint": "Klembordtoegang geblokkeerd — plak handmatig in het veld.",
@@ -204,8 +204,8 @@
     "arenaLeaderboardTab": "Ranglijst",
     "installAppBtn": "App installeren",
     "installIosBtn": "Installeren",
-    "installModalTitle": "VoiceForge installeren",
-    "installModalSubtitle": "Draai VoiceForge als zelfstandige app op desktop of mobiel.",
+    "installModalTitle": "Voice & Dub Forge installeren",
+    "installModalSubtitle": "Draai Voice & Dub Forge als zelfstandige app op desktop of mobiel.",
     "targetPrefix": "Doel",
     "sampleLineLabel": "Voorbeeldregel",
     "portalStudioDesc": "Live nasynchronisatiecabine, toonhoogtetracker & AI-coach",
@@ -236,7 +236,7 @@
     "customPromptPlaceholder": "Beschrijf je eigen scène, personagedialoog of auditieprompt...",
     "launchDrillBtn": "Stemsessie starten",
     "freestyleTitle": "Freestyle-audiomodus actief",
-    "freestyleDesc": "Geen script nodig. Neem vrij acteerwerk, stemprojectie of dialoog op — VoiceForge meet toonhoogtestabiliteit, breuken, keelspanning, ademsteun en dynamisch bereik rechtstreeks vanuit je stem.",
+    "freestyleDesc": "Geen script nodig. Neem vrij acteerwerk, stemprojectie of dialoog op — Voice & Dub Forge meet toonhoogtestabiliteit, breuken, keelspanning, ademsteun en dynamisch bereik rechtstreeks vanuit je stem.",
     "freestyleClearBtn": "Freestyle-modus (Script wissen)",
     "chartScoreTitle": "Scoregroei & Toonhoogteconsistentie",
     "chartWpmTitle": "Spreeksnelheid (Woorden per minuut)",
@@ -257,7 +257,7 @@
     "settingsOfflineTitle": "Werkt 100% offline (geen sleutel vereist)",
     "settingsOfflineDesc": "Microfoonopname, live toonhoogte-/dB-telemetrie, personagepresets, Voice FX-rack, meersporen video-editor, stemscheider, WAV/MP3/WebM-export en spraaksynthese werken offline zonder API-sleutel.",
     "settingsPwaTitle": "Platformonafhankelijke app-installatie (PWA)",
-    "settingsPwaDesc": "Installeer VoiceForge op Windows, macOS, Android en iOS voor zelfstandige studiotoegang op volledig scherm en offline opslag van gidsen.",
+    "settingsPwaDesc": "Installeer Voice & Dub Forge op Windows, macOS, Android en iOS voor zelfstandige studiotoegang op volledig scherm en offline opslag van gidsen.",
     "settingsStorageTitle": "Lokale opslag",
     "settingsStorageSavedTakes": "opgeslagen stemopnames",
     "allGuidesTab": "Alle gidsen",
@@ -267,11 +267,11 @@
     "doneBtn": "Klaar"
   },
   "meta": {
-    "appTitle": "VoiceForge — AI-oefenstudio voor Voice-over & Nasynchronisatie",
-    "appTitleTab": "{{tab}} · VoiceForge",
+    "appTitle": "Voice & Dub Forge — AI-oefenstudio voor Voice-over & Nasynchronisatie",
+    "appTitleTab": "{{tab}} · Voice & Dub Forge",
     "offlineBanner": "Offlinemodus — Gecachete gidsen en de lokale audio-editor blijven beschikbaar.",
     "reloadStudio": "Studio herladen",
-    "initError": "Initialisatiefout in VoiceForge Studio",
+    "initError": "Initialisatiefout in Voice & Dub Forge Studio",
     "targetArchetypePrefix": "Doelarchetype: {{target}}. {{summary}}",
     "day_one": "Dag",
     "day_other": "Dagen",
@@ -296,7 +296,7 @@
   "header": {
     "primaryNav": "Hoofdnavigatie",
     "mobileNav": "Mobiele navigatie onderaan",
-    "logoAlt": "VoiceForge-logo",
+    "logoAlt": "Voice & Dub Forge-logo",
     "signInBtn": "Inloggen",
     "openSettingsAria": "Studio-instellingen openen",
     "verifiedTooltip": "{{email}} (Geverifieerd)",
@@ -348,7 +348,7 @@
     "freestyleHint": "Spreek of acteer vrij op volle personage-intensiteit — Stemcoach controleert toonhoogtestabiliteit, ademsteun, breuken en projectie.",
     "freestyleClearBtn": "Freestyle-modus (Script wissen)",
     "freestyleActiveTitle": "Freestyle-audiomodus actief",
-    "freestyleActiveDesc": "Geen script nodig. Neem vrij acteerwerk, stemprojectie of dialoog op — VoiceForge meet toonhoogtestabiliteit, breuken, keelspanning, ademsteun en dynamisch bereik rechtstreeks vanuit je stem.",
+    "freestyleActiveDesc": "Geen script nodig. Neem vrij acteerwerk, stemprojectie of dialoog op — Voice & Dub Forge meet toonhoogtestabiliteit, breuken, keelspanning, ademsteun en dynamisch bereik rechtstreeks vanuit je stem.",
     "importAudioAria": "Lokaal audio-opnamebestand importeren",
     "deleteTakeAria": "Opgeslagen opname verwijderen: {{title}}",
     "exportFormatAria": "Audio-exportformaat",
@@ -362,7 +362,7 @@
     "uploadVideoFirst": "Upload eerst een videofragment voordat je dialoogcues detecteert.",
     "detectCuesFailed": "Kon geen scriptcues uit dit fragment detecteren. Probeer het opnieuw.",
     "micApiUnavailable": "De API voor microfoonopname is in deze browsercontext niet beschikbaar.",
-    "micDefaultName": "[VoiceForge-microfoon]",
+    "micDefaultName": "[Voice & Dub Forge-microfoon]",
     "takeTitlePattern": "{{scene}} · Opname {{num}}",
     "pitchCrackHint": "Toonhoogtebreuk ({{jump}} st) — stabiliseer je luchtstroom.",
     "vocalDropoutHint": "Stemuitval bij hoge energie — ondersteun de adem door de piek heen.",
@@ -622,7 +622,7 @@
     "fxBadgeMod": "Mod {{val}}Hz"
   },
   "videoEditor": {
-    "defaultEditTitle": "VoiceForge-videomontage",
+    "defaultEditTitle": "Voice & Dub Forge-videomontage",
     "editClipHeading": "Bewerken: {{name}}",
     "defaultClipName": "Fragment 1",
     "mainVideoName": "Hoofdvideo",
@@ -876,7 +876,7 @@
     "defaultSpeaker": "SPREKER"
   },
   "arena": {
-    "heroTitle": "VoiceForge Competitieve Arena",
+    "heroTitle": "Voice & Dub Forge Competitieve Arena",
     "heroSubtitle": "1v1 tot 8v8 teamgevechten · Hybride AI + Communitystemmen · Gerangschikte seizoensbeloningen",
     "yourRankPrefix": "Jouw rang #{{rank}}",
     "handleAria": "Artiestennaam",
@@ -941,7 +941,7 @@
     "stopAndScore": "Stoppen & scoren",
     "scoringVocal": "Stemaudio scoren...",
     "recordLiveTake": "Live Arena-opname maken",
-    "selectSavedTakeAria": "Opgeslagen VoiceForge-opname selecteren om in te dienen",
+    "selectSavedTakeAria": "Opgeslagen Voice & Dub Forge-opname selecteren om in te dienen",
     "orPickSaved": "-- Of kies uit {{count}} opgeslagen studio-opnames --",
     "submitTake": "Opname indienen",
     "matchShowcasePrefix": "Wedstrijdshowcase · {{code}} · {{language}}",
@@ -1055,7 +1055,7 @@
         "items": [
           "Broadcast XLR/USB-condensatormicrofoonbundel",
           "Opvouwbaar akoestisch reflectiescherm & popfilter",
-          "VoiceForge-seizoenstrofeeplaquette & creator-merchbox"
+          "Voice & Dub Forge-seizoenstrofeeplaquette & creator-merchbox"
         ],
         "eligibilityNote": "Vereist >= 5 geverifieerde Arena-wedstrijden & schone anti-cheat audio-audit."
       },
@@ -1081,7 +1081,7 @@
         "items": [
           "Rang 101–300: $25 Creator Gear & Amazon-/Play Store-voucher",
           "Rang 301–600: $15 Geluidsbibliotheek- & plug-inwinkelcoupon",
-          "Rang 601–1000: $10 VoiceForge Seizoenspas & vouchercode"
+          "Rang 601–1000: $10 Voice & Dub Forge Seizoenspas & vouchercode"
         ],
         "eligibilityNote": "Binnen 72 uur na sluiting van het seizoen digitaal verzonden naar je geverifieerde e-mailadres."
       },
@@ -1091,7 +1091,7 @@
     },
     "transportBroadcast": "BroadcastChannel + IndexedDB (Realtime-klare adapter)",
     "transportLocal": "Lokale Opslag Sync-adapter",
-    "acousticEngine": "VoiceForge Akoestische Engine",
+    "acousticEngine": "Voice & Dub Forge Akoestische Engine",
     "seasonTitle": "Seizoen 4: Resonantie-clash",
     "seasonEndsLabel": "Eindigt 31 dec 2026",
     "localStudioRegion": "Lokale studio",
@@ -1156,7 +1156,7 @@
       "micUnavailable": "Microfoon-API niet beschikbaar.",
       "liveTakeTitle": "{{handle}} Live Arena-opname",
       "liveTakeSubmitted": "Live Arena-opname geanalyseerd & ingediend! AI-herkenningsscore: {{score}}/100 ({{breaks}} stembreuken).",
-      "selectRecordingFirst": "Selecteer eerst een opgeslagen VoiceForge Studio-opname.",
+      "selectRecordingFirst": "Selecteer eerst een opgeslagen Voice & Dub Forge Studio-opname.",
       "noDecodableAudio": "De geselecteerde opname bevat geen decodeerbare audiogegevens.",
       "submittedTake": "\"{{title}}\" ingediend! AI-stemherkenningsscore: {{score}}/100 (Constantheid {{constancy}}%, Breuken: {{breaks}}).",
       "attachedVideo": "Wedstrijdvideo \"{{name}}\" gekoppeld aan de Arena-podiumspeler.",
@@ -1233,7 +1233,7 @@
       "bannerVerifiedDesc": "{{provider}} · {{model}} — Sleutel gecontroleerd en klaar voor gebruik.",
       "bannerSavedLocalDesc": "{{provider}} · {{model}} — Zonder online controle op dit apparaat opgeslagen.",
       "bannerUnverifiedDesc": "We konden deze {{provider}}-sleutel nog niet verifiëren. Controleer de sleutel opnieuw of kies Opslaan zonder test.",
-      "bannerMissingDesc": "Voeg je persoonlijke API-sleutel voor een willekeurige AI-aanbieder toe om {{context}} in te schakelen. VoiceForge draait rechtstreeks in je browser, brengt nooit kosten in rekening en slaat geen sleutels op een server op.",
+      "bannerMissingDesc": "Voeg je persoonlijke API-sleutel voor een willekeurige AI-aanbieder toe om {{context}} in te schakelen. Voice & Dub Forge draait rechtstreeks in je browser, brengt nooit kosten in rekening en slaat geen sleutels op een server op.",
       "contextAiFeatures": "AI-functies",
       "statusVerifiedSaved": "Geverifieerd & Opgeslagen",
       "statusSavedLocally": "Lokaal opgeslagen",
@@ -1352,7 +1352,7 @@
       "geminiQuota": "Gemini-snelheidslimiet bereikt op je BYOK-sleutel. Wacht enkele seconden en probeer opnieuw, of controleer je quotum in Google AI Studio.",
       "geminiNoAudioOut": "Native audio-uitvoer van Gemini is niet ingeschakeld voor deze API-sleutel of dit eindpunt.",
       "geminiNetwork": "Netwerkstoring bij verbinden met Gemini. Controleer je internetverbinding en tik op Opnieuw proberen.",
-      "geminiModelUnavailable": "Het gevraagde Gemini-model is niet beschikbaar voor deze API-sleutel. VoiceForge heeft automatisch terugvalmodellen geprobeerd — probeer het opnieuw of stel VITE_GEMINI_TEXT_MODEL in.",
+      "geminiModelUnavailable": "Het gevraagde Gemini-model is niet beschikbaar voor deze API-sleutel. Voice & Dub Forge heeft automatisch terugvalmodellen geprobeerd — probeer het opnieuw of stel VITE_GEMINI_TEXT_MODEL in.",
       "geminiEmptyPayload": "Gemini gaf een leeg antwoord terug voor {{context}}.",
       "geminiUnreadablePayload": "Gemini gaf een onleesbare {{context}}-lading terug. Probeer het opnieuw.",
       "geminiProxyFailed": "Gedeelde Gemini-proxy mislukt ({{status}}).",
@@ -1377,9 +1377,9 @@
   },
   "auth": {
     "modal": {
-      "signupTitle": "VoiceForge-account aanmaken",
+      "signupTitle": "Voice & Dub Forge-account aanmaken",
       "forgotTitle": "Wachtwoord resetten",
-      "loginTitle": "Inloggen bij VoiceForge",
+      "loginTitle": "Inloggen bij Voice & Dub Forge",
       "subtitle": "Sla je studioprofiel en stemvoortgang op",
       "continueGoogle": "Doorgaan met Google",
       "openingGoogle": "Google openen...",
@@ -1480,7 +1480,7 @@
     }
   },
   "legal": {
-    "backHome": "Terug naar VoiceForge Start",
+    "backHome": "Terug naar Voice & Dub Forge Start",
     "lastUpdatedLabel": "Laatst bijgewerkt",
     "sendMessageHeading": "Stuur een studiobericht",
     "yourNameLabel": "Jouw naam",
@@ -1499,11 +1499,11 @@
         "sections": [
           {
             "heading": "1. Gegevensverzameling & Transparantie van Apparaatrechten",
-            "body": "VoiceForge (voice-forge.in) verwerkt persoons- en apparaatgegevens uitsluitend om jouw werkstation voor voice-over en nasynchronisatie te laten werken. Wij verzamelen account-/profielidentificaties (geverifieerd e-mailadres en weergavenaam) alleen wanneer je jezelf uitdrukkelijk registreert via een geconfigureerde authenticatie-aanbieder. Gevraagde apparaatrechten: Microfoon (gebruikt voor live stemopnames, toonhoogtetelemetrie en oefensessies, uitsluitend actief tijdens opname), Camera (optioneel, gebruikt voor controle van lip-sync en gezichtsuitdrukking, uitsluitend actief na handmatige inschakeling) en browseropslag (IndexedDB/localStorage) voor het bewaren van je studio-opnames en offline voorkeuren. VoiceForge treedt uitsluitend op als Application en Data Fiduciary en treedt NIET op als, noch beweert het, een geregistreerde \"Consent Manager\"-entiteit te zijn."
+            "body": "Voice & Dub Forge (voice-forge.in) verwerkt persoons- en apparaatgegevens uitsluitend om jouw werkstation voor voice-over en nasynchronisatie te laten werken. Wij verzamelen account-/profielidentificaties (geverifieerd e-mailadres en weergavenaam) alleen wanneer je jezelf uitdrukkelijk registreert via een geconfigureerde authenticatie-aanbieder. Gevraagde apparaatrechten: Microfoon (gebruikt voor live stemopnames, toonhoogtetelemetrie en oefensessies, uitsluitend actief tijdens opname), Camera (optioneel, gebruikt voor controle van lip-sync en gezichtsuitdrukking, uitsluitend actief na handmatige inschakeling) en browseropslag (IndexedDB/localStorage) voor het bewaren van je studio-opnames en offline voorkeuren. Voice & Dub Forge treedt uitsluitend op als Application en Data Fiduciary en treedt NIET op als, noch beweert het, een geregistreerde \"Consent Manager\"-entiteit te zijn."
           },
           {
             "heading": "2. Verantwoordelijkheid voor Verwerkers & Bescherming onder 18 jaar",
-            "body": "Ook wanneer externe cloudauthenticatie-, database-, opslag- of AI-aanbieder-API's gegevens namens VoiceForge verwerken, blijft VoiceForge volledig verantwoordelijk en aansprakelijk voor de bescherming van jouw persoonsgegevens en voor het strikt beperken van de verwerking tot de vermelde studiodoeleinden. VoiceForge hanteert tevens strikte waarborgen voor minderjarigen onder 18 jaar / gegevens van kinderen: gebruikers onder de 18 jaar hebben verifieerbare toestemming van een ouder of wettelijke voogd nodig om te registreren, en gedragsmatige tracking, profilering of gerichte advertenties gericht op minderjarigen zijn strikt verboden."
+            "body": "Ook wanneer externe cloudauthenticatie-, database-, opslag- of AI-aanbieder-API's gegevens namens Voice & Dub Forge verwerken, blijft Voice & Dub Forge volledig verantwoordelijk en aansprakelijk voor de bescherming van jouw persoonsgegevens en voor het strikt beperken van de verwerking tot de vermelde studiodoeleinden. Voice & Dub Forge hanteert tevens strikte waarborgen voor minderjarigen onder 18 jaar / gegevens van kinderen: gebruikers onder de 18 jaar hebben verifieerbare toestemming van een ouder of wettelijke voogd nodig om te registreren, en gedragsmatige tracking, profilering of gerichte advertenties gericht op minderjarigen zijn strikt verboden."
           },
           {
             "heading": "3. Gebruikersrechten, Klachtafhandeling binnen 90 Dagen & Aanwijzingsoptie",
@@ -1515,7 +1515,7 @@
           },
           {
             "heading": "5. Persoonlijke Multi-Aanbieder BYOK-sleutels & AI-voorwaarden van Derden",
-            "body": "VoiceForge bevat nul vast ingebouwde ontwikkelaar-AI-sleutels. Wanneer je jouw eigen sleutel koppelt (Google Gemini, Anthropic Claude, OpenAI, OpenRouter, Groq of een aangepast OpenAI-compatibel eindpunt), blijft je sleutel lokaal in je browser en communiceert hij rechtstreeks via HTTPS met je gekozen aanbieder."
+            "body": "Voice & Dub Forge bevat nul vast ingebouwde ontwikkelaar-AI-sleutels. Wanneer je jouw eigen sleutel koppelt (Google Gemini, Anthropic Claude, OpenAI, OpenRouter, Groq of een aangepast OpenAI-compatibel eindpunt), blijft je sleutel lokaal in je browser en communiceert hij rechtstreeks via HTTPS met je gekozen aanbieder."
           }
         ]
       },
@@ -1526,15 +1526,15 @@
         "sections": [
           {
             "heading": "1. Studiotoegang, Authentieke Registratie & Uitdrukkelijke Toestemming",
-            "body": "Door een account aan te maken of VoiceForge (voice-forge.in) te gebruiken, ga je ermee akkoord een echt, niet-tijdelijk e-mailadres en een sterk wachtwoord op te geven, en deze Algemene voorwaarden en het Privacybeleid te accepteren zonder vooraf aangevinkte toestemming. VoiceForge opereert als een Application en Data Fiduciary en maakt geen aanspraak op de status van wettelijke \"Consent Manager\". Gebruikers onder de 18 jaar mogen alleen een account aanmaken met verifieerbare toestemming van een ouder of voogd."
+            "body": "Door een account aan te maken of Voice & Dub Forge (voice-forge.in) te gebruiken, ga je ermee akkoord een echt, niet-tijdelijk e-mailadres en een sterk wachtwoord op te geven, en deze Algemene voorwaarden en het Privacybeleid te accepteren zonder vooraf aangevinkte toestemming. Voice & Dub Forge opereert als een Application en Data Fiduciary en maakt geen aanspraak op de status van wettelijke \"Consent Manager\". Gebruikers onder de 18 jaar mogen alleen een account aanmaken met verifieerbare toestemming van een ouder of voogd."
           },
           {
             "heading": "2. Bereik van Voice-Overoefeningen & Verantwoorde Stemethiek",
-            "body": "VoiceForge biedt hulpmiddelen voor stemoefening, nasynchronisatie-uitlijning, stemscheiding en spraakcoaching uitsluitend aan voor rechtmatige creatieve, educatieve, toegankelijkheids- en lokalisatieworkflows. Je gaat ermee akkoord opnames, nasynchronisaties of vervormde stemuitvoer nooit te gebruiken om echte personen na te bootsen voor fraude, laster, intimidatie, niet-consensuele misleiding of inbreuk op intellectuele eigendom."
+            "body": "Voice & Dub Forge biedt hulpmiddelen voor stemoefening, nasynchronisatie-uitlijning, stemscheiding en spraakcoaching uitsluitend aan voor rechtmatige creatieve, educatieve, toegankelijkheids- en lokalisatieworkflows. Je gaat ermee akkoord opnames, nasynchronisaties of vervormde stemuitvoer nooit te gebruiken om echte personen na te bootsen voor fraude, laster, intimidatie, niet-consensuele misleiding of inbreuk op intellectuele eigendom."
           },
           {
             "heading": "3. Media-eigendom van Gebruikers, Externe Leveranciers & Accountverwijdering",
-            "body": "Je behoudt het volledige eigendom en de auteursrechtelijke verantwoordelijkheid voor audio-, script- en videobestanden die je importeert of exporteert. Wanneer externe cloudauthenticatie- of opslagleveranciers worden geconfigureerd, blijft VoiceForge verantwoordelijk voor het waarborgen van contractuele gegevensbescherming. Je kunt je account op elk moment permanent verwijderen en lokale studio-opnames wissen via Gebruikersprofiel -> Account verwijderen."
+            "body": "Je behoudt het volledige eigendom en de auteursrechtelijke verantwoordelijkheid voor audio-, script- en videobestanden die je importeert of exporteert. Wanneer externe cloudauthenticatie- of opslagleveranciers worden geconfigureerd, blijft Voice & Dub Forge verantwoordelijk voor het waarborgen van contractuele gegevensbescherming. Je kunt je account op elk moment permanent verwijderen en lokale studio-opnames wissen via Gebruikersprofiel -> Account verwijderen."
           },
           {
             "heading": "4. Persoonlijke BYOK API-sleutels, Disclaimers & Klachtenafhandeling",
@@ -1549,7 +1549,7 @@
         "sections": [
           {
             "heading": "Kennisgeving Stemgezondheid & Medisch Voorbehoud",
-            "body": "VoiceForge biedt educatieve oefenhulpmiddelen voor voice-over en nasynchronisatie, geen medisch of klinisch logopedisch advies. Als je last krijgt van heesheid, keelpijn of stemvermoeidheid, geef je stem dan onmiddellijk rust en raadpleeg een bevoegd KNO-arts/laryngoloog of logopedist."
+            "body": "Voice & Dub Forge biedt educatieve oefenhulpmiddelen voor voice-over en nasynchronisatie, geen medisch of klinisch logopedisch advies. Als je last krijgt van heesheid, keelpijn of stemvermoeidheid, geef je stem dan onmiddellijk rust en raadpleeg een bevoegd KNO-arts/laryngoloog of logopedist."
           },
           {
             "heading": "Kennisgeving AI-evaluatie & Stemscheiding in Browser",
@@ -1559,12 +1559,12 @@
       },
       "about": {
         "id": "about",
-        "title": "Over VoiceForge",
+        "title": "Over Voice & Dub Forge",
         "updatedAt": "11 december 2026",
         "sections": [
           {
             "heading": "Onze Missie",
-            "body": "VoiceForge (voice-forge.in) rust stemacteurs, nasynchronisatieartiesten, meertalige vertellers en contentmakers uit met een compleet browser-eigen werkstation voor voice-over en nasynchronisatie."
+            "body": "Voice & Dub Forge (voice-forge.in) rust stemacteurs, nasynchronisatieartiesten, meertalige vertellers en contentmakers uit met een compleet browser-eigen werkstation voor voice-over en nasynchronisatie."
           }
         ]
       },
@@ -1584,8 +1584,8 @@
   "pwa": {
     "installBtn": "App installeren",
     "installIosBtn": "Installeren",
-    "modalTitle": "VoiceForge installeren",
-    "modalSubtitle": "Draai VoiceForge als zelfstandige app op desktop of mobiel.",
+    "modalTitle": "Voice & Dub Forge installeren",
+    "modalSubtitle": "Draai Voice & Dub Forge als zelfstandige app op desktop of mobiel.",
     "closeAria": "Installatiegids sluiten",
     "iosTitle": "iPhone en iPad (Safari)",
     "iosStep1Prefix": "Tik op",
@@ -1596,10 +1596,10 @@
     "iosStep2Suffix": ".",
     "iosStep3Prefix": "Tik op",
     "iosStep3Key": "Voeg toe",
-    "iosStep3Suffix": "om VoiceForge op volledig scherm te openen.",
+    "iosStep3Suffix": "om Voice & Dub Forge op volledig scherm te openen.",
     "desktopTitle": "Desktopbrowser (Chrome / Edge)",
     "desktopDescPrefix": "Klik op het installatiepictogram in de adresbalk, of open het browsermenu en selecteer",
-    "desktopKey": "VoiceForge installeren",
+    "desktopKey": "Voice & Dub Forge installeren",
     "mobileTitle": "Mobiel (Android & iOS)",
     "mobileDesc1": "Kies in Android Chrome voor",
     "mobileAndroidKey": "Toevoegen aan startscherm",

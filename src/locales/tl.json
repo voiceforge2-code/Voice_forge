@@ -138,14 +138,14 @@
     "coachEmptyPrompt": "Mag-rekord o pumili ng take sa itaas upang suriin ang iyong pagbigkas.",
     "coachMissingTitle": "Mga Ayos at Tala sa Boses",
     "byokBannerTitle": "Magkonekta ng AI Provider",
-    "byokBannerDesc": "Walang itinatagong server key ang VoiceForge. Idagdag ang sarili mong Gemini, Claude, OpenAI, OpenRouter, o custom key nang lokal.",
+    "byokBannerDesc": "Walang itinatagong server key ang Voice & Dub Forge. Idagdag ang sarili mong Gemini, Claude, OpenAI, OpenRouter, o custom key nang lokal.",
     "apiSettingsBtn": "Mga Setting ng Provider",
     "getAiApiKeyBtn": "Kunin ang AI API Key",
     "howToGetKeyToggle": "Gabay sa pag-set up",
     "byokTutorialTitle": "Pag-set up ng API Key",
     "byokStep1": "Buksan ang link ng provider sa ibaba, mag-sign in, at kopyahin ang API key.",
     "byokStep2": "Piliin ang provider at Model ID (pati Base URL para sa mga custom proxy).",
-    "byokStep3": "I-paste ang iyong key sa VoiceForge at magpatakbo ng mabilisang pagsusuri.",
+    "byokStep3": "I-paste ang iyong key sa Voice & Dub Forge at magpatakbo ng mabilisang pagsusuri.",
     "byokStep4": "Nananatili ang mga key sa storage ng browser at direktang tumatawag sa pinili mong endpoint.",
     "pasteFromClipboardBtn": "I-paste ang Key",
     "clipboardBlockedHint": "Na-block ang access sa clipboard — i-paste nang mano-mano ang key.",
@@ -204,8 +204,8 @@
     "arenaLeaderboardTab": "Talaan ng Pinakamahusay",
     "installAppBtn": "I-install ang App",
     "installIosBtn": "I-install",
-    "installModalTitle": "I-install ang VoiceForge",
-    "installModalSubtitle": "Patakbuhin ang VoiceForge bilang hiwalay na app sa desktop o mobile.",
+    "installModalTitle": "I-install ang Voice & Dub Forge",
+    "installModalSubtitle": "Patakbuhin ang Voice & Dub Forge bilang hiwalay na app sa desktop o mobile.",
     "targetPrefix": "Layon",
     "sampleLineLabel": "Halimbawang Linya",
     "portalStudioDesc": "Live na dubbing booth, tagasubaybay ng tono at AI coach",
@@ -236,7 +236,7 @@
     "customPromptPlaceholder": "Ilarawan ang iyong custom na eksena, diyalogo ng karakter, o audition prompt...",
     "launchDrillBtn": "Simulan ang Sesyon ng Boses",
     "freestyleTitle": "Aktibo ang Freestyle Audio Mode",
-    "freestyleDesc": "Hindi kailangan ng iskrip. Mag-rekord ng malayang pag-arte, projection, o diyalogo — sinusukat ng VoiceForge ang katatagan ng tono, pagkasira, tensyon sa lalamunan, suporta sa paghinga, at dynamic range mula sa iyong boses.",
+    "freestyleDesc": "Hindi kailangan ng iskrip. Mag-rekord ng malayang pag-arte, projection, o diyalogo — sinusukat ng Voice & Dub Forge ang katatagan ng tono, pagkasira, tensyon sa lalamunan, suporta sa paghinga, at dynamic range mula sa iyong boses.",
     "freestyleClearBtn": "Freestyle Mode (Burahin ang Iskrip)",
     "chartScoreTitle": "Pag-unlad ng Iskor at Katatagan ng Tono",
     "chartWpmTitle": "Bilis ng Pagbigkas (Salita Bawat Minuto)",
@@ -257,7 +257,7 @@
     "settingsOfflineTitle": "Gumagana nang 100% Offline (Walang Kailangang Key)",
     "settingsOfflineDesc": "Gumagana offline nang walang anumang API key ang pagre-rekord ng mic, live pitch/dB telemetry, preset ng karakter, Voice FX rack, multi-track Video Editor, Vocal Stem Splitter, WAV/MP3/WebM export, at speech synthesis.",
     "settingsPwaTitle": "Pag-install ng App sa Lahat ng Platform (PWA)",
-    "settingsPwaDesc": "I-install ang VoiceForge sa Windows, macOS, Android, at iOS para sa full-screen standalone studio access at offline guide caching.",
+    "settingsPwaDesc": "I-install ang Voice & Dub Forge sa Windows, macOS, Android, at iOS para sa full-screen standalone studio access at offline guide caching.",
     "settingsStorageTitle": "Lokal na Storage",
     "settingsStorageSavedTakes": "nai-save na voice take",
     "allGuidesTab": "Lahat ng Gabay",
@@ -267,11 +267,11 @@
     "doneBtn": "Tapos na"
   },
   "meta": {
-    "appTitle": "VoiceForge — AI Voice-Over at Dubbing Practice Studio",
-    "appTitleTab": "{{tab}} | VoiceForge",
+    "appTitle": "Voice & Dub Forge — AI Voice-Over at Dubbing Practice Studio",
+    "appTitleTab": "{{tab}} | Voice & Dub Forge",
     "offlineBanner": "Offline Mode — Magagamit pa rin ang mga naka-cache na gabay at lokal na audio editor.",
     "reloadStudio": "I-reload ang Studio",
-    "initError": "Error sa Pagsisimula ng VoiceForge Studio",
+    "initError": "Error sa Pagsisimula ng Voice & Dub Forge Studio",
     "targetArchetypePrefix": "Target na arketipo: {{target}}. {{summary}}",
     "day_one": "Araw",
     "day_other": "Mga Araw",
@@ -296,7 +296,7 @@
   "header": {
     "primaryNav": "Pangunahing nabigasyon",
     "mobileNav": "Ibaba na nabigasyon sa mobile",
-    "logoAlt": "Logo ng VoiceForge",
+    "logoAlt": "Logo ng Voice & Dub Forge",
     "signInBtn": "Mag-sign In",
     "openSettingsAria": "Buksan ang Mga Setting ng Studio",
     "verifiedTooltip": "{{email}} (Na-verify)",
@@ -348,7 +348,7 @@
     "freestyleHint": "Magsalita o maglabas ng emosyon nang malaya — sinusuri ng Voice Coach ang katatagan ng tono, suporta sa paghinga, pagkasira, at lakas ng boses.",
     "freestyleClearBtn": "Freestyle Mode (Burahin ang Iskrip)",
     "freestyleActiveTitle": "Aktibo ang Freestyle Audio Mode",
-    "freestyleActiveDesc": "Hindi kailangan ng iskrip. Mag-rekord ng malayang pag-arte, projection, o diyalogo — sinusukat ng VoiceForge ang katatagan ng tono, pagkasira, tensyon sa lalamunan, suporta sa paghinga, at dynamic range direkta mula sa iyong boses.",
+    "freestyleActiveDesc": "Hindi kailangan ng iskrip. Mag-rekord ng malayang pag-arte, projection, o diyalogo — sinusukat ng Voice & Dub Forge ang katatagan ng tono, pagkasira, tensyon sa lalamunan, suporta sa paghinga, at dynamic range direkta mula sa iyong boses.",
     "importAudioAria": "Mag-import ng lokal na audio recording file",
     "deleteTakeAria": "Burahin ang nai-save na take: {{title}}",
     "exportFormatAria": "Format ng pag-export ng audio",
@@ -362,7 +362,7 @@
     "uploadVideoFirst": "Mag-upload muna ng video clip bago tukuyin ang mga cue ng diyalogo.",
     "detectCuesFailed": "Hindi matukoy ang mga cue ng iskrip mula sa clip na ito. Pakisubukan muli.",
     "micApiUnavailable": "Hindi available ang microphone recording API sa browser na ito.",
-    "micDefaultName": "[Mikropono ng VoiceForge]",
+    "micDefaultName": "[Mikropono ng Voice & Dub Forge]",
     "takeTitlePattern": "{{scene}} · Kuha {{num}}",
     "pitchCrackHint": "Pagkasira ng tono ({{jump}} st) — patatagin ang daloy ng hangin.",
     "vocalDropoutHint": "Pagkawala ng boses sa malakas na bahagi — suportahan ang paghinga.",
@@ -622,7 +622,7 @@
     "fxBadgeMod": "Modulasyon {{val}}Hz"
   },
   "videoEditor": {
-    "defaultEditTitle": "Edit ng Video sa VoiceForge",
+    "defaultEditTitle": "Edit ng Video sa Voice & Dub Forge",
     "editClipHeading": "I-edit: {{name}}",
     "defaultClipName": "Klip 1",
     "mainVideoName": "Pangunahing Video",
@@ -876,7 +876,7 @@
     "defaultSpeaker": "TALENTO"
   },
   "arena": {
-    "heroTitle": "Paligsahan sa VoiceForge",
+    "heroTitle": "Paligsahan sa Voice & Dub Forge",
     "heroSubtitle": "1v1 hanggang 8v8 na laban ng koponan · Hybrid AI + Boto ng Komunidad · Mga Gantimpala sa Season",
     "yourRankPrefix": "Iyong Ranggo #{{rank}}",
     "handleAria": "Pangalan ng tagapagtanghal",
@@ -941,7 +941,7 @@
     "stopAndScore": "Ihinto at Iskoran ang Take",
     "scoringVocal": "Iniiiskoran ang Boses...",
     "recordLiveTake": "Mag-rekord ng Live Arena Take",
-    "selectSavedTakeAria": "Pumili ng nai-save na VoiceForge take na isusumite",
+    "selectSavedTakeAria": "Pumili ng nai-save na Voice & Dub Forge take na isusumite",
     "orPickSaved": "-- O pumili mula sa {{count}} Nai-save na Studio Take --",
     "submitTake": "Isumite ang Take",
     "matchShowcasePrefix": "Palabas ng Laban · {{code}} · {{language}}",
@@ -1055,7 +1055,7 @@
         "items": [
           "Set ng Broadcast XLR/USB Condenser Microphone",
           "Natitiklop na Acoustic Booth Shield at Pop Filter",
-          "VoiceForge Season Trophy Plaque at Creator Merch Box"
+          "Voice & Dub Forge Season Trophy Plaque at Creator Merch Box"
         ],
         "eligibilityNote": "Kailangan ng >= 5 beripikadong laban sa Arena at malinis na anti-cheat audio audit."
       },
@@ -1081,7 +1081,7 @@
         "items": [
           "Ranggo 101–300: $25 Creator Gear at Amazon/Play Store Voucher",
           "Ranggo 301–600: $15 Sound Library at Plugin Store Coupon",
-          "Ranggo 601–1000: $10 VoiceForge Season Pass at Voucher Code"
+          "Ranggo 601–1000: $10 Voice & Dub Forge Season Pass at Voucher Code"
         ],
         "eligibilityNote": "Ipinapadala nang digital sa beripikadong email sa loob ng 72 oras pagkatapos ng season."
       },
@@ -1091,7 +1091,7 @@
     },
     "transportBroadcast": "BroadcastChannel + IndexedDB (Adapter na Handa sa Realtime)",
     "transportLocal": "Adapter ng Lokal na Storage Sync",
-    "acousticEngine": "Engine ng Akustika ng VoiceForge",
+    "acousticEngine": "Engine ng Akustika ng Voice & Dub Forge",
     "seasonTitle": "Season 4: Labanan ng Resonance",
     "seasonEndsLabel": "Magtatapos sa Dis 31, 2026",
     "localStudioRegion": "Lokal na Studio",
@@ -1156,7 +1156,7 @@
       "micUnavailable": "Hindi available ang Microphone API.",
       "liveTakeTitle": "Live na Kuha sa Arena ni {{handle}}",
       "liveTakeSubmitted": "Nasuri at naisumite ang live take! AI Recognition Score: {{score}}/100 ({{breaks}} patlang).",
-      "selectRecordingFirst": "Pumili muna ng nai-save na recording sa VoiceForge Studio.",
+      "selectRecordingFirst": "Pumili muna ng nai-save na recording sa Voice & Dub Forge Studio.",
       "noDecodableAudio": "Walang ma-decode na audio sa napiling recording.",
       "submittedTake": "Naisumite ang \"{{title}}\"! AI Score: {{score}}/100 (Katatagan {{constancy}}%, Patlang: {{breaks}}).",
       "attachedVideo": "Naidagdag ang video na \"{{name}}\" sa Arena Stage Player.",
@@ -1233,7 +1233,7 @@
       "bannerVerifiedDesc": "{{provider}} · {{model}} — Nasuri ang key at handa nang gamitin.",
       "bannerSavedLocalDesc": "{{provider}} · {{model}} — Naka-save sa device na ito nang walang online na pagsusuri.",
       "bannerUnverifiedDesc": "Hindi pa ma-verify ang {{provider}} key na ito. Suriin muli o piliin ang I-save Nang Walang Pagsusuri.",
-      "bannerMissingDesc": "Idagdag ang iyong personal na API key para paganahin ang {{context}}. Direktang tumatakbo ang VoiceForge sa iyong browser at hindi kailanman nagtatago ng key sa server.",
+      "bannerMissingDesc": "Idagdag ang iyong personal na API key para paganahin ang {{context}}. Direktang tumatakbo ang Voice & Dub Forge sa iyong browser at hindi kailanman nagtatago ng key sa server.",
       "contextAiFeatures": "mga tampok ng AI",
       "statusVerifiedSaved": "Na-verify at Nai-save",
       "statusSavedLocally": "Nai-save nang Lokal",
@@ -1352,7 +1352,7 @@
       "geminiQuota": "Naabot ang rate limit sa iyong BYOK Gemini key. Maghintay ng ilang segundo at subukan muli.",
       "geminiNoAudioOut": "Hindi naka-enable ang native audio output ng Gemini sa key o endpoint na ito.",
       "geminiNetwork": "Nagkaroon ng problema sa koneksyon sa Gemini. Suriin ang internet at i-tap ang Subukan Muli.",
-      "geminiModelUnavailable": "Hindi available ang hiniling na Gemini model. Sinubukan ng VoiceForge ang fallback — subukan muli o i-set ang VITE_GEMINI_TEXT_MODEL.",
+      "geminiModelUnavailable": "Hindi available ang hiniling na Gemini model. Sinubukan ng Voice & Dub Forge ang fallback — subukan muli o i-set ang VITE_GEMINI_TEXT_MODEL.",
       "geminiEmptyPayload": "Nagbalik ng walang lamang tugon ang Gemini para sa {{context}}.",
       "geminiUnreadablePayload": "Hindi mabasa ang tugon ng Gemini para sa {{context}}. Pakisubukan muli.",
       "geminiProxyFailed": "Nabigo ang shared Gemini proxy ({{status}}).",
@@ -1377,9 +1377,9 @@
   },
   "auth": {
     "modal": {
-      "signupTitle": "Gumawa ng VoiceForge Account",
+      "signupTitle": "Gumawa ng Voice & Dub Forge Account",
       "forgotTitle": "I-reset ang Password",
-      "loginTitle": "Mag-sign In sa VoiceForge",
+      "loginTitle": "Mag-sign In sa Voice & Dub Forge",
       "subtitle": "I-save ang iyong studio profile at progreso sa boses",
       "continueGoogle": "Magpatuloy gamit ang Google",
       "openingGoogle": "Binubuksan ang Google...",
@@ -1480,7 +1480,7 @@
     }
   },
   "legal": {
-    "backHome": "Bumalik sa Tahanan ng VoiceForge",
+    "backHome": "Bumalik sa Tahanan ng Voice & Dub Forge",
     "lastUpdatedLabel": "Huling na-update",
     "sendMessageHeading": "Magpadala ng Mensahe sa Studio",
     "yourNameLabel": "Iyong Pangalan",
@@ -1499,11 +1499,11 @@
         "sections": [
           {
             "heading": "1. Pangongolekta ng Data at Pahintulot sa Device",
-            "body": "Pinoproseso lamang ng VoiceForge (voice-forge.in) ang personal at device data upang patakbuhin ang iyong istasyon sa voice-over at dubbing. Kinokolekta lamang namin ang account identifiers (beripikadong email at display name) kapag nagparehistro ka. Mga hinihinging pahintulot: Mikropono (para sa live na pagre-rekord at telemetry, aktibo lamang habang nagre-rekord), Kamera (opsyonal, para sa lip-sync review, aktibo lamang kapag manu-manong binuksan), at storage ng browser (IndexedDB/localStorage) para sa mga take at offline settings. Ang VoiceForge ay kumikilos lamang bilang Application at Data Fiduciary at HINDI bilang rehistradong \"Consent Manager\"."
+            "body": "Pinoproseso lamang ng Voice & Dub Forge (voice-forge.in) ang personal at device data upang patakbuhin ang iyong istasyon sa voice-over at dubbing. Kinokolekta lamang namin ang account identifiers (beripikadong email at display name) kapag nagparehistro ka. Mga hinihinging pahintulot: Mikropono (para sa live na pagre-rekord at telemetry, aktibo lamang habang nagre-rekord), Kamera (opsyonal, para sa lip-sync review, aktibo lamang kapag manu-manong binuksan), at storage ng browser (IndexedDB/localStorage) para sa mga take at offline settings. Ang Voice & Dub Forge ay kumikilos lamang bilang Application at Data Fiduciary at HINDI bilang rehistradong \"Consent Manager\"."
           },
           {
             "heading": "2. Pananagutan ng Vendor at Proteksyon para sa Wala Pang 18",
-            "body": "Kahit na may mga third-party cloud auth, database, o AI API na nagpoproseso ng data sa ngalan ng VoiceForge, nananatiling ganap na responsable ang VoiceForge sa pagprotekta sa iyong personal na data. Mahigpit din naming ipinapatupad ang proteksyon para sa mga menor de edad: ang mga user na wala pang 18 ay nangangailangan ng beripikadong pahintulot ng magulang o tagapag-alaga, at ipinagbabawal ang behavioral tracking o targeted ads sa mga menor de edad."
+            "body": "Kahit na may mga third-party cloud auth, database, o AI API na nagpoproseso ng data sa ngalan ng Voice & Dub Forge, nananatiling ganap na responsable ang Voice & Dub Forge sa pagprotekta sa iyong personal na data. Mahigpit din naming ipinapatupad ang proteksyon para sa mga menor de edad: ang mga user na wala pang 18 ay nangangailangan ng beripikadong pahintulot ng magulang o tagapag-alaga, at ipinagbabawal ang behavioral tracking o targeted ads sa mga menor de edad."
           },
           {
             "heading": "3. Mga Karapatan sa Data, 90-Araw na Pagresolba at Nominee",
@@ -1515,7 +1515,7 @@
           },
           {
             "heading": "5. Mga Personal na BYOK Key at Third-Party AI Terms",
-            "body": "Walang naka-hardcode na developer AI key ang VoiceForge. Kapag ikinonekta mo ang sarili mong key (Google Gemini, Anthropic Claude, OpenAI, OpenRouter, Groq, o custom endpoint), nananatili ito nang lokal sa iyong browser at direktang nakikipag-ugnayan sa HTTPS."
+            "body": "Walang naka-hardcode na developer AI key ang Voice & Dub Forge. Kapag ikinonekta mo ang sarili mong key (Google Gemini, Anthropic Claude, OpenAI, OpenRouter, Groq, o custom endpoint), nananatili ito nang lokal sa iyong browser at direktang nakikipag-ugnayan sa HTTPS."
           }
         ]
       },
@@ -1526,11 +1526,11 @@
         "sections": [
           {
             "heading": "1. Access sa Studio, Tunay na Pagpaparehistro at Pahintulot",
-            "body": "Sa paggawa ng account o paggamit ng VoiceForge (voice-forge.in), sumasang-ayon kang magbigay ng tunay na email address at malakas na password, at tanggapin ang Mga Tuntunin at Patakaran sa Privacy nang walang pre-ticked na pahintulot. Ang mga wala pang 18 taong gulang ay maaari lamang gumawa ng account nang may pahintulot ng magulang."
+            "body": "Sa paggawa ng account o paggamit ng Voice & Dub Forge (voice-forge.in), sumasang-ayon kang magbigay ng tunay na email address at malakas na password, at tanggapin ang Mga Tuntunin at Patakaran sa Privacy nang walang pre-ticked na pahintulot. Ang mga wala pang 18 taong gulang ay maaari lamang gumawa ng account nang may pahintulot ng magulang."
           },
           {
             "heading": "2. Saklaw ng Pagsasanay at Responsableng Etika sa Boses",
-            "body": "Nagbibigay ang VoiceForge ng mga kasangkapan sa pagsasanay, dubbing, stem separation, at coaching para lamang sa legal at malikhaing layunin. Sumasang-ayon kang hindi gamitin ang mga output upang gayahin ang totoong tao para sa panloloko, paninirang-puri, panliligalig, o paglabag sa karapatang-ari."
+            "body": "Nagbibigay ang Voice & Dub Forge ng mga kasangkapan sa pagsasanay, dubbing, stem separation, at coaching para lamang sa legal at malikhaing layunin. Sumasang-ayon kang hindi gamitin ang mga output upang gayahin ang totoong tao para sa panloloko, paninirang-puri, panliligalig, o paglabag sa karapatang-ari."
           },
           {
             "heading": "3. Pagmamay-ari ng Media, Vendor at Pagbura ng Account",
@@ -1549,7 +1549,7 @@
         "sections": [
           {
             "heading": "Paunawa sa Kalusugan ng Boses at Medikal",
-            "body": "Nag-aalok ang VoiceForge ng mga tool sa pagsasanay sa boses at dubbing, hindi medikal na payo. Kung nakakaramdam ng pamamaos, sakit sa lalamunan, o pagkapagod ng boses, ipahinga agad ang iyong boses at kumunsulta sa espesyalista."
+            "body": "Nag-aalok ang Voice & Dub Forge ng mga tool sa pagsasanay sa boses at dubbing, hindi medikal na payo. Kung nakakaramdam ng pamamaos, sakit sa lalamunan, o pagkapagod ng boses, ipahinga agad ang iyong boses at kumunsulta sa espesyalista."
           },
           {
             "heading": "Paunawa sa AI Evaluation at Stem Separation",
@@ -1559,12 +1559,12 @@
       },
       "about": {
         "id": "about",
-        "title": "Tungkol sa VoiceForge",
+        "title": "Tungkol sa Voice & Dub Forge",
         "updatedAt": "Disyembre 11, 2026",
         "sections": [
           {
             "heading": "Ang Aming Misyon",
-            "body": "Binibigyan ng VoiceForge (voice-forge.in) ang mga voice actor, dubbing artist, tagapagsalaysay, at creator ng kumpletong browser-native na istasyon ng pagsasanay sa voice-over at dubbing."
+            "body": "Binibigyan ng Voice & Dub Forge (voice-forge.in) ang mga voice actor, dubbing artist, tagapagsalaysay, at creator ng kumpletong browser-native na istasyon ng pagsasanay sa voice-over at dubbing."
           }
         ]
       },
@@ -1584,8 +1584,8 @@
   "pwa": {
     "installBtn": "I-install ang App",
     "installIosBtn": "I-install",
-    "modalTitle": "I-install ang VoiceForge",
-    "modalSubtitle": "Patakbuhin ang VoiceForge bilang hiwalay na app sa desktop o mobile.",
+    "modalTitle": "I-install ang Voice & Dub Forge",
+    "modalSubtitle": "Patakbuhin ang Voice & Dub Forge bilang hiwalay na app sa desktop o mobile.",
     "closeAria": "Isara ang gabay sa pag-install",
     "iosTitle": "iPhone at iPad (Safari)",
     "iosStep1Prefix": "I-tap ang",
@@ -1596,10 +1596,10 @@
     "iosStep2Suffix": ".",
     "iosStep3Prefix": "I-tap ang",
     "iosStep3Key": "Idagdag",
-    "iosStep3Suffix": "upang buksan ang VoiceForge nang full screen.",
+    "iosStep3Suffix": "upang buksan ang Voice & Dub Forge nang full screen.",
     "desktopTitle": "Kompyuter (Chrome / Edge)",
     "desktopDescPrefix": "I-click ang install icon sa address bar, o buksan ang menu ng browser at piliin ang",
-    "desktopKey": "I-install ang VoiceForge",
+    "desktopKey": "I-install ang Voice & Dub Forge",
     "mobileTitle": "Mobile (Android at iOS)",
     "mobileDesc1": "Sa Android Chrome, piliin ang",
     "mobileAndroidKey": "Idagdag sa Home screen",

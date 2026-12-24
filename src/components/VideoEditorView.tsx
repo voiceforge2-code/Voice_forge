@@ -614,7 +614,7 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
   // Saved Projects from IndexedDB + Inline Saved Media Preview
   const [savedProjects, setSavedProjects] = useState<StoredVideoProject[]>([]);
   const [currentProjectId, setCurrentProjectId] = useState<string>('');
-  const [projectTitle, setProjectTitle] = useState('VoiceForge Video Edit');
+  const [projectTitle, setProjectTitle] = useState('Voice & Dub Forge Video Edit');
   const [savedMediaSubTab, setSavedMediaSubTab] = useState<'videos' | 'audio'>('videos');
   const [previewingAudioId, setPreviewingAudioId] = useState<string | null>(null);
   const [previewingAudioUrl, setPreviewingAudioUrl] = useState<string | null>(null);
@@ -2636,7 +2636,7 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
             <span>{t.videoEditorTitle}</span>
           </div>
           <h1 className={`${pageTypo.pageHeroClass} text-2xl sm:text-4xl font-bold mt-1`}>
-            {projectTitle === 'VoiceForge Video Edit'
+            {projectTitle === 'Voice & Dub Forge Video Edit'
               ? tKey(uiLanguage, 'videoEditor.defaultEditTitle')
               : projectTitle}
           </h1>

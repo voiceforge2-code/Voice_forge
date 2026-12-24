@@ -138,14 +138,14 @@
     "coachEmptyPrompt": "Înregistrați sau selectați o dublă mai sus pentru a vă analiza interpretarea vocală.",
     "coachMissingTitle": "Corecții și note vocale",
     "byokBannerTitle": "Conectați un furnizor AI",
-    "byokBannerDesc": "VoiceForge nu stochează chei pe server. Adăugați local propria cheie Gemini, Claude, OpenAI, OpenRouter sau personalizată.",
+    "byokBannerDesc": "Voice & Dub Forge nu stochează chei pe server. Adăugați local propria cheie Gemini, Claude, OpenAI, OpenRouter sau personalizată.",
     "apiSettingsBtn": "Setări furnizori",
     "getAiApiKeyBtn": "Obține cheie AI API",
     "howToGetKeyToggle": "Ghid de configurare",
     "byokTutorialTitle": "Configurare cheie API",
     "byokStep1": "Deschideți linkul furnizorului de mai jos, autentificați-vă și copiați o cheie API.",
     "byokStep2": "Alegeți furnizorul și ID-ul modelului (plus URL-ul de bază pentru proxy-uri personalizate).",
-    "byokStep3": "Lipiți cheia în VoiceForge și rulați o verificare rapidă.",
+    "byokStep3": "Lipiți cheia în Voice & Dub Forge și rulați o verificare rapidă.",
     "byokStep4": "Cheile rămân în stocarea browserului și apelează direct punctul final ales.",
     "pasteFromClipboardBtn": "Lipește cheia",
     "clipboardBlockedHint": "Accesul la clipboard a fost blocat – lipiți cheia manual în câmp.",
@@ -204,8 +204,8 @@
     "arenaLeaderboardTab": "Clasament",
     "installAppBtn": "Instalează aplicația",
     "installIosBtn": "Instalează",
-    "installModalTitle": "Instalează VoiceForge",
-    "installModalSubtitle": "Rulați VoiceForge ca aplicație independentă pe desktop sau mobil.",
+    "installModalTitle": "Instalează Voice & Dub Forge",
+    "installModalSubtitle": "Rulați Voice & Dub Forge ca aplicație independentă pe desktop sau mobil.",
     "targetPrefix": "Țintă",
     "sampleLineLabel": "Replică exemplu",
     "portalStudioDesc": "Cabină de dublaj live, monitor de tonalitate și antrenor AI",
@@ -236,7 +236,7 @@
     "customPromptPlaceholder": "Descrieți scena personalizată, dialogul personajelor sau textul de audiție...",
     "launchDrillBtn": "Pornește sesiunea vocală",
     "freestyleTitle": "Mod audio freestyle activ",
-    "freestyleDesc": "Nu este necesar un scenariu. Înregistrați actorie liberă, proiecție sau dialog – VoiceForge măsoară stabilitatea tonalității, fisurile, tensiunea în gât, sprijinul respirator și gama dinamică direct din vocea dvs.",
+    "freestyleDesc": "Nu este necesar un scenariu. Înregistrați actorie liberă, proiecție sau dialog – Voice & Dub Forge măsoară stabilitatea tonalității, fisurile, tensiunea în gât, sprijinul respirator și gama dinamică direct din vocea dvs.",
     "freestyleClearBtn": "Mod Freestyle (Șterge scenariul)",
     "chartScoreTitle": "Evoluția scorului și constanța tonalității",
     "chartWpmTitle": "Viteza de rostire (Cuvinte pe minut)",
@@ -257,7 +257,7 @@
     "settingsOfflineTitle": "Funcționează 100% offline (fără cheie necesară)",
     "settingsOfflineDesc": "Înregistrarea la microfon, telemetria live tonalitate/dB, presetările de personaje, rack-ul Voice FX, Editorul video multipistă, separatorul de piste vocale, exportul WAV/MP3/WebM și sinteza vocală funcționează offline fără nicio cheie API.",
     "settingsPwaTitle": "Instalare multiplatformă a aplicației (PWA)",
-    "settingsPwaDesc": "Instalați VoiceForge pe Windows, macOS, Android și iOS pentru acces independent pe tot ecranul și memorare offline a ghidurilor.",
+    "settingsPwaDesc": "Instalați Voice & Dub Forge pe Windows, macOS, Android și iOS pentru acces independent pe tot ecranul și memorare offline a ghidurilor.",
     "settingsStorageTitle": "Stocare locală",
     "settingsStorageSavedTakes": "duble vocale salvate",
     "allGuidesTab": "Toate ghidurile",
@@ -267,11 +267,11 @@
     "doneBtn": "Gata"
   },
   "meta": {
-    "appTitle": "VoiceForge – Studio AI de practică pentru voice-over și dublaj",
-    "appTitleTab": "{{tab}} – VoiceForge",
+    "appTitle": "Voice & Dub Forge – Studio AI de practică pentru voice-over și dublaj",
+    "appTitleTab": "{{tab}} – Voice & Dub Forge",
     "offlineBanner": "Mod offline – Ghidurile salvate în cache și editorul audio local rămân disponibile.",
     "reloadStudio": "Reîncarcă studioul",
-    "initError": "Eroare de inițializare a studioului VoiceForge",
+    "initError": "Eroare de inițializare a studioului Voice & Dub Forge",
     "targetArchetypePrefix": "Arhetip țintă: {{target}}. {{summary}}",
     "day_one": "Zi",
     "day_few": "Zile",
@@ -303,7 +303,7 @@
   "header": {
     "primaryNav": "Navigare principală",
     "mobileNav": "Navigare mobilă inferioară",
-    "logoAlt": "Sigla VoiceForge",
+    "logoAlt": "Sigla Voice & Dub Forge",
     "signInBtn": "Conectare",
     "openSettingsAria": "Deschide setările studioului",
     "verifiedTooltip": "{{email}} (Verificat)",
@@ -355,7 +355,7 @@
     "freestyleHint": "Vorbiți sau interpretați liber la intensitatea maximă a personajului – Antrenorul vocal verifică stabilitatea tonalității, sprijinul respirator, fisurile și proiecția.",
     "freestyleClearBtn": "Mod Freestyle (Șterge scenariul)",
     "freestyleActiveTitle": "Mod audio freestyle activ",
-    "freestyleActiveDesc": "Nu este necesar un scenariu. Înregistrați actorie liberă, proiecție sau dialog – VoiceForge măsoară stabilitatea tonalității, fisurile, tensiunea în gât, sprijinul respirator și gama dinamică direct din vocea dvs.",
+    "freestyleActiveDesc": "Nu este necesar un scenariu. Înregistrați actorie liberă, proiecție sau dialog – Voice & Dub Forge măsoară stabilitatea tonalității, fisurile, tensiunea în gât, sprijinul respirator și gama dinamică direct din vocea dvs.",
     "importAudioAria": "Importă fișier audio local înregistrat",
     "deleteTakeAria": "Șterge dubla salvată: {{title}}",
     "exportFormatAria": "Format de export audio",
@@ -369,7 +369,7 @@
     "uploadVideoFirst": "Vă rugăm să încărcați mai întâi un clip video înainte de a detecta replicile.",
     "detectCuesFailed": "Nu s-au putut detecta reperele scenariului din acest clip. Reîncercați.",
     "micApiUnavailable": "API-ul de înregistrare cu microfonul nu este disponibil în acest context de browser.",
-    "micDefaultName": "[Microfon VoiceForge]",
+    "micDefaultName": "[Microfon Voice & Dub Forge]",
     "takeTitlePattern": "{{scene}} · Dubla {{num}}",
     "pitchCrackHint": "Fisură vocală ({{jump}} st) – stabilizați fluxul de aer.",
     "vocalDropoutHint": "Cădere vocală la efort – susțineți respirația prin vârful de intensitate.",
@@ -629,7 +629,7 @@
     "fxBadgeMod": "Mod {{val}} Hz"
   },
   "videoEditor": {
-    "defaultEditTitle": "Montaj video VoiceForge",
+    "defaultEditTitle": "Montaj video Voice & Dub Forge",
     "editClipHeading": "Editează: {{name}}",
     "defaultClipName": "Secvența 1",
     "mainVideoName": "Video principal",
@@ -883,7 +883,7 @@
     "defaultSpeaker": "INTERPRET"
   },
   "arena": {
-    "heroTitle": "Arena Competitivă VoiceForge",
+    "heroTitle": "Arena Competitivă Voice & Dub Forge",
     "heroSubtitle": "Lupte pe echipe de la 1v1 la 8v8 · Evaluare hibridă AI + vot comunitar · Recompense de sezon",
     "yourRankPrefix": "Locul dvs. #{{rank}}",
     "handleAria": "Pseudonim interpret",
@@ -948,7 +948,7 @@
     "stopAndScore": "Oprește și evaluează",
     "scoringVocal": "Se evaluează sunetul vocal...",
     "recordLiveTake": "Înregistrează dublă live în Arenă",
-    "selectSavedTakeAria": "Selectează o dublă salvată VoiceForge pentru trimitere",
+    "selectSavedTakeAria": "Selectează o dublă salvată Voice & Dub Forge pentru trimitere",
     "orPickSaved": "-- Sau alegeți din {{count}} duble de studio salvate --",
     "submitTake": "Trimite dubla",
     "matchShowcasePrefix": "Prezentare meci · {{code}} · {{language}}",
@@ -1062,7 +1062,7 @@
         "items": [
           "Pachet microfon condenser de studio XLR/USB",
           "Panou acustic pliabil pentru cabină și filtru pop",
-          "Plachetă trofeu de sezon VoiceForge și cutie merch pentru creatori"
+          "Plachetă trofeu de sezon Voice & Dub Forge și cutie merch pentru creatori"
         ],
         "eligibilityNote": "Necesită >= 5 meciuri verificate în Arenă și audit audio curat anti-fraudă."
       },
@@ -1088,7 +1088,7 @@
         "items": [
           "Locurile 101–300: Voucher de $25 pentru echipament de creator și Amazon/Play Store",
           "Locurile 301–600: Cupon de $15 pentru bibliotecă audio și magazin de pluginuri",
-          "Locurile 601–1000: Abonament de sezon și cod voucher VoiceForge de $10"
+          "Locurile 601–1000: Abonament de sezon și cod voucher Voice & Dub Forge de $10"
         ],
         "eligibilityNote": "Livrate digital pe e-mailul verificat al contului în 72h de la închiderea sezonului."
       },
@@ -1098,7 +1098,7 @@
     },
     "transportBroadcast": "BroadcastChannel + IndexedDB (Adaptor pregătit pentru timp real)",
     "transportLocal": "Adaptor de sincronizare stocare locală",
-    "acousticEngine": "Motor acustic VoiceForge",
+    "acousticEngine": "Motor acustic Voice & Dub Forge",
     "seasonTitle": "Sezonul 4: Ciocnirea rezonanțelor",
     "seasonEndsLabel": "Se încheie la 31 dec. 2026",
     "localStudioRegion": "Studio local",
@@ -1163,7 +1163,7 @@
       "micUnavailable": "API-ul microfonului este indisponibil.",
       "liveTakeTitle": "{{handle}} – Dublă live în Arenă",
       "liveTakeSubmitted": "Dubla live din Arenă a fost analizată și trimisă! Scor AI de recunoaștere vocală: {{score}}/100 ({{breaks}} întreruperi vocale).",
-      "selectRecordingFirst": "Selectați mai întâi o înregistrare salvată din studioul VoiceForge.",
+      "selectRecordingFirst": "Selectați mai întâi o înregistrare salvată din studioul Voice & Dub Forge.",
       "noDecodableAudio": "Înregistrarea selectată nu are date audio decodabile.",
       "submittedTake": "S-a trimis „{{title}}”! Scor AI de recunoaștere vocală: {{score}}/100 (Constanță {{constancy}}%, Întreruperi: {{breaks}}).",
       "attachedVideo": "Clipul de meci „{{name}}” a fost atașat la playerul scenei din Arenă.",
@@ -1240,7 +1240,7 @@
       "bannerVerifiedDesc": "{{provider}} · {{model}} – Cheie verificată și gata de utilizare.",
       "bannerSavedLocalDesc": "{{provider}} · {{model}} – Stocată pe acest dispozitiv fără verificare online.",
       "bannerUnverifiedDesc": "Nu am putut verifica încă această cheie {{provider}}. Verificați din nou cheia sau alegeți Salvează fără test.",
-      "bannerMissingDesc": "Adăugați cheia dvs. API personală pentru orice furnizor AI ca să activați {{context}}. VoiceForge rulează direct din browserul dvs. și nu percepe niciodată taxe sau stocări pe server.",
+      "bannerMissingDesc": "Adăugați cheia dvs. API personală pentru orice furnizor AI ca să activați {{context}}. Voice & Dub Forge rulează direct din browserul dvs. și nu percepe niciodată taxe sau stocări pe server.",
       "contextAiFeatures": "funcțiile AI",
       "statusVerifiedSaved": "Verificat și salvat",
       "statusSavedLocally": "Salvat local",
@@ -1359,7 +1359,7 @@
       "geminiQuota": "Limita de rată Gemini a fost atinsă pe cheia dvs. BYOK. Așteptați câteva secunde și reîncercați sau verificați cota în Google AI Studio.",
       "geminiNoAudioOut": "Ieșirea audio nativă Gemini nu este activată pe această cheie API sau pe acest punct final.",
       "geminiNetwork": "Întrerupere de rețea la conectarea cu Gemini. Verificați conexiunea la internet și apăsați Reîncearcă.",
-      "geminiModelUnavailable": "Modelul Gemini solicitat nu este disponibil pentru această cheie API. VoiceForge a încercat automat modele de rezervă – reîncercați sau configurați VITE_GEMINI_TEXT_MODEL.",
+      "geminiModelUnavailable": "Modelul Gemini solicitat nu este disponibil pentru această cheie API. Voice & Dub Forge a încercat automat modele de rezervă – reîncercați sau configurați VITE_GEMINI_TEXT_MODEL.",
       "geminiEmptyPayload": "Gemini a returnat un răspuns gol pentru {{context}}.",
       "geminiUnreadablePayload": "Gemini a returnat un conținut {{context}} ilizibil. Reîncercați.",
       "geminiProxyFailed": "Proxy-ul partajat Gemini a eșuat ({{status}}).",
@@ -1384,9 +1384,9 @@
   },
   "auth": {
     "modal": {
-      "signupTitle": "Creați un cont VoiceForge",
+      "signupTitle": "Creați un cont Voice & Dub Forge",
       "forgotTitle": "Resetare parolă",
-      "loginTitle": "Conectare la VoiceForge",
+      "loginTitle": "Conectare la Voice & Dub Forge",
       "subtitle": "Salvați profilul de studio și progresul vocal",
       "continueGoogle": "Continuă cu Google",
       "openingGoogle": "Se deschide Google...",
@@ -1487,7 +1487,7 @@
     }
   },
   "legal": {
-    "backHome": "Înapoi la pagina principală VoiceForge",
+    "backHome": "Înapoi la pagina principală Voice & Dub Forge",
     "lastUpdatedLabel": "Ultima actualizare",
     "sendMessageHeading": "Trimite un mesaj studioului",
     "yourNameLabel": "Numele dvs.",
@@ -1506,11 +1506,11 @@
         "sections": [
           {
             "heading": "1. Colectarea datelor și transparența permisiunilor dispozitivului",
-            "body": "VoiceForge (voice-forge.in) prelucrează date personale și ale dispozitivului strict pentru a opera stația dvs. de voice-over și dublaj. Colectăm identificatori de cont/profil (adresă de e-mail verificată și nume afișat) doar atunci când vă înregistrați explicit printr-un furnizor de autentificare configurat. Permisiunile dispozitivului solicitate: Microfon (folosit pentru înregistrarea vocală live, telemetria tonalității și exerciții de repetiție, activ strict în timpul înregistrării), Cameră (opțională, folosită pentru verificarea sincronizării labiale și a expresiei vizuale, activă strict la activare manuală) și stocarea browserului (IndexedDB/localStorage) pentru salvarea dublelor de studio și a preferințelor offline. VoiceForge acționează exclusiv ca Aplicație și Operator de date (Data Fiduciary) și NU acționează și nu pretinde că este o entitate înregistrată de tip „Consent Manager”."
+            "body": "Voice & Dub Forge (voice-forge.in) prelucrează date personale și ale dispozitivului strict pentru a opera stația dvs. de voice-over și dublaj. Colectăm identificatori de cont/profil (adresă de e-mail verificată și nume afișat) doar atunci când vă înregistrați explicit printr-un furnizor de autentificare configurat. Permisiunile dispozitivului solicitate: Microfon (folosit pentru înregistrarea vocală live, telemetria tonalității și exerciții de repetiție, activ strict în timpul înregistrării), Cameră (opțională, folosită pentru verificarea sincronizării labiale și a expresiei vizuale, activă strict la activare manuală) și stocarea browserului (IndexedDB/localStorage) pentru salvarea dublelor de studio și a preferințelor offline. Voice & Dub Forge acționează exclusiv ca Aplicație și Operator de date (Data Fiduciary) și NU acționează și nu pretinde că este o entitate înregistrată de tip „Consent Manager”."
           },
           {
             "heading": "2. Responsabilitatea prelucrării prin furnizori și protecția minorilor sub 18 ani",
-            "body": "Chiar și atunci când servicii terțe de autentificare în cloud, baze de date, stocare sau API-uri ale furnizorilor AI prelucrează date în numele VoiceForge, VoiceForge rămâne pe deplin responsabil și răspunzător pentru protejarea datelor dvs. personale și limitarea prelucrării strict la scopurile declarate ale studioului. VoiceForge aplică, de asemenea, măsuri stricte de protecție a datelor pentru utilizatorii sub 18 ani / copii: utilizatorii sub 18 ani au nevoie de consimțământul verificabil al părintelui sau tutorelui legal pentru a se înregistra, iar urmărirea comportamentală, profilarea sau publicitatea țintită care implică minori sunt strict interzise."
+            "body": "Chiar și atunci când servicii terțe de autentificare în cloud, baze de date, stocare sau API-uri ale furnizorilor AI prelucrează date în numele Voice & Dub Forge, Voice & Dub Forge rămâne pe deplin responsabil și răspunzător pentru protejarea datelor dvs. personale și limitarea prelucrării strict la scopurile declarate ale studioului. Voice & Dub Forge aplică, de asemenea, măsuri stricte de protecție a datelor pentru utilizatorii sub 18 ani / copii: utilizatorii sub 18 ani au nevoie de consimțământul verificabil al părintelui sau tutorelui legal pentru a se înregistra, iar urmărirea comportamentală, profilarea sau publicitatea țintită care implică minori sunt strict interzise."
           },
           {
             "heading": "3. Drepturile utilizatorului asupra datelor, soluționarea reclamațiilor în 90 de zile și opțiunea de persoană desemnată",
@@ -1522,7 +1522,7 @@
           },
           {
             "heading": "5. Chei personale BYOK multi-furnizor și condițiile AI ale terților",
-            "body": "VoiceForge nu conține nicio cheie AI de dezvoltator preprogramată. Când conectați propria cheie (Google Gemini, Anthropic Claude, OpenAI, OpenRouter, Groq sau un punct final personalizat compatibil OpenAI), cheia dvs. rămâne local în browser și comunică direct prin HTTPS cu furnizorul ales."
+            "body": "Voice & Dub Forge nu conține nicio cheie AI de dezvoltator preprogramată. Când conectați propria cheie (Google Gemini, Anthropic Claude, OpenAI, OpenRouter, Groq sau un punct final personalizat compatibil OpenAI), cheia dvs. rămâne local în browser și comunică direct prin HTTPS cu furnizorul ales."
           }
         ]
       },
@@ -1533,15 +1533,15 @@
         "sections": [
           {
             "heading": "1. Acces la studio, înregistrare autentică și consimțământ explicit",
-            "body": "Prin crearea unui cont sau utilizarea VoiceForge (voice-forge.in), sunteți de acord să furnizați o adresă de e-mail autentică, nu una de unică folosință, și o parolă puternică, și să acceptați acești Termeni și condiții și Politica de confidențialitate fără consimțământ bifat în prealabil. VoiceForge operează ca Aplicație și Operator de date și nu pretinde că operează ca un „Consent Manager” statutar. Utilizatorii sub 18 ani își pot crea un cont doar cu consimțământ verificabil al părintelui sau tutorelui."
+            "body": "Prin crearea unui cont sau utilizarea Voice & Dub Forge (voice-forge.in), sunteți de acord să furnizați o adresă de e-mail autentică, nu una de unică folosință, și o parolă puternică, și să acceptați acești Termeni și condiții și Politica de confidențialitate fără consimțământ bifat în prealabil. Voice & Dub Forge operează ca Aplicație și Operator de date și nu pretinde că operează ca un „Consent Manager” statutar. Utilizatorii sub 18 ani își pot crea un cont doar cu consimțământ verificabil al părintelui sau tutorelui."
           },
           {
             "heading": "2. Domeniul practicii de voice-over și etica vocală responsabilă",
-            "body": "VoiceForge oferă instrumente de repetiție vocală, aliniere de dublaj, separare de piste și antrenament al vorbirii exclusiv pentru fluxuri de lucru creative, educaționale, de accesibilitate și localizare legale. Sunteți de acord să nu utilizați niciodată înregistrări, dublaje sau rezultate cu voce modificată pentru a imita persoane reale în scop de fraudă, defăimare, hărțuire, înșelăciune fără consimțământ sau încălcare a proprietății intelectuale."
+            "body": "Voice & Dub Forge oferă instrumente de repetiție vocală, aliniere de dublaj, separare de piste și antrenament al vorbirii exclusiv pentru fluxuri de lucru creative, educaționale, de accesibilitate și localizare legale. Sunteți de acord să nu utilizați niciodată înregistrări, dublaje sau rezultate cu voce modificată pentru a imita persoane reale în scop de fraudă, defăimare, hărțuire, înșelăciune fără consimțământ sau încălcare a proprietății intelectuale."
           },
           {
             "heading": "3. Proprietatea media a utilizatorului, furnizori terți și ștergerea contului",
-            "body": "Păstrați proprietatea deplină și responsabilitatea drepturilor de autor pentru fișierele audio, scenariile și videoclipurile pe care le importați sau exportați. Atunci când sunt configurați furnizori terți de autentificare sau stocare în cloud, VoiceForge rămâne responsabil pentru asigurarea garanțiilor contractuale privind datele. Vă puteți șterge permanent contul și elimina înregistrările locale din studio oricând din Profil utilizator -> Șterge contul."
+            "body": "Păstrați proprietatea deplină și responsabilitatea drepturilor de autor pentru fișierele audio, scenariile și videoclipurile pe care le importați sau exportați. Atunci când sunt configurați furnizori terți de autentificare sau stocare în cloud, Voice & Dub Forge rămâne responsabil pentru asigurarea garanțiilor contractuale privind datele. Vă puteți șterge permanent contul și elimina înregistrările locale din studio oricând din Profil utilizator -> Șterge contul."
           },
           {
             "heading": "4. Chei API personale BYOK, declinări ale răspunderii și soluționarea reclamațiilor",
@@ -1556,7 +1556,7 @@
         "sections": [
           {
             "heading": "Notificare privind sănătatea vocală și aspectele medicale",
-            "body": "VoiceForge oferă instrumente educaționale de practică pentru voice-over și dublaj, nu sfaturi medicale sau de logopedie clinică. Dacă resimțiți răgușeală, durere în gât sau oboseală vocală, odihniți-vă vocea imediat și consultați un medic laringolog sau un logoped autorizat."
+            "body": "Voice & Dub Forge oferă instrumente educaționale de practică pentru voice-over și dublaj, nu sfaturi medicale sau de logopedie clinică. Dacă resimțiți răgușeală, durere în gât sau oboseală vocală, odihniți-vă vocea imediat și consultați un medic laringolog sau un logoped autorizat."
           },
           {
             "heading": "Notificare privind evaluarea AI și separarea pistelor în browser",
@@ -1566,12 +1566,12 @@
       },
       "about": {
         "id": "about",
-        "title": "Despre VoiceForge",
+        "title": "Despre Voice & Dub Forge",
         "updatedAt": "11 decembrie 2026",
         "sections": [
           {
             "heading": "Misiunea noastră",
-            "body": "VoiceForge (voice-forge.in) echipează actorii de voce, artiștii de dublaj, naratorii multilingvi și creatorii de conținut cu o stație completă de practică pentru voice-over și dublaj direct în browser."
+            "body": "Voice & Dub Forge (voice-forge.in) echipează actorii de voce, artiștii de dublaj, naratorii multilingvi și creatorii de conținut cu o stație completă de practică pentru voice-over și dublaj direct în browser."
           }
         ]
       },
@@ -1591,8 +1591,8 @@
   "pwa": {
     "installBtn": "Instalează aplicația",
     "installIosBtn": "Instalează",
-    "modalTitle": "Instalează VoiceForge",
-    "modalSubtitle": "Rulați VoiceForge ca aplicație independentă pe desktop sau mobil.",
+    "modalTitle": "Instalează Voice & Dub Forge",
+    "modalSubtitle": "Rulați Voice & Dub Forge ca aplicație independentă pe desktop sau mobil.",
     "closeAria": "Închide ghidul de instalare",
     "iosTitle": "iPhone și iPad (Safari)",
     "iosStep1Prefix": "Atingeți",
@@ -1603,10 +1603,10 @@
     "iosStep2Suffix": ".",
     "iosStep3Prefix": "Atingeți",
     "iosStep3Key": "Adăugați",
-    "iosStep3Suffix": "pentru a deschide VoiceForge pe tot ecranul.",
+    "iosStep3Suffix": "pentru a deschide Voice & Dub Forge pe tot ecranul.",
     "desktopTitle": "Calculator (Chrome / Edge)",
     "desktopDescPrefix": "Faceți clic pe pictograma de instalare din bara de adrese sau deschideți meniul browserului și selectați",
-    "desktopKey": "Instalează VoiceForge",
+    "desktopKey": "Instalează Voice & Dub Forge",
     "mobileTitle": "Mobil (Android și iOS)",
     "mobileDesc1": "În Chrome pe Android, alegeți",
     "mobileAndroidKey": "Adaugă pe ecranul de pornire",

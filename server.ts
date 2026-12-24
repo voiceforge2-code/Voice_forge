@@ -98,9 +98,9 @@ export function createApp() {
     res.setHeader('Cache-Control', 'no-store');
     res.type('text/html; charset=utf-8').send(`<!doctype html>
 <html>
-  <head><meta charset="utf-8"><title>VoiceForge OAuth Verification</title></head>
+  <head><meta charset="utf-8"><title>Voice &amp; Dub Forge OAuth Verification</title></head>
   <body style="background:#05070e;color:#fff;font-family:sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;">
-    <p>Authentication response received. Returning to VoiceForge...</p>
+    <p>Authentication response received. Returning to Voice &amp; Dub Forge...</p>
     <script>
       if (window.opener && window.location.origin) {
         window.opener.postMessage({ type: 'OAUTH_AUTH_CALLBACK', search: window.location.search, hash: window.location.hash }, window.location.origin);
@@ -144,7 +144,7 @@ export function createApp() {
     }
 
     const mailtoUrl = `mailto:support@voice-forge.in?subject=${encodeURIComponent(
-      `VoiceForge Support Inquiry from ${name}`,
+      `Voice & Dub Forge Support Inquiry from ${name}`,
     )}&body=${encodeURIComponent(`${message}\n\nReply to: ${email}`)}`;
     logEvent('warn', 'contact_email_unconfigured', {msgLength: message.length});
 
@@ -328,7 +328,7 @@ async function startServer() {
         res
           .status(404)
           .type('text/plain; charset=utf-8')
-          .send('VoiceForge build output (dist/) not found. Run npm run build.');
+          .send('Voice & Dub Forge build output (dist/) not found. Run npm run build.');
       }
     });
   }
@@ -367,7 +367,7 @@ async function startServer() {
 
 if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(__filename)) {
   startServer().catch((err) => {
-    console.error('Failed to start VoiceForge server:', err);
+    console.error('Failed to start Voice & Dub Forge server:', err);
     process.exit(1);
   });
 }

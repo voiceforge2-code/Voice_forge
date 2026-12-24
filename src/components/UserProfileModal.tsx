@@ -511,7 +511,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                 <span>{tKey(uiLanguage, 'auth.modal.termsLabel')}</span>
               </button>
             </div>
-            <span className="text-[10px] text-slate-500 font-mono">VoiceForge</span>
+            <span className="text-[10px] text-slate-500 font-mono">Voice &amp; Dub Forge</span>
           </div>
         </div>
       </div>

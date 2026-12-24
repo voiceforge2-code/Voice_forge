@@ -138,14 +138,14 @@
     "coachEmptyPrompt": "הקלט או בחר טייק למעלה כדי לנתח את הביצוע הקולי שלך.",
     "coachMissingTitle": "תיקוני קול והערות",
     "byokBannerTitle": "חבר ספק AI",
-    "byokBannerDesc": "VoiceForge אינה שומרת מפתחות שרת. הוסף מקומית מפתח משלך ל-Gemini, Claude, OpenAI, OpenRouter או מפתח מותאם.",
+    "byokBannerDesc": "Voice & Dub Forge אינה שומרת מפתחות שרת. הוסף מקומית מפתח משלך ל-Gemini, Claude, OpenAI, OpenRouter או מפתח מותאם.",
     "apiSettingsBtn": "הגדרות ספק",
     "getAiApiKeyBtn": "קבל מפתח AI API",
     "howToGetKeyToggle": "מדריך הגדרה",
     "byokTutorialTitle": "הגדרת מפתח API",
     "byokStep1": "פתח את קישור הספק למטה, התחבר והעתק מפתח API.",
     "byokStep2": "בחר ספק ומזהה מודל (וכתובת Base URL לפרוקסי מותאם).",
-    "byokStep3": "הדבק את המפתח ב-VoiceForge והרץ בדיקה מהירה.",
+    "byokStep3": "הדבק את המפתח ב-Voice & Dub Forge והרץ בדיקה מהירה.",
     "byokStep4": "המפתחות נשמרים באחסון הדפדפן ופונים ישירות לכתובת שבחרת.",
     "pasteFromClipboardBtn": "הדבק מפתח",
     "clipboardBlockedHint": "הגישה ללוח נחסמה — הדבק ידנית בשדה.",
@@ -204,8 +204,8 @@
     "arenaLeaderboardTab": "טבלת מובילים",
     "installAppBtn": "התקן אפליקציה",
     "installIosBtn": "התקן",
-    "installModalTitle": "התקן את VoiceForge",
-    "installModalSubtitle": "הפעל את VoiceForge כאפליקציה עצמאית במחשב או בנייד.",
+    "installModalTitle": "התקן את Voice & Dub Forge",
+    "installModalSubtitle": "הפעל את Voice & Dub Forge כאפליקציה עצמאית במחשב או בנייד.",
     "targetPrefix": "יעד",
     "sampleLineLabel": "שורת דוגמה",
     "portalStudioDesc": "תא דיבוב חי, מעקב טון ומאמן AI",
@@ -236,7 +236,7 @@
     "customPromptPlaceholder": "תאר את הסצנה, דיאלוג הדמויות או את אתגר האודישן שלך...",
     "launchDrillBtn": "הפעל סשן קולי",
     "freestyleTitle": "מצב אודיו חופשי פעיל",
-    "freestyleDesc": "אין צורך בתסריט. הקלט משחק חופשי, השלכת קול או דיאלוג — VoiceForge מודד יציבות טון, שבירות, מאמץ גרון, תמיכת נשימה וטווח דינמי ישירות מקולך.",
+    "freestyleDesc": "אין צורך בתסריט. הקלט משחק חופשי, השלכת קול או דיאלוג — Voice & Dub Forge מודד יציבות טון, שבירות, מאמץ גרון, תמיכת נשימה וטווח דינמי ישירות מקולך.",
     "freestyleClearBtn": "מצב חופשי (נקה תסריט)",
     "chartScoreTitle": "שיפור ציון ויציבות טון",
     "chartWpmTitle": "מהירות הגשה (מילים לדקה)",
@@ -257,7 +257,7 @@
     "settingsOfflineTitle": "עובד 100% אופליין (ללא צורך במפתח)",
     "settingsOfflineDesc": "הקלטת מיקרופון, טלמטריית טון/dB חיה, פריסטי דמויות, אפקטי קול, עורך וידאו, מפריד ערוצים, ייצוא WAV/MP3/WebM וסינתזת דיבור עובדים במצב לא מקוון ללא מפתח API.",
     "settingsPwaTitle": "התקנה חוצת פלטפורמות (PWA)",
-    "settingsPwaDesc": "התקן את VoiceForge ב-Windows, macOS, Android ו-iOS לגישה מלאה ועצמאית ולשמירת מדריכים אופליין.",
+    "settingsPwaDesc": "התקן את Voice & Dub Forge ב-Windows, macOS, Android ו-iOS לגישה מלאה ועצמאית ולשמירת מדריכים אופליין.",
     "settingsStorageTitle": "אחסון מקומי",
     "settingsStorageSavedTakes": "הקלטות קול שמורות",
     "allGuidesTab": "כל המדריכים",
@@ -267,11 +267,11 @@
     "doneBtn": "סיום"
   },
   "meta": {
-    "appTitle": "VoiceForge — אולפן אימון לקריינות ודיבוב מבוסס AI",
-    "appTitleTab": "{{tab}} | VoiceForge",
+    "appTitle": "Voice & Dub Forge — אולפן אימון לקריינות ודיבוב מבוסס AI",
+    "appTitleTab": "{{tab}} | Voice & Dub Forge",
     "offlineBanner": "מצב לא מקוון — המדריכים השמורים ועורך האודיו המקומי זמינים.",
     "reloadStudio": "טען אולפן מחדש",
-    "initError": "שגיאה באתחול VoiceForge Studio",
+    "initError": "שגיאה באתחול Voice & Dub Forge Studio",
     "targetArchetypePrefix": "ארכיטיפ יעד: {{target}}. {{summary}}",
     "day_one": "יום",
     "day_other": "ימים",
@@ -296,7 +296,7 @@
   "header": {
     "primaryNav": "ניווט ראשי",
     "mobileNav": "ניווט תחתון בנייד",
-    "logoAlt": "לוגו VoiceForge",
+    "logoAlt": "לוגו Voice & Dub Forge",
     "signInBtn": "התחבר",
     "openSettingsAria": "פתח הגדרות אולפן",
     "verifiedTooltip": "{{email}} (מאומת)",
@@ -348,7 +348,7 @@
     "freestyleHint": "דבר או שחק בחופשיות בעוצמת דמות מלאה — המאמן בודק יציבות טון, תמיכת נשימה, שבירות והשלכת קול.",
     "freestyleClearBtn": "מצב חופשי (נקה תסריט)",
     "freestyleActiveTitle": "מצב אודיו חופשי פעיל",
-    "freestyleActiveDesc": "אין צורך בתסריט. הקלט משחק חופשי, השלכת קול או דיאלוג — VoiceForge מודד יציבות טון, שבירות, מאמץ גרון, תמיכת נשימה וטווח דינמי ישירות מקולך.",
+    "freestyleActiveDesc": "אין צורך בתסריט. הקלט משחק חופשי, השלכת קול או דיאלוג — Voice & Dub Forge מודד יציבות טון, שבירות, מאמץ גרון, תמיכת נשימה וטווח דינמי ישירות מקולך.",
     "importAudioAria": "ייבא קובץ הקלטת אודיו מקומי",
     "deleteTakeAria": "מחק הקלטה שמורה: {{title}}",
     "exportFormatAria": "פורמט ייצוא אודיו",
@@ -362,7 +362,7 @@
     "uploadVideoFirst": "העלה קליפ וידאו תחילה לפני זיהוי רמזי דיאלוג.",
     "detectCuesFailed": "לא ניתן לזהות רמזי תסריט מהקליפ הזה. נסה שוב.",
     "micApiUnavailable": "ממשק ההקלטה מהמיקרופון אינו זמין בסביבת דפדפן זו.",
-    "micDefaultName": "[מיקרופון VoiceForge]",
+    "micDefaultName": "[מיקרופון Voice & Dub Forge]",
     "takeTitlePattern": "{{scene}} · טייק {{num}}",
     "pitchCrackHint": "שבירת טון ({{jump}} st) — ייצב את זרימת האוויר.",
     "vocalDropoutHint": "נפילת קול תחת מאמץ — תמוך בנשימה בשיא.",
@@ -622,7 +622,7 @@
     "fxBadgeMod": "מוד {{val}}Hz"
   },
   "videoEditor": {
-    "defaultEditTitle": "עריכת וידאו VoiceForge",
+    "defaultEditTitle": "עריכת וידאו Voice & Dub Forge",
     "editClipHeading": "עריכה: {{name}}",
     "defaultClipName": "קליפ 1",
     "mainVideoName": "וידאו ראשי",
@@ -876,7 +876,7 @@
     "defaultSpeaker": "שחקן"
   },
   "arena": {
-    "heroTitle": "הזירה התחרותית של VoiceForge",
+    "heroTitle": "הזירה התחרותית של Voice & Dub Forge",
     "heroSubtitle": "קרבות קבוצות 1v1 עד 8v8 · ניקוד היברידי AI + קהילה · פרסי עונה",
     "yourRankPrefix": "הדירוג שלך #{{rank}}",
     "handleAria": "כינוי מבצע",
@@ -1055,7 +1055,7 @@
         "items": [
           "ערכת מיקרופון קונדנסר XLR/USB לשידור",
           "מגן אקוסטי מתקפל ופופ פילטר",
-          "גביע עונה VoiceForge ומארז מותג"
+          "גביע עונה Voice & Dub Forge ומארז מותג"
         ],
         "eligibilityNote": "דורש >= 5 משחקי זירה מאומתים וביקורת שמע נקייה."
       },
@@ -1081,7 +1081,7 @@
         "items": [
           "דירוג 101–300: שובר $25 לציוד יוצרים / Amazon / Play Store",
           "דירוג 301–600: קופון $15 לספריית סאונד ותוספים",
-          "דירוג 601–1000: שובר $10 ל-VoiceForge Season Pass"
+          "דירוג 601–1000: שובר $10 ל-Voice & Dub Forge Season Pass"
         ],
         "eligibilityNote": "נשלח דיגיטלית לדוא\"ל המאומת תוך 72 שעות מסיום העונה."
       },
@@ -1091,7 +1091,7 @@
     },
     "transportBroadcast": "BroadcastChannel + IndexedDB (מתאם זמן אמת)",
     "transportLocal": "מתאם סנכרון אחסון מקומי",
-    "acousticEngine": "מנוע אקוסטי VoiceForge",
+    "acousticEngine": "מנוע אקוסטי Voice & Dub Forge",
     "seasonTitle": "עונה 4: התנגשות תהודה",
     "seasonEndsLabel": "מסתיים ב-31 בדצמ' 2026",
     "localStudioRegion": "אולפן מקומי",
@@ -1156,7 +1156,7 @@
       "micUnavailable": "ממשק המיקרופון אינו זמין.",
       "liveTakeTitle": "טייק חי של {{handle}}",
       "liveTakeSubmitted": "הטייק החי נותח והוגש! ציון AI: {{score}}/100 ({{breaks}} שבירות).",
-      "selectRecordingFirst": "בחר תחילה הקלטה שמורה של VoiceForge.",
+      "selectRecordingFirst": "בחר תחילה הקלטה שמורה של Voice & Dub Forge.",
       "noDecodableAudio": "להקלטה שנבחרה אין שמע תקין.",
       "submittedTake": "הוגש \"{{title}}\"! ציון AI: {{score}}/100 (עקביות {{constancy}}%, שבירות: {{breaks}}).",
       "attachedVideo": "וידאו המשחק \"{{name}}\" צורף לנגן הבמה.",
@@ -1233,7 +1233,7 @@
       "bannerVerifiedDesc": "{{provider}} · {{model}} — המפתח נבדק ומוכן לשימוש.",
       "bannerSavedLocalDesc": "{{provider}} · {{model}} — נשמר במכשיר ללא בדיקה מקוונת.",
       "bannerUnverifiedDesc": "לא הצלחנו לאמת עדיין את המפתח של {{provider}}. בדוק אותו או בחר שמור ללא בדיקה.",
-      "bannerMissingDesc": "הוסף מפתח API אישי לכל ספק AI כדי להפעיל: {{context}}. VoiceForge רצה ישירות מהדפדפן ואינה שומרת מפתחות בשרת.",
+      "bannerMissingDesc": "הוסף מפתח API אישי לכל ספק AI כדי להפעיל: {{context}}. Voice & Dub Forge רצה ישירות מהדפדפן ואינה שומרת מפתחות בשרת.",
       "contextAiFeatures": "תכונות AI",
       "statusVerifiedSaved": "אומת ונשמר",
       "statusSavedLocally": "נשמר מקומית",
@@ -1352,7 +1352,7 @@
       "geminiQuota": "הגעת למגבלת הקצב של Gemini. המתן מספר שניות ונסה שוב.",
       "geminiNoAudioOut": "פלט אודיו מובנה של Gemini אינו מופעל עבור מפתח זה.",
       "geminiNetwork": "תקלת רשת בחיבור ל-Gemini. בדוק אינטרנט והקש נסה שוב.",
-      "geminiModelUnavailable": "מודל Gemini המבוקש אינו זמין. VoiceForge ניסתה מודלים חלופיים — נסה שוב או הגדר VITE_GEMINI_TEXT_MODEL.",
+      "geminiModelUnavailable": "מודל Gemini המבוקש אינו זמין. Voice & Dub Forge ניסתה מודלים חלופיים — נסה שוב או הגדר VITE_GEMINI_TEXT_MODEL.",
       "geminiEmptyPayload": "Gemini החזיר תשובה ריקה עבור {{context}}.",
       "geminiUnreadablePayload": "Gemini החזיר נתונים לא קריאים עבור {{context}}. נסה שוב.",
       "geminiProxyFailed": "פרוקסי Gemini המשותף נכשל ({{status}}).",
@@ -1377,9 +1377,9 @@
   },
   "auth": {
     "modal": {
-      "signupTitle": "צור חשבון VoiceForge",
+      "signupTitle": "צור חשבון Voice & Dub Forge",
       "forgotTitle": "איפוס סיסמה",
-      "loginTitle": "התחבר ל-VoiceForge",
+      "loginTitle": "התחבר ל-Voice & Dub Forge",
       "subtitle": "שמור את פרופיל האולפן וההתקדמות הקולית שלך",
       "continueGoogle": "המשך עם Google",
       "openingGoogle": "פותח את Google...",
@@ -1480,7 +1480,7 @@
     }
   },
   "legal": {
-    "backHome": "חזרה לדף הבית של VoiceForge",
+    "backHome": "חזרה לדף הבית של Voice & Dub Forge",
     "lastUpdatedLabel": "עדכון אחרון",
     "sendMessageHeading": "שלח הודעה לאולפן",
     "yourNameLabel": "השם שלך",
@@ -1499,11 +1499,11 @@
         "sections": [
           {
             "heading": "1. איסוף נתונים והרשאות מכשיר",
-            "body": "VoiceForge (voice-forge.in) מעבדת נתונים אך ורק להפעלת תחנת הקריינות והדיבוב שלך. אנו אוספים מזהי חשבון (דוא\"ל מאומת ושם תצוגה) רק בעת הרשמה. הרשאות מכשיר: מיקרופון (רק בזמן הקלטה), מצלמה (אופציונלית, רק בהפעלה ידנית) ואחסון דפדפן (IndexedDB/localStorage)."
+            "body": "Voice & Dub Forge (voice-forge.in) מעבדת נתונים אך ורק להפעלת תחנת הקריינות והדיבוב שלך. אנו אוספים מזהי חשבון (דוא\"ל מאומת ושם תצוגה) רק בעת הרשמה. הרשאות מכשיר: מיקרופון (רק בזמן הקלטה), מצלמה (אופציונלית, רק בהפעלה ידנית) ואחסון דפדפן (IndexedDB/localStorage)."
           },
           {
             "heading": "2. אחריות ספקים והגנת קטינים",
-            "body": "גם כאשר ספקי ענן או AI מעבדים נתונים מטעמנו, VoiceForge נותרת אחראית לאבטחתם. משתמשים מתחת לגיל 18 נדרשים להסכמת הורה מאומתת ואנו אוסרים מעקב או פרסום ממוקד לקטינים."
+            "body": "גם כאשר ספקי ענן או AI מעבדים נתונים מטעמנו, Voice & Dub Forge נותרת אחראית לאבטחתם. משתמשים מתחת לגיל 18 נדרשים להסכמת הורה מאומתת ואנו אוסרים מעקב או פרסום ממוקד לקטינים."
           },
           {
             "heading": "3. זכויות משתמש, פניות 90 יום ומינוי מיופה כוח",
@@ -1515,7 +1515,7 @@
           },
           {
             "heading": "5. מפתחות BYOK אישיים",
-            "body": "VoiceForge אינה כוללת מפתחות AI מוטמעים. כשאתה מחבר מפתח משלך (Google Gemini, Anthropic Claude, OpenAI, OpenRouter, Groq או נקודת קצה מותאמת), הוא נשאר בדפדפן ומתקשר ישירות דרך HTTPS."
+            "body": "Voice & Dub Forge אינה כוללת מפתחות AI מוטמעים. כשאתה מחבר מפתח משלך (Google Gemini, Anthropic Claude, OpenAI, OpenRouter, Groq או נקודת קצה מותאמת), הוא נשאר בדפדפן ומתקשר ישירות דרך HTTPS."
           }
         ]
       },
@@ -1526,11 +1526,11 @@
         "sections": [
           {
             "heading": "1. גישה לאולפן והסכמה מפורשת",
-            "body": "ביצירת חשבון או שימוש ב-VoiceForge (voice-forge.in), אתה מסכים לספק דוא\"ל אמיתי וסיסמה חזקה ולאשר תנאים אלה ואת מדיניות הפרטיות. משתמשים מתחת לגיל 18 נדרשים להסכמת הורה."
+            "body": "ביצירת חשבון או שימוש ב-Voice & Dub Forge (voice-forge.in), אתה מסכים לספק דוא\"ל אמיתי וסיסמה חזקה ולאשר תנאים אלה ואת מדיניות הפרטיות. משתמשים מתחת לגיל 18 נדרשים להסכמת הורה."
           },
           {
             "heading": "2. שימוש אחראי ואתיקה קולית",
-            "body": "VoiceForge מספקת כלי תרגול, דיבוב וניתוח לשימוש יצירתי וחינוכי חוקי בלבד. חל איסור להשתמש בהקלטות לצורך הונאה, השמצה, הטרדה או הפרת זכויות יוצרים."
+            "body": "Voice & Dub Forge מספקת כלי תרגול, דיבוב וניתוח לשימוש יצירתי וחינוכי חוקי בלבד. חל איסור להשתמש בהקלטות לצורך הונאה, השמצה, הטרדה או הפרת זכויות יוצרים."
           },
           {
             "heading": "3. בעלות על תוכן ומחיקת חשבון",
@@ -1549,7 +1549,7 @@
         "sections": [
           {
             "heading": "הודעת בריאות קולית",
-            "body": "VoiceForge מספקת כלי אימון קולי חינוכיים ואינה מהווה ייעוץ רפואי. אם אתה חש צרידות, כאב גרון או עייפות קולית, תן לקולך מנוחה ופנה למומחה."
+            "body": "Voice & Dub Forge מספקת כלי אימון קולי חינוכיים ואינה מהווה ייעוץ רפואי. אם אתה חש צרידות, כאב גרון או עייפות קולית, תן לקולך מנוחה ופנה למומחה."
           },
           {
             "heading": "הערכת AI והפרדת ערוצים",
@@ -1559,12 +1559,12 @@
       },
       "about": {
         "id": "about",
-        "title": "אודות VoiceForge",
+        "title": "אודות Voice & Dub Forge",
         "updatedAt": "11 בדצמבר 2026",
         "sections": [
           {
             "heading": "המשימה שלנו",
-            "body": "VoiceForge (voice-forge.in) מעניקה לשחקני קול, מדבבים, קריינים רב-לשוניים ויוצרי תוכן תחנת עבודה מלאה ישירות בדפדפן."
+            "body": "Voice & Dub Forge (voice-forge.in) מעניקה לשחקני קול, מדבבים, קריינים רב-לשוניים ויוצרי תוכן תחנת עבודה מלאה ישירות בדפדפן."
           }
         ]
       },
@@ -1584,8 +1584,8 @@
   "pwa": {
     "installBtn": "התקן אפליקציה",
     "installIosBtn": "התקן",
-    "modalTitle": "התקן את VoiceForge",
-    "modalSubtitle": "הפעל את VoiceForge כאפליקציה עצמאית במחשב או בנייד.",
+    "modalTitle": "התקן את Voice & Dub Forge",
+    "modalSubtitle": "הפעל את Voice & Dub Forge כאפליקציה עצמאית במחשב או בנייד.",
     "closeAria": "סגור מדריך התקנה",
     "iosTitle": "iPhone ו-iPad (Safari)",
     "iosStep1Prefix": "הקש על",
@@ -1596,10 +1596,10 @@
     "iosStep2Suffix": ".",
     "iosStep3Prefix": "הקש",
     "iosStep3Key": "הוסף",
-    "iosStep3Suffix": "כדי לפתוח את VoiceForge במסך מלא.",
+    "iosStep3Suffix": "כדי לפתוח את Voice & Dub Forge במסך מלא.",
     "desktopTitle": "מחשב (Chrome / Edge)",
     "desktopDescPrefix": "לחץ על סמל ההתקנה בשורת הכתובת, או פתח את תפריט הדפדפן ובחר",
-    "desktopKey": "התקן את VoiceForge",
+    "desktopKey": "התקן את Voice & Dub Forge",
     "mobileTitle": "נייד (Android ו-iOS)",
     "mobileDesc1": "ב-Android Chrome, בחר",
     "mobileAndroidKey": "הוסף למסך הבית",

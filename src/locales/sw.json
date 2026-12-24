@@ -138,14 +138,14 @@
     "coachEmptyPrompt": "Rekodi au chagua rekodi hapo juu ili kuchanganua uwasilishaji wako wa sauti.",
     "coachMissingTitle": "Marekebisho ya Sauti na Maelezo",
     "byokBannerTitle": "Unganisha Mtoa Huduma wa AI",
-    "byokBannerDesc": "VoiceForge haihifadhi funguo zozote kwenye seva. Ongeza ufunguo wako mwenyewe wa Gemini, Claude, OpenAI, OpenRouter, au ufunguo maalum kwenye kifaa.",
+    "byokBannerDesc": "Voice & Dub Forge haihifadhi funguo zozote kwenye seva. Ongeza ufunguo wako mwenyewe wa Gemini, Claude, OpenAI, OpenRouter, au ufunguo maalum kwenye kifaa.",
     "apiSettingsBtn": "Mipangilio ya Mtoa Huduma",
     "getAiApiKeyBtn": "Pata Ufunguo wa AI API",
     "howToGetKeyToggle": "Mwongozo wa usanidi",
     "byokTutorialTitle": "Usanidi wa Ufunguo wa API",
     "byokStep1": "Fungua kiungo cha mtoa huduma wako hapa chini, ingia, na unakili ufunguo wa API.",
     "byokStep2": "Chagua mtoa huduma na Kitambulisho cha Muundo (pamoja na URL Msingi kwa seva mbadala maalum).",
-    "byokStep3": "Bandika ufunguo wako ndani ya VoiceForge na ufanye ukaguzi wa haraka.",
+    "byokStep3": "Bandika ufunguo wako ndani ya Voice & Dub Forge na ufanye ukaguzi wa haraka.",
     "byokStep4": "Funguo hubaki katika hifadhi ya kivinjari na huwasiliana moja kwa moja na kituo ulichochagua.",
     "pasteFromClipboardBtn": "Bandika Ufunguo",
     "clipboardBlockedHint": "Ufikiaji wa ubao wa kunakili umezuiwa—bandika kwa mkono kwenye kisanduku.",
@@ -204,8 +204,8 @@
     "arenaLeaderboardTab": "Orodha ya Vinara",
     "installAppBtn": "Sakinisha Programu",
     "installIosBtn": "Sakinisha",
-    "installModalTitle": "Sakinisha VoiceForge",
-    "installModalSubtitle": "Tumia VoiceForge kama programu inayojitegemea kwenye kompyuta au simu.",
+    "installModalTitle": "Sakinisha Voice & Dub Forge",
+    "installModalSubtitle": "Tumia Voice & Dub Forge kama programu inayojitegemea kwenye kompyuta au simu.",
     "targetPrefix": "Lengo",
     "sampleLineLabel": "Mstari wa Mfano",
     "portalStudioDesc": "Chumba cha uigizaji sauti, kifuatiliaji kimo cha sauti na mkufunzi wa AI",
@@ -236,7 +236,7 @@
     "customPromptPlaceholder": "Elezea tukio lako maalum, mazungumzo ya mhusika, au ombi la majaribio...",
     "launchDrillBtn": "Anzisha Kipindi cha Sauti",
     "freestyleTitle": "Hali ya Sauti Huru Imewashwa",
-    "freestyleDesc": "Hakuna hati inayohitajika. Rekodi uigizaji huru, utoaji wa sauti, au mazungumzo — VoiceForge hupima uthabiti wa kimo cha sauti, mipasuko, mkazo wa koo, uhimilivu wa pumzi, na wigo wa sauti moja kwa moja kutoka kwenye sauti yako.",
+    "freestyleDesc": "Hakuna hati inayohitajika. Rekodi uigizaji huru, utoaji wa sauti, au mazungumzo — Voice & Dub Forge hupima uthabiti wa kimo cha sauti, mipasuko, mkazo wa koo, uhimilivu wa pumzi, na wigo wa sauti moja kwa moja kutoka kwenye sauti yako.",
     "freestyleClearBtn": "Hali Huru (Futa Hati)",
     "chartScoreTitle": "Ukuaji wa Alama na Uthabiti wa Kimo cha Sauti",
     "chartWpmTitle": "Kasi ya Uwasilishaji (Maneno kwa Dakika)",
@@ -257,7 +257,7 @@
     "settingsOfflineTitle": "Inafanya Kazi 100% Nje ya Mtandao (Hakuna Ufunguo Unahitajika)",
     "settingsOfflineDesc": "Kurekodi kwa maikrofoni, vipimo vya kimo cha sauti/dB moja kwa moja, mitindo ya wahusika, kifaa cha Voice FX, Kihariri cha Video chenye njia nyingi, Kitenganisha Mikondo ya Sauti, uhamishaji wa WAV/MP3/WebM, na usanisi wa usemi hufanya kazi nje ya mtandao bila ufunguo wowote wa API.",
     "settingsPwaTitle": "Usakinishaji wa Programu Kwenye Majukwaa Mbalimbali (PWA)",
-    "settingsPwaDesc": "Sakinisha VoiceForge kwenye Windows, macOS, Android, na iOS kwa ufikiaji wa studio kamili ya skrini nzima na uhifadhi wa miongozo nje ya mtandao.",
+    "settingsPwaDesc": "Sakinisha Voice & Dub Forge kwenye Windows, macOS, Android, na iOS kwa ufikiaji wa studio kamili ya skrini nzima na uhifadhi wa miongozo nje ya mtandao.",
     "settingsStorageTitle": "Hifadhi ya Kifaa",
     "settingsStorageSavedTakes": "rekodi za sauti zilizohifadhiwa",
     "allGuidesTab": "Miongozo Yote",
@@ -267,11 +267,11 @@
     "doneBtn": "Imekamilika"
   },
   "meta": {
-    "appTitle": "VoiceForge — Studio ya AI ya Usimulizi na Mazoezi ya Uigizaji Sauti",
-    "appTitleTab": "{{tab}} · VoiceForge",
+    "appTitle": "Voice & Dub Forge — Studio ya AI ya Usimulizi na Mazoezi ya Uigizaji Sauti",
+    "appTitleTab": "{{tab}} · Voice & Dub Forge",
     "offlineBanner": "Hali ya Nje ya Mtandao — Miongozo iliyohifadhiwa na kihariri cha sauti cha kifaa bado vinapatikana.",
     "reloadStudio": "Pakia Studio Upya",
-    "initError": "Hitilafu ya Kuanzisha Studio ya VoiceForge",
+    "initError": "Hitilafu ya Kuanzisha Studio ya Voice & Dub Forge",
     "targetArchetypePrefix": "Mtindo lengwa: {{target}}. {{summary}}",
     "day_one": "Siku",
     "day_other": "Siku",
@@ -296,7 +296,7 @@
   "header": {
     "primaryNav": "Urambazaji mkuu",
     "mobileNav": "Urambazaji wa chini wa simu",
-    "logoAlt": "Nembo ya VoiceForge",
+    "logoAlt": "Nembo ya Voice & Dub Forge",
     "signInBtn": "Ingia",
     "openSettingsAria": "Fungua Mipangilio ya Studio",
     "verifiedTooltip": "{{email}} (Imethibitishwa)",
@@ -348,7 +348,7 @@
     "freestyleHint": "Zungumza au igiza hisia kwa uhuru katika nguvu kamili ya mhusika — Mkufunzi wa Sauti hukagua uthabiti wa kimo, uhimilivu wa pumzi, mipasuko, na utoaji wa sauti.",
     "freestyleClearBtn": "Hali Huru (Futa Hati)",
     "freestyleActiveTitle": "Hali ya Sauti Huru Imewashwa",
-    "freestyleActiveDesc": "Hakuna hati inayohitajika. Rekodi uigizaji huru, utoaji wa sauti, au mazungumzo — VoiceForge hupima uthabiti wa kimo cha sauti, mipasuko, mkazo wa koo, uhimilivu wa pumzi, na wigo wa sauti moja kwa moja kutoka kwenye sauti yako.",
+    "freestyleActiveDesc": "Hakuna hati inayohitajika. Rekodi uigizaji huru, utoaji wa sauti, au mazungumzo — Voice & Dub Forge hupima uthabiti wa kimo cha sauti, mipasuko, mkazo wa koo, uhimilivu wa pumzi, na wigo wa sauti moja kwa moja kutoka kwenye sauti yako.",
     "importAudioAria": "Ingiza faili la rekodi ya sauti kutoka kifaa",
     "deleteTakeAria": "Futa rekodi iliyohifadhiwa: {{title}}",
     "exportFormatAria": "Umbizo la kuhamisha sauti",
@@ -362,7 +362,7 @@
     "uploadVideoFirst": "Tafadhali pakia klipu ya video kwanza kabla ya kutambua nukta za mazungumzo.",
     "detectCuesFailed": "Haikuweza kutambua nukta za hati kutoka kwenye klipu hii. Tafadhali jaribu tena.",
     "micApiUnavailable": "API ya kurekodi kwa maikrofoni haipatikani katika muktadha huu wa kivinjari.",
-    "micDefaultName": "[Maikrofoni ya VoiceForge]",
+    "micDefaultName": "[Maikrofoni ya Voice & Dub Forge]",
     "takeTitlePattern": "{{scene}} · Rekodi {{num}}",
     "pitchCrackHint": "Mpasuko wa kimo cha sauti ({{jump}} st) — tuliza mtiririko wako wa hewa.",
     "vocalDropoutHint": "Sauti ilikatika chini ya msukumo — imarisha pumzi kupitia kilele.",
@@ -622,7 +622,7 @@
     "fxBadgeMod": "Mabadiliko {{val}}Hz"
   },
   "videoEditor": {
-    "defaultEditTitle": "Hariri ya Video ya VoiceForge",
+    "defaultEditTitle": "Hariri ya Video ya Voice & Dub Forge",
     "editClipHeading": "Hariri: {{name}}",
     "defaultClipName": "Klipu 1",
     "mainVideoName": "Video Kuu",
@@ -876,7 +876,7 @@
     "defaultSpeaker": "MSANII"
   },
   "arena": {
-    "heroTitle": "Uwanja wa Mashindano wa VoiceForge",
+    "heroTitle": "Uwanja wa Mashindano wa Voice & Dub Forge",
     "heroSubtitle": "Mapambano ya vikosi vya 1v1 hadi 8v8 · AI Mseto + Kura za Jamii · Tuzo za Msimu Zenye Vyeo",
     "yourRankPrefix": "Nafasi Yako #{{rank}}",
     "handleAria": "Jina la utani la mwigizaji",
@@ -941,7 +941,7 @@
     "stopAndScore": "Simamisha na Uhesabu Alama",
     "scoringVocal": "Inapima Sauti ya Uigizaji...",
     "recordLiveTake": "Rekodi Moja kwa Moja Uwanjani",
-    "selectSavedTakeAria": "Chagua rekodi ya VoiceForge iliyohifadhiwa ili kuwasilisha",
+    "selectSavedTakeAria": "Chagua rekodi ya Voice & Dub Forge iliyohifadhiwa ili kuwasilisha",
     "orPickSaved": "-- Au chagua kati ya Rekodi {{count}} za Studio Zilizohifadhiwa --",
     "submitTake": "Wasilisha Rekodi",
     "matchShowcasePrefix": "Onyesho la Mechi · {{code}} · {{language}}",
@@ -1055,7 +1055,7 @@
         "items": [
           "Seti ya Maikrofoni ya Kondensa ya Matangazo ya XLR/USB",
           "Kizuizi cha Akustiki cha Kukunja cha Studio na Kichuja Pumzi",
-          "Kombe la Msimu la VoiceForge na Sanduku la Bidhaa za Wabunifu"
+          "Kombe la Msimu la Voice & Dub Forge na Sanduku la Bidhaa za Wabunifu"
         ],
         "eligibilityNote": "Inahitaji mechi >= 5 zilizothibitishwa za Uwanja na ukaguzi safi wa sauti dhidi ya udanganyifu."
       },
@@ -1081,7 +1081,7 @@
         "items": [
           "Nafasi 101–300: Vocha ya $25 ya Vifaa vya Wabunifu na Amazon/Play Store",
           "Nafasi 301–600: Kuponi ya $15 ya Maktaba ya Sauti na Duka la Programu-jalizi",
-          "Nafasi 601–1000: Pasi ya Msimu wa VoiceForge ya $10 na Msimbo wa Vocha"
+          "Nafasi 601–1000: Pasi ya Msimu wa Voice & Dub Forge ya $10 na Msimbo wa Vocha"
         ],
         "eligibilityNote": "Hutumwa kidijitali kwa barua pepe ya akaunti iliyothibitishwa ndani ya saa 72 baada ya msimu kufungwa."
       },
@@ -1091,7 +1091,7 @@
     },
     "transportBroadcast": "BroadcastChannel + IndexedDB (Kiunganishi Tayari kwa Wakati Halisi)",
     "transportLocal": "Kiunganishi cha Usawazishaji cha Hifadhi ya Kifaa",
-    "acousticEngine": "Injini ya Akustiki ya VoiceForge",
+    "acousticEngine": "Injini ya Akustiki ya Voice & Dub Forge",
     "seasonTitle": "Msimu wa 4: Mgongano wa Mwangwi",
     "seasonEndsLabel": "Inaisha Des 31, 2026",
     "localStudioRegion": "Studio ya Kifaa",
@@ -1156,7 +1156,7 @@
       "micUnavailable": "API ya maikrofoni haipatikani.",
       "liveTakeTitle": "Rekodi ya Moja kwa Moja Uwanjani ya {{handle}}",
       "liveTakeSubmitted": "Rekodi ya moja kwa moja ya Uwanjani imechanganuliwa na kuwasilishwa! Alama ya Utambuzi wa AI: {{score}}/100 (mivunjiko {{breaks}} ya sauti).",
-      "selectRecordingFirst": "Chagua rekodi ya Studio ya VoiceForge iliyohifadhiwa kwanza.",
+      "selectRecordingFirst": "Chagua rekodi ya Studio ya Voice & Dub Forge iliyohifadhiwa kwanza.",
       "noDecodableAudio": "Rekodi iliyochaguliwa haina data ya sauti inayoweza kufunguliwa.",
       "submittedTake": "Imewasilishwa \"{{title}}\"! Alama ya Utambuzi wa Sauti ya AI: {{score}}/100 (Uthabiti {{constancy}}%, Mivunjiko: {{breaks}}).",
       "attachedVideo": "Video ya mechi \"{{name}}\" imeambatanishwa kwenye Kicheza Jukwaa cha Uwanja.",
@@ -1233,7 +1233,7 @@
       "bannerVerifiedDesc": "{{provider}} · {{model}} — Ufunguo umekaguliwa na uko tayari kutumika.",
       "bannerSavedLocalDesc": "{{provider}} · {{model}} — Umehifadhiwa kwenye kifaa hiki bila ukaguzi wa mtandaoni.",
       "bannerUnverifiedDesc": "Hatukuweza kuthibitisha ufunguo huu wa {{provider}} bado. Hakikisha ufunguo au chagua Hifadhi Bila Jaribio.",
-      "bannerMissingDesc": "Ongeza ufunguo wako binafsi wa API kwa mtoa huduma yeyote wa AI ili kuwasha {{context}}. VoiceForge huendeshwa moja kwa moja kutoka kwenye kivinjari chako na kamwe haitozi ada au kuhifadhi funguo kwenye seva.",
+      "bannerMissingDesc": "Ongeza ufunguo wako binafsi wa API kwa mtoa huduma yeyote wa AI ili kuwasha {{context}}. Voice & Dub Forge huendeshwa moja kwa moja kutoka kwenye kivinjari chako na kamwe haitozi ada au kuhifadhi funguo kwenye seva.",
       "contextAiFeatures": "vipengele vya AI",
       "statusVerifiedSaved": "Imethibitishwa na Kuhifadhiwa",
       "statusSavedLocally": "Imehifadhiwa Kwenye Kifaa",
@@ -1352,7 +1352,7 @@
       "geminiQuota": "Kikomo cha kiwango cha Gemini kimefikiwa kwenye ufunguo wako wa BYOK. Subiri sekunde chache na ujaribu tena, au kagua mgawo wako katika Google AI Studio.",
       "geminiNoAudioOut": "Tokeo asilia la sauti la Gemini halijawashwa kwenye ufunguo huu wa API au kituo.",
       "geminiNetwork": "Hitilafu ya mtandao wakati wa kuunganisha na Gemini. Kagua muunganisho wako wa intaneti na uguse Jaribu Tena.",
-      "geminiModelUnavailable": "Muundo wa Gemini ulioombwa haupatikani kwa ufunguo huu wa API. VoiceForge ilijaribu miundo mbadala kiotomatiki—tafadhali jaribu tena au usanidi VITE_GEMINI_TEXT_MODEL.",
+      "geminiModelUnavailable": "Muundo wa Gemini ulioombwa haupatikani kwa ufunguo huu wa API. Voice & Dub Forge ilijaribu miundo mbadala kiotomatiki—tafadhali jaribu tena au usanidi VITE_GEMINI_TEXT_MODEL.",
       "geminiEmptyPayload": "Gemini ilirudisha jibu tupu kwa {{context}}.",
       "geminiUnreadablePayload": "Gemini ilirudisha data ya {{context}} isiyoweza kusomeka. Tafadhali jaribu tena.",
       "geminiProxyFailed": "Proksi ya pamoja ya Gemini imeshindwa ({{status}}).",
@@ -1377,9 +1377,9 @@
   },
   "auth": {
     "modal": {
-      "signupTitle": "Unda Akaunti ya VoiceForge",
+      "signupTitle": "Unda Akaunti ya Voice & Dub Forge",
       "forgotTitle": "Weka Upya Nenosiri",
-      "loginTitle": "Ingia Kwenye VoiceForge",
+      "loginTitle": "Ingia Kwenye Voice & Dub Forge",
       "subtitle": "Hifadhi wasifu wako wa studio na maendeleo ya sauti",
       "continueGoogle": "Endelea na Google",
       "openingGoogle": "Inafungua Google...",
@@ -1480,7 +1480,7 @@
     }
   },
   "legal": {
-    "backHome": "Rudi Nyumbani kwa VoiceForge",
+    "backHome": "Rudi Nyumbani kwa Voice & Dub Forge",
     "lastUpdatedLabel": "Ilisasishwa mwisho",
     "sendMessageHeading": "Tuma Ujumbe wa Studio",
     "yourNameLabel": "Jina Lako",
@@ -1499,11 +1499,11 @@
         "sections": [
           {
             "heading": "1. Ukusanyaji wa Data na Uwazi wa Ruhusa za Kifaa",
-            "body": "VoiceForge (voice-forge.in) huchakata data binafsi na ya kifaa kwa madhumuni ya kuendesha kituo chako cha usimulizi na uigizaji sauti pekee. Tunakusanya vitambulisho vya akaunti/wasifu (anwani ya barua pepe iliyothibitishwa na jina la kuonyesha) pale tu unapojisajili waziwazi kupitia mtoa huduma wa uthibitishaji aliyewekwa. Ruhusa za kifaa zinazoombwa: Maikrofoni (inayotumika kwa kurekodi sauti moja kwa moja, vipimo vya kimo cha sauti, na mazoezi ya majaribio, inayotumika wakati wa kurekodi pekee), Kamera (hiari, inayotumika kwa ukaguzi wa uwiano wa midomo na mwonekano wa uso, inayotumika tu inapowashwa kwa mkono), na hifadhi ya kivinjari (IndexedDB/localStorage) kwa ajili ya kuhifadhi rekodi zako za studio na mapendeleo ya nje ya mtandao. VoiceForge hufanya kazi pekee kama Programu na Msimamizi Mlezi wa Data na HAIFANYI kazi au kudai kuwa huluki iliyosajiliwa ya \"Msimamizi wa Idhini\"."
+            "body": "Voice & Dub Forge (voice-forge.in) huchakata data binafsi na ya kifaa kwa madhumuni ya kuendesha kituo chako cha usimulizi na uigizaji sauti pekee. Tunakusanya vitambulisho vya akaunti/wasifu (anwani ya barua pepe iliyothibitishwa na jina la kuonyesha) pale tu unapojisajili waziwazi kupitia mtoa huduma wa uthibitishaji aliyewekwa. Ruhusa za kifaa zinazoombwa: Maikrofoni (inayotumika kwa kurekodi sauti moja kwa moja, vipimo vya kimo cha sauti, na mazoezi ya majaribio, inayotumika wakati wa kurekodi pekee), Kamera (hiari, inayotumika kwa ukaguzi wa uwiano wa midomo na mwonekano wa uso, inayotumika tu inapowashwa kwa mkono), na hifadhi ya kivinjari (IndexedDB/localStorage) kwa ajili ya kuhifadhi rekodi zako za studio na mapendeleo ya nje ya mtandao. Voice & Dub Forge hufanya kazi pekee kama Programu na Msimamizi Mlezi wa Data na HAIFANYI kazi au kudai kuwa huluki iliyosajiliwa ya \"Msimamizi wa Idhini\"."
           },
           {
             "heading": "2. Uwajibikaji wa Uchakataji wa Watoa Huduma na Ulinzi wa Walio Chini ya Miaka 18",
-            "body": "Hata pale uthibitishaji wa wingu wa wahusika wengine, hifadhidata, uhifadhi, au API za watoa huduma wa AI zinapochakata data kwa niaba ya VoiceForge, VoiceForge inabaki kuwajibika kikamilifu na kudhamini kulinda data yako binafsi na kuzuia uchakataji kwa madhumuni ya studio yaliyotajwa pekee. VoiceForge pia hutekeleza ulinzi mkali wa Data ya Walio Chini ya Miaka 18 / Watoto: watumiaji walio chini ya miaka 18 wanahitaji idhini inayoweza kuthibitishwa ya mzazi au mlezi halali ili kujisajili, na tunapiga marufuku kabisa ufuatiliaji wa tabia, uundaji wa wasifu, au matangazo yanayolenga watoto."
+            "body": "Hata pale uthibitishaji wa wingu wa wahusika wengine, hifadhidata, uhifadhi, au API za watoa huduma wa AI zinapochakata data kwa niaba ya Voice & Dub Forge, Voice & Dub Forge inabaki kuwajibika kikamilifu na kudhamini kulinda data yako binafsi na kuzuia uchakataji kwa madhumuni ya studio yaliyotajwa pekee. Voice & Dub Forge pia hutekeleza ulinzi mkali wa Data ya Walio Chini ya Miaka 18 / Watoto: watumiaji walio chini ya miaka 18 wanahitaji idhini inayoweza kuthibitishwa ya mzazi au mlezi halali ili kujisajili, na tunapiga marufuku kabisa ufuatiliaji wa tabia, uundaji wa wasifu, au matangazo yanayolenga watoto."
           },
           {
             "heading": "3. Haki za Data za Mtumiaji, Utatuzi wa Malalamiko wa Siku 90 na Chaguo la Mwakilishi Mteule",
@@ -1515,7 +1515,7 @@
           },
           {
             "heading": "5. Funguo Binafsi za BYOK za Watoa Huduma Wengi na Masharti ya AI ya Wahusika Wengine",
-            "body": "VoiceForge inatolewa bila funguo zozote za AI za msanidi programu zilizowekwa ndani. Unapounganisha ufunguo wako mwenyewe (Google Gemini, Anthropic Claude, OpenAI, OpenRouter, Groq, au kituo maalum kinachoendana na OpenAI), ufunguo wako hubaki ndani ya kivinjari chako na huwasiliana moja kwa moja kupitia HTTPS na mtoa huduma uliyemchagua."
+            "body": "Voice & Dub Forge inatolewa bila funguo zozote za AI za msanidi programu zilizowekwa ndani. Unapounganisha ufunguo wako mwenyewe (Google Gemini, Anthropic Claude, OpenAI, OpenRouter, Groq, au kituo maalum kinachoendana na OpenAI), ufunguo wako hubaki ndani ya kivinjari chako na huwasiliana moja kwa moja kupitia HTTPS na mtoa huduma uliyemchagua."
           }
         ]
       },
@@ -1526,15 +1526,15 @@
         "sections": [
           {
             "heading": "1. Ufikiaji wa Studio, Usajili Halisi na Idhini ya Wazi",
-            "body": "Kwa kuunda akaunti au kutumia VoiceForge (voice-forge.in), unakubali kutoa anwani halisi ya barua pepe isiyo ya muda mfupi na nenosiri imara, na kukubali Masharti na Vigezo hivi pamoja na Sera ya Faragha bila idhini iliyotiwa tiki awali. VoiceForge hufanya kazi kama Programu na Msimamizi Mlezi wa Data na haidai kufanya kazi kama \"Msimamizi wa Idhini\" wa kisheria. Watumiaji walio chini ya umri wa miaka 18 wanaweza kuunda akaunti tu kwa idhini inayoweza kuthibitishwa ya mzazi au mlezi."
+            "body": "Kwa kuunda akaunti au kutumia Voice & Dub Forge (voice-forge.in), unakubali kutoa anwani halisi ya barua pepe isiyo ya muda mfupi na nenosiri imara, na kukubali Masharti na Vigezo hivi pamoja na Sera ya Faragha bila idhini iliyotiwa tiki awali. Voice & Dub Forge hufanya kazi kama Programu na Msimamizi Mlezi wa Data na haidai kufanya kazi kama \"Msimamizi wa Idhini\" wa kisheria. Watumiaji walio chini ya umri wa miaka 18 wanaweza kuunda akaunti tu kwa idhini inayoweza kuthibitishwa ya mzazi au mlezi."
           },
           {
             "heading": "2. Wigo wa Mazoezi ya Sauti na Maadili ya Sauti Yenye Uwajibikaji",
-            "body": "VoiceForge hutoa zana za mazoezi ya sauti, upatanishaji wa uigizaji sauti, utenganishaji wa mikondo, na mafunzo ya usemi kwa ajili ya kazi halali za ubunifu, elimu, ufikivu, na ujanibishaji pekee. Unakubali kutotumia kamwe rekodi, sauti zilizoigizwa, au matokeo ya sauti iliyobadilishwa kuiga watu halisi kwa ajili ya ulaghai, kashfa, unyanyasaji, udanganyifu usio na idhini, au ukiukaji wa haki miliki."
+            "body": "Voice & Dub Forge hutoa zana za mazoezi ya sauti, upatanishaji wa uigizaji sauti, utenganishaji wa mikondo, na mafunzo ya usemi kwa ajili ya kazi halali za ubunifu, elimu, ufikivu, na ujanibishaji pekee. Unakubali kutotumia kamwe rekodi, sauti zilizoigizwa, au matokeo ya sauti iliyobadilishwa kuiga watu halisi kwa ajili ya ulaghai, kashfa, unyanyasaji, udanganyifu usio na idhini, au ukiukaji wa haki miliki."
           },
           {
             "heading": "3. Umiliki wa Vyombo vya Habari vya Mtumiaji, Watoa Huduma Wengine na Ufutaji wa Akaunti",
-            "body": "Unabaki na umiliki kamili na uwajibikaji wa hakimiliki kwa faili za sauti, hati, na video unazoingiza au kuhamisha. Pale watoa huduma wengine wa uthibitishaji wa wingu au uhifadhi wanapowekwa, VoiceForge inabaki na jukumu la kuhakikisha ulinzi wa kimkataba wa data. Unaweza kufuta kabisa akaunti yako na kusafisha kumbukumbu za studio za kifaa wakati wowote kutoka Wasifu wa Mtumiaji -> Futa Akaunti."
+            "body": "Unabaki na umiliki kamili na uwajibikaji wa hakimiliki kwa faili za sauti, hati, na video unazoingiza au kuhamisha. Pale watoa huduma wengine wa uthibitishaji wa wingu au uhifadhi wanapowekwa, Voice & Dub Forge inabaki na jukumu la kuhakikisha ulinzi wa kimkataba wa data. Unaweza kufuta kabisa akaunti yako na kusafisha kumbukumbu za studio za kifaa wakati wowote kutoka Wasifu wa Mtumiaji -> Futa Akaunti."
           },
           {
             "heading": "4. Funguo Binafsi za API za BYOK, Kanusho na Utatuzi wa Malalamiko",
@@ -1549,7 +1549,7 @@
         "sections": [
           {
             "heading": "Ilani ya Afya ya Sauti na Matibabu",
-            "body": "VoiceForge hutoa zana za kielimu za mazoezi ya usimulizi wa sauti na uigizaji sauti, si ushauri wa matibabu au wa kitabibu wa magonjwa ya usemi na lugha. Ukipata ukwaruzo wa sauti, maumivu ya koo, au uchovu wa sauti, pumzisha sauti yako mara moja na umwone daktari bingwa wa koromeo aliye na leseni au mtaalamu wa tiba ya usemi na lugha."
+            "body": "Voice & Dub Forge hutoa zana za kielimu za mazoezi ya usimulizi wa sauti na uigizaji sauti, si ushauri wa matibabu au wa kitabibu wa magonjwa ya usemi na lugha. Ukipata ukwaruzo wa sauti, maumivu ya koo, au uchovu wa sauti, pumzisha sauti yako mara moja na umwone daktari bingwa wa koromeo aliye na leseni au mtaalamu wa tiba ya usemi na lugha."
           },
           {
             "heading": "Ilani ya Tathmini ya AI na Utenganishaji wa Mikondo Kwenye Kivinjari",
@@ -1559,12 +1559,12 @@
       },
       "about": {
         "id": "about",
-        "title": "Kuhusu VoiceForge",
+        "title": "Kuhusu Voice & Dub Forge",
         "updatedAt": "Desemba 11, 2026",
         "sections": [
           {
             "heading": "Dhamira Yetu",
-            "body": "VoiceForge (voice-forge.in) huwapa waigizaji wa sauti, wasanii wa uigizaji sauti, wasimulizi wa lugha nyingi, na wabunifu wa maudhui kituo kamili cha kivinjari cha Mazoezi ya Usimulizi na Uigizaji Sauti."
+            "body": "Voice & Dub Forge (voice-forge.in) huwapa waigizaji wa sauti, wasanii wa uigizaji sauti, wasimulizi wa lugha nyingi, na wabunifu wa maudhui kituo kamili cha kivinjari cha Mazoezi ya Usimulizi na Uigizaji Sauti."
           }
         ]
       },
@@ -1584,8 +1584,8 @@
   "pwa": {
     "installBtn": "Sakinisha Programu",
     "installIosBtn": "Sakinisha",
-    "modalTitle": "Sakinisha VoiceForge",
-    "modalSubtitle": "Endesha VoiceForge kama programu inayojitegemea kwenye kompyuta au simu.",
+    "modalTitle": "Sakinisha Voice & Dub Forge",
+    "modalSubtitle": "Endesha Voice & Dub Forge kama programu inayojitegemea kwenye kompyuta au simu.",
     "closeAria": "Funga mwongozo wa usakinishaji",
     "iosTitle": "iPhone na iPad (Safari)",
     "iosStep1Prefix": "Gusa",
@@ -1596,10 +1596,10 @@
     "iosStep2Suffix": ".",
     "iosStep3Prefix": "Gusa",
     "iosStep3Key": "Ongeza",
-    "iosStep3Suffix": "ili kufungua VoiceForge katika skrini nzima.",
+    "iosStep3Suffix": "ili kufungua Voice & Dub Forge katika skrini nzima.",
     "desktopTitle": "Kompyuta (Chrome / Edge)",
     "desktopDescPrefix": "Bofya aikoni ya kusakinisha kwenye mwambaa wako wa anwani, au fungua menyu ya kivinjari na uchague",
-    "desktopKey": "Sakinisha VoiceForge",
+    "desktopKey": "Sakinisha Voice & Dub Forge",
     "mobileTitle": "Simu (Android na iOS)",
     "mobileDesc1": "Katika Android Chrome, chagua",
     "mobileAndroidKey": "Ongeza kwenye skrini ya Mwanzo",

@@ -5,6 +5,7 @@ import {getUiStrings, tKey} from '../utils/i18n';
 import {cosmicAudio} from '../utils/cosmicAudioEngine';
 import {PWAInstallButton} from './PWAInstallButton';
 import {Tactile3DButton, type OrbitalIconId} from './Studio3DControls';
+import {BrandLockup} from './BrandLogo';
 
 export type AppTab = 'home' | 'studio' | 'voice_editor' | 'video_editor' | 'drill' | 'arena' | 'progress' | 'guides' | 'settings' | 'legal';
 
@@ -69,14 +70,10 @@ export const Header: React.FC<HeaderProps> = React.memo(({
           <button
             type="button"
             onClick={() => onNavigate('home')}
-            className="order-1 inline-flex items-center gap-2 vf-font-bebas text-lg sm:text-2xl tracking-[0.12em] uppercase vf-ink-white whitespace-nowrap shrink-0 hover:text-amber-300 transition-colors"
+            aria-label={tKey(uiLanguage, 'header.logoAlt')}
+            className="order-1 inline-flex items-center shrink-0 hover:brightness-110 transition-all focus:outline-none"
           >
-            <img
-              src="/voiceforge-logo.png"
-              alt={tKey(uiLanguage, 'header.logoAlt')}
-              className="h-7 w-7 sm:h-8 sm:w-8 rounded-md object-cover border border-sky-300/30 shadow-[0_0_12px_rgba(56,189,248,0.25)] shrink-0"
-            />
-            <span>VoiceForge</span>
+            <BrandLockup compact showSubline />
           </button>
 
           {/* Zone 2: Responsive wrapping 3D tactile navigation buttons (never clips Drills/Arena/Progress on tablet/split desktop) */}

@@ -138,14 +138,14 @@
     "coachEmptyPrompt": "在上方录制或选择一条录音，即可开始分析你的配音表现。",
     "coachMissingTitle": "声音改进建议与笔记",
     "byokBannerTitle": "连接 AI 服务商",
-    "byokBannerDesc": "VoiceForge 不在服务器端保存任何密钥。请在本地添加你自己的 Gemini、Claude、OpenAI、OpenRouter 或自定义密钥。",
+    "byokBannerDesc": "Voice & Dub Forge 不在服务器端保存任何密钥。请在本地添加你自己的 Gemini、Claude、OpenAI、OpenRouter 或自定义密钥。",
     "apiSettingsBtn": "API 设置",
     "getAiApiKeyBtn": "获取 AI API 密钥",
     "howToGetKeyToggle": "API 密钥指南与设置",
     "byokTutorialTitle": "AI API 密钥指南与设置（4 步）",
     "byokStep1": "打开下方服务商的“获取 API”链接并登录，创建并复制您的 API 密钥。",
     "byokStep2": "选择服务商并输入/选择 Model ID（使用 OpenRouter 或自定义/代理接口时可修改 Base URL）。",
-    "byokStep3": "将密钥粘贴到 VoiceForge 并运行快速连接检测。",
+    "byokStep3": "将密钥粘贴到 Voice & Dub Forge 并运行快速连接检测。",
     "byokStep4": "保存在本地设备中——密钥仅保留在浏览器存储（若浏览器 CORS 受限，请在 Base URL 填入 HTTPS 代理）。",
     "pasteFromClipboardBtn": "从剪贴板粘贴",
     "clipboardBlockedHint": "剪贴板访问已被拦截——请手动粘贴到输入框中。",
@@ -204,8 +204,8 @@
     "arenaLeaderboardTab": "排行榜",
     "installAppBtn": "安装应用",
     "installIosBtn": "安装",
-    "installModalTitle": "安装 VoiceForge",
-    "installModalSubtitle": "在桌面端或移动端以独立应用模式运行 VoiceForge。",
+    "installModalTitle": "安装 Voice & Dub Forge",
+    "installModalSubtitle": "在桌面端或移动端以独立应用模式运行 Voice & Dub Forge。",
     "targetPrefix": "目标",
     "sampleLineLabel": "示范台词",
     "portalStudioDesc": "实时配音棚、音高追踪与 AI 教练",
@@ -236,7 +236,7 @@
     "customPromptPlaceholder": "描述你想要的自定义场景、角色冲突对白或试音要求...",
     "launchDrillBtn": "开启配音练习",
     "freestyleTitle": "自由录音模式已启用",
-    "freestyleDesc": "无需脚本。自由录制即兴表演、投射发声或独白——VoiceForge 会直接从你的嗓音中检测音高稳定性、破音、喉部紧张、气息支撑和动态范围。",
+    "freestyleDesc": "无需脚本。自由录制即兴表演、投射发声或独白——Voice & Dub Forge 会直接从你的嗓音中检测音高稳定性、破音、喉部紧张、气息支撑和动态范围。",
     "freestyleClearBtn": "自由模式（清空脚本）",
     "chartScoreTitle": "评分成长与音高一致性",
     "chartWpmTitle": "语速变化（每分钟词数 WPM）",
@@ -257,7 +257,7 @@
     "settingsOfflineTitle": "100% 离线可用（无需密钥）",
     "settingsOfflineDesc": "麦克风录音、实时音高/分贝遥测、角色预设、声音 FX 效果器、多轨视频编辑、人声分轨器、WAV/MP3/WebM 导出和语音合成均可脱离任何 API 密钥完全离线运行。",
     "settingsPwaTitle": "跨平台应用安装 (PWA)",
-    "settingsPwaDesc": "在 Windows、macOS、Android 和 iOS 上安装 VoiceForge，即可获得全屏独立工作室体验与指南离线缓存。",
+    "settingsPwaDesc": "在 Windows、macOS、Android 和 iOS 上安装 Voice & Dub Forge，即可获得全屏独立工作室体验与指南离线缓存。",
     "settingsStorageTitle": "本地存储",
     "settingsStorageSavedTakes": "条已保存人声录音",
     "allGuidesTab": "全部指南",
@@ -267,11 +267,11 @@
     "doneBtn": "完成"
   },
   "meta": {
-    "appTitle": "VoiceForge — AI 配音与旁白练习工作室",
-    "appTitleTab": "{{tab}} · VoiceForge",
+    "appTitle": "Voice & Dub Forge — AI 配音与旁白练习工作室",
+    "appTitleTab": "{{tab}} · Voice & Dub Forge",
     "offlineBanner": "离线模式 — 已缓存的指南与本地音频编辑器仍可正常使用。",
     "reloadStudio": "重新加载工作室",
-    "initError": "VoiceForge 工作室初始化错误",
+    "initError": "Voice & Dub Forge 工作室初始化错误",
     "targetArchetypePrefix": "目标声线模板：{{target}}。{{summary}}",
     "day_one": "天",
     "day_other": "天",
@@ -296,7 +296,7 @@
   "header": {
     "primaryNav": "主导航",
     "mobileNav": "移动端底部导航",
-    "logoAlt": "VoiceForge 徽标",
+    "logoAlt": "Voice & Dub Forge 徽标",
     "signInBtn": "登录",
     "openSettingsAria": "打开工作室设置",
     "verifiedTooltip": "{{email}}（已验证）",
@@ -348,7 +348,7 @@
     "freestyleHint": "投入完整角色情绪自由发言或演绎——语音教练会为你检测音高稳定性、气息支撑、破音和声音穿透力。",
     "freestyleClearBtn": "自由模式（清空脚本）",
     "freestyleActiveTitle": "自由录音模式已启用",
-    "freestyleActiveDesc": "无需脚本。自由录制即兴表演、投射发声或对白——VoiceForge 会直接从你的嗓音中测定音高稳定性、破音、喉部紧绷、气息支撑和动态范围。",
+    "freestyleActiveDesc": "无需脚本。自由录制即兴表演、投射发声或对白——Voice & Dub Forge 会直接从你的嗓音中测定音高稳定性、破音、喉部紧绷、气息支撑和动态范围。",
     "importAudioAria": "导入本地音频录音文件",
     "deleteTakeAria": "删除已保存录音：{{title}}",
     "exportFormatAria": "导出音频格式",
@@ -362,7 +362,7 @@
     "uploadVideoFirst": "检测对白提示前，请先上传视频片段。",
     "detectCuesFailed": "无法从此片段中检测出剧本提示，请重试。",
     "micApiUnavailable": "当前浏览器上下文不支持麦克风录音 API。",
-    "micDefaultName": "[VoiceForge 麦克风]",
+    "micDefaultName": "[Voice & Dub Forge 麦克风]",
     "takeTitlePattern": "{{scene}} · 第 {{num}} 条",
     "pitchCrackHint": "出现破音 ({{jump}} st) — 请保持气流平稳输出。",
     "vocalDropoutHint": "高能量处出现声带断音 — 在高潮峰值期间继续保持腹式气息支撑。",
@@ -622,7 +622,7 @@
     "fxBadgeMod": "调制 {{val}}Hz"
   },
   "videoEditor": {
-    "defaultEditTitle": "VoiceForge 视频剪辑项目",
+    "defaultEditTitle": "Voice & Dub Forge 视频剪辑项目",
     "editClipHeading": "正在编辑: {{name}}",
     "defaultClipName": "片段 1",
     "mainVideoName": "主视频",
@@ -876,7 +876,7 @@
     "defaultSpeaker": "配音员"
   },
   "arena": {
-    "heroTitle": "VoiceForge 竞技场",
+    "heroTitle": "Voice & Dub Forge 竞技场",
     "heroSubtitle": "1v1 至 8v8 小队配音对战 · 混合 AI 评分 + 社区投票 · 赛季段位奖励",
     "yourRankPrefix": "当前排名 #{{rank}}",
     "handleAria": "选手昵称",
@@ -941,7 +941,7 @@
     "stopAndScore": "停止并评分",
     "scoringVocal": "正在为人声音频评分...",
     "recordLiveTake": "现场录制竞技场录音",
-    "selectSavedTakeAria": "选择要提交的已保存 VoiceForge 录音",
+    "selectSavedTakeAria": "选择要提交的已保存 Voice & Dub Forge 录音",
     "orPickSaved": "-- 或从 {{count}} 条已保存工作室录音中挑选 --",
     "submitTake": "提交录音",
     "matchShowcasePrefix": "对决展演 · {{code}} · {{language}}",
@@ -1055,7 +1055,7 @@
         "items": [
           "广播级 XLR/USB 电容麦克风套装",
           "折叠式声学隔音罩与防喷网",
-          "VoiceForge 赛季荣誉奖杯铭牌与创作者周边礼盒"
+          "Voice & Dub Forge 赛季荣誉奖杯铭牌与创作者周边礼盒"
         ],
         "eligibilityNote": "需要至少 5 场经核验的竞技场对局且通过无作弊音频审计。"
       },
@@ -1081,7 +1081,7 @@
         "items": [
           "第 101–300 名：$25 创作者装备与 Amazon/Play Store 礼品券",
           "第 301–600 名：$15 音效库与插件商店优惠券",
-          "第 601–1000 名：$10 VoiceForge 赛季通行证与兑换券码"
+          "第 601–1000 名：$10 Voice & Dub Forge 赛季通行证与兑换券码"
         ],
         "eligibilityNote": "在赛季结束后的 72 小时内以电子形式发送至已验证的账户邮箱。"
       },
@@ -1091,7 +1091,7 @@
     },
     "transportBroadcast": "BroadcastChannel + IndexedDB（实时就绪适配器）",
     "transportLocal": "本地存储同步适配器",
-    "acousticEngine": "VoiceForge 声学引擎",
+    "acousticEngine": "Voice & Dub Forge 声学引擎",
     "seasonTitle": "第 4 赛季：共鸣激战",
     "seasonEndsLabel": "2026年12月31日结束",
     "localStudioRegion": "本地工作室",
@@ -1156,7 +1156,7 @@
       "micUnavailable": "麦克风 API 不可用。",
       "liveTakeTitle": "{{handle}} 现场竞技场录音",
       "liveTakeSubmitted": "现场竞技场录音已分析并提交！AI 语音识别评分：{{score}}/100（{{breaks}} 次破音）。",
-      "selectRecordingFirst": "请先选择一条已保存的 VoiceForge 工作室录音。",
+      "selectRecordingFirst": "请先选择一条已保存的 Voice & Dub Forge 工作室录音。",
       "noDecodableAudio": "所选录音不包含可解码的音频数据。",
       "submittedTake": "已提交“{{title}}”！AI 语音识别评分：{{score}}/100（稳定度 {{constancy}}%，破音：{{breaks}}）。",
       "attachedVideo": "已将比赛视频“{{name}}”附加到竞技场舞台播放器。",
@@ -1233,7 +1233,7 @@
       "bannerVerifiedDesc": "{{provider}} · {{model}} — 密钥已验证并可立即使用。",
       "bannerSavedLocalDesc": "{{provider}} · {{model}} — 未经联网测试，已直接保存在本设备。",
       "bannerUnverifiedDesc": "暂时无法验证此 {{provider}} 密钥。请仔细核对密钥内容或选择“跳过检测直接保存”。",
-      "bannerMissingDesc": "添加任意 AI 服务商的个人 API 密钥即可启用{{context}}。VoiceForge 完全在您的浏览器端运行，绝不收取服务费，也不在服务器上存储密钥。",
+      "bannerMissingDesc": "添加任意 AI 服务商的个人 API 密钥即可启用{{context}}。Voice & Dub Forge 完全在您的浏览器端运行，绝不收取服务费，也不在服务器上存储密钥。",
       "contextAiFeatures": "AI 功能",
       "statusVerifiedSaved": "已验证并保存",
       "statusSavedLocally": "已本地保存",
@@ -1352,7 +1352,7 @@
       "geminiQuota": "您的 BYOK 密钥已触及 Gemini 速率限制。请等待几秒后重试，或在 Google AI Studio 查看配额。",
       "geminiNoAudioOut": "此 API 密钥或端点未开启 Gemini 原生音频输出。",
       "geminiNetwork": "连接 Gemini 时网络出现波动。请检查网络连接后点击“重试”。",
-      "geminiModelUnavailable": "请求的 Gemini 模型对此 API 密钥不可用。VoiceForge 已自动尝试备用模型——请重试或配置 VITE_GEMINI_TEXT_MODEL。",
+      "geminiModelUnavailable": "请求的 Gemini 模型对此 API 密钥不可用。Voice & Dub Forge 已自动尝试备用模型——请重试或配置 VITE_GEMINI_TEXT_MODEL。",
       "geminiEmptyPayload": "Gemini 针对 {{context}} 返回了空响应。",
       "geminiUnreadablePayload": "Gemini 返回了无法解析的 {{context}} 数据负载，请重试。",
       "geminiProxyFailed": "共享 Gemini 代理失败 ({{status}})。",
@@ -1377,9 +1377,9 @@
   },
   "auth": {
     "modal": {
-      "signupTitle": "创建 VoiceForge 账户",
+      "signupTitle": "创建 Voice & Dub Forge 账户",
       "forgotTitle": "重置密码",
-      "loginTitle": "登录 VoiceForge",
+      "loginTitle": "登录 Voice & Dub Forge",
       "subtitle": "云端同步您的工作室资料与练习进度",
       "continueGoogle": "使用 Google 继续",
       "openingGoogle": "正在打开 Google...",
@@ -1480,7 +1480,7 @@
     }
   },
   "legal": {
-    "backHome": "返回 VoiceForge 主页",
+    "backHome": "返回 Voice & Dub Forge 主页",
     "lastUpdatedLabel": "最后更新",
     "sendMessageHeading": "向工作室发送消息",
     "yourNameLabel": "您的姓名",
@@ -1499,11 +1499,11 @@
         "sections": [
           {
             "heading": "1. 数据收集与设备权限透明度",
-            "body": "VoiceForge (voice-forge.in) 严格仅出于运行您的配音与旁白工作站之目的处理个人及设备数据。仅当您通过已配置的身份验证服务商主动注册时，我们才会收集账户/资料标识符（已验证的电子邮箱地址和显示名称）。申请的设备权限包括：麦克风（用于实时人声录制、音高遥测和跟读训练，仅在录制期间严格启用）、摄像头（可选，用于口型同步与面部表情复盘，仅在手动启用后工作）以及浏览器存储（IndexedDB/localStorage，用于保存您的工作室录音和离线偏好设置）。VoiceForge 仅作为应用服务方与数据受托方（Data Fiduciary）运作，既非也不声称为法定注册的“同意管理机构”（Consent Manager）。"
+            "body": "Voice & Dub Forge (voice-forge.in) 严格仅出于运行您的配音与旁白工作站之目的处理个人及设备数据。仅当您通过已配置的身份验证服务商主动注册时，我们才会收集账户/资料标识符（已验证的电子邮箱地址和显示名称）。申请的设备权限包括：麦克风（用于实时人声录制、音高遥测和跟读训练，仅在录制期间严格启用）、摄像头（可选，用于口型同步与面部表情复盘，仅在手动启用后工作）以及浏览器存储（IndexedDB/localStorage，用于保存您的工作室录音和离线偏好设置）。Voice & Dub Forge 仅作为应用服务方与数据受托方（Data Fiduciary）运作，既非也不声称为法定注册的“同意管理机构”（Consent Manager）。"
           },
           {
             "heading": "2. 第三方服务商处理责任与 18 周岁以下未成年人保护",
-            "body": "即便是由第三方云端认证、数据库、存储或 AI 服务商 API 代表 VoiceForge 处理数据，VoiceForge 仍就保护您的个人数据以及将处理严格限定在既定工作室用途承担全部责任与问责义务。VoiceForge 同时严格执行未满 18 周岁 / 儿童数据保护机制：未满 18 周岁的用户注册需取得可核验的父母或法定监护人同意，且我们严格禁止针对未成年人实施行为追踪、用户画像或定向广告投放。"
+            "body": "即便是由第三方云端认证、数据库、存储或 AI 服务商 API 代表 Voice & Dub Forge 处理数据，Voice & Dub Forge 仍就保护您的个人数据以及将处理严格限定在既定工作室用途承担全部责任与问责义务。Voice & Dub Forge 同时严格执行未满 18 周岁 / 儿童数据保护机制：未满 18 周岁的用户注册需取得可核验的父母或法定监护人同意，且我们严格禁止针对未成年人实施行为追踪、用户画像或定向广告投放。"
           },
           {
             "heading": "3. 用户数据权利、90 天申诉处理时限与指定代行人（Nominee）选项",
@@ -1515,7 +1515,7 @@
           },
           {
             "heading": "5. 个人多服务商 BYOK 密钥与第三方 AI 条款",
-            "body": "VoiceForge 安装包内不包含任何硬编码的开发者 AI 密钥。当您接入个人密钥（Google Gemini、Anthropic Claude、OpenAI、OpenRouter、Groq 或自定义兼容 OpenAI 的端点）时，您的密钥仅保存在本地浏览器中，并通过 HTTPS 直接与您选定的服务商通信。"
+            "body": "Voice & Dub Forge 安装包内不包含任何硬编码的开发者 AI 密钥。当您接入个人密钥（Google Gemini、Anthropic Claude、OpenAI、OpenRouter、Groq 或自定义兼容 OpenAI 的端点）时，您的密钥仅保存在本地浏览器中，并通过 HTTPS 直接与您选定的服务商通信。"
           }
         ]
       },
@@ -1526,15 +1526,15 @@
         "sections": [
           {
             "heading": "1. 工作室访问、真实注册与明确同意",
-            "body": "创建账户或使用 VoiceForge (voice-forge.in) 即表示您同意提供真实、非一次性的电子邮箱地址和高强度密码，并在无预先勾选同意框的前提下主动接受本《服务条款与使用条件》及《隐私政策》。VoiceForge 作为应用服务方和数据受托方（Data Fiduciary）运营，并不声称作为法定“Consent Manager”运营。未满 18 周岁的用户仅可在获得可核验的父母或监护人同意后创建账户。"
+            "body": "创建账户或使用 Voice & Dub Forge (voice-forge.in) 即表示您同意提供真实、非一次性的电子邮箱地址和高强度密码，并在无预先勾选同意框的前提下主动接受本《服务条款与使用条件》及《隐私政策》。Voice & Dub Forge 作为应用服务方和数据受托方（Data Fiduciary）运营，并不声称作为法定“Consent Manager”运营。未满 18 周岁的用户仅可在获得可核验的父母或监护人同意后创建账户。"
           },
           {
             "heading": "2. 配音练习范围与负责任的语音伦理",
-            "body": "VoiceForge 所提供的发声练习、配音对轨、分轨分离与语音教练工具仅限用于合法的创作、教育、无障碍辅助及本地化工作流。您同意绝不将录音、配音或变声输出用于冒充真实个人以实施欺诈、诽谤、骚扰、未经同意的欺骗或侵犯知识产权的行为。"
+            "body": "Voice & Dub Forge 所提供的发声练习、配音对轨、分轨分离与语音教练工具仅限用于合法的创作、教育、无障碍辅助及本地化工作流。您同意绝不将录音、配音或变声输出用于冒充真实个人以实施欺诈、诽谤、骚扰、未经同意的欺骗或侵犯知识产权的行为。"
           },
           {
             "heading": "3. 用户媒体所有权、第三方服务商与账户注销",
-            "body": "您对您导入或导出的音频、脚本及视频文件保留完整所有权及相应版权责任。在启用第三方云端认证或存储服务商时，VoiceForge 仍负责确保落实合同约定的数据保护措施。您可以随时通过“用户资料 -> 注销账户”永久删除您的账户并清除本地工作室记录。"
+            "body": "您对您导入或导出的音频、脚本及视频文件保留完整所有权及相应版权责任。在启用第三方云端认证或存储服务商时，Voice & Dub Forge 仍负责确保落实合同约定的数据保护措施。您可以随时通过“用户资料 -> 注销账户”永久删除您的账户并清除本地工作室记录。"
           },
           {
             "heading": "4. 个人 BYOK API 密钥、免责声明与申诉处理",
@@ -1549,7 +1549,7 @@
         "sections": [
           {
             "heading": "嗓音健康与医疗提示",
-            "body": "VoiceForge 提供的是教育性质的配音与旁白练习工具，不构成任何医学或临床言语语言病理学诊疗建议。如果您感到声音嘶哑、喉咙疼痛或发声疲劳，请立即停声休息，并咨询持证耳鼻喉科医生或言语治疗师。"
+            "body": "Voice & Dub Forge 提供的是教育性质的配音与旁白练习工具，不构成任何医学或临床言语语言病理学诊疗建议。如果您感到声音嘶哑、喉咙疼痛或发声疲劳，请立即停声休息，并咨询持证耳鼻喉科医生或言语治疗师。"
           },
           {
             "heading": "AI 评估与浏览器端分轨说明",
@@ -1559,12 +1559,12 @@
       },
       "about": {
         "id": "about",
-        "title": "关于 VoiceForge",
+        "title": "关于 Voice & Dub Forge",
         "updatedAt": "2026年12月11日",
         "sections": [
           {
             "heading": "我们的使命",
-            "body": "VoiceForge (voice-forge.in) 致力于为配音演员、译制配音师、多语言旁白解说员和内容创作者打造一套浏览器原生的全功能配音与旁白练习工作站。"
+            "body": "Voice & Dub Forge (voice-forge.in) 致力于为配音演员、译制配音师、多语言旁白解说员和内容创作者打造一套浏览器原生的全功能配音与旁白练习工作站。"
           }
         ]
       },
@@ -1584,8 +1584,8 @@
   "pwa": {
     "installBtn": "安装应用",
     "installIosBtn": "安装",
-    "modalTitle": "安装 VoiceForge",
-    "modalSubtitle": "在桌面端或移动端以独立应用模式运行 VoiceForge。",
+    "modalTitle": "安装 Voice & Dub Forge",
+    "modalSubtitle": "在桌面端或移动端以独立应用模式运行 Voice & Dub Forge。",
     "closeAria": "关闭安装指引",
     "iosTitle": "iPhone 与 iPad (Safari)",
     "iosStep1Prefix": "轻点 Safari 工具栏中的",
@@ -1596,10 +1596,10 @@
     "iosStep2Suffix": "。",
     "iosStep3Prefix": "轻点右上角的",
     "iosStep3Key": "添加",
-    "iosStep3Suffix": "即可全屏打开 VoiceForge。",
+    "iosStep3Suffix": "即可全屏打开 Voice & Dub Forge。",
     "desktopTitle": "桌面端 (Chrome / Edge)",
     "desktopDescPrefix": "点击地址栏右侧的安装图标，或打开浏览器菜单并选择",
-    "desktopKey": "安装 VoiceForge",
+    "desktopKey": "安装 Voice & Dub Forge",
     "mobileTitle": "移动端 (Android 与 iOS)",
     "mobileDesc1": "在 Android Chrome 中选择",
     "mobileAndroidKey": "添加到主屏幕",

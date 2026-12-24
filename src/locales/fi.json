@@ -138,14 +138,14 @@
     "coachEmptyPrompt": "Tallenna tai valitse otto yltä analysoidaksesi äänentoistosi.",
     "coachMissingTitle": "Äänen korjausehdotukset",
     "byokBannerTitle": "Yhdistä tekoälypalvelu",
-    "byokBannerDesc": "VoiceForge ei tallenna palvelinavaimia. Lisää oma Gemini-, Claude-, OpenAI-, OpenRouter- tai mukautettu avain paikallisesti.",
+    "byokBannerDesc": "Voice & Dub Forge ei tallenna palvelinavaimia. Lisää oma Gemini-, Claude-, OpenAI-, OpenRouter- tai mukautettu avain paikallisesti.",
     "apiSettingsBtn": "Palveluntarjoajan asetukset",
     "getAiApiKeyBtn": "Hanki AI API -avain",
     "howToGetKeyToggle": "Käyttöönotto-opas",
     "byokTutorialTitle": "API-avaimen käyttöönotto",
     "byokStep1": "Avaa palveluntarjoajan linkki alta, kirjaudu sisään ja kopioi API-avain.",
     "byokStep2": "Valitse palveluntarjoaja ja mallitunnus (sekä Base URL mukautetuille välityspalvelimille).",
-    "byokStep3": "Liitä avain VoiceForgeen ja suorita nopea tarkistus.",
+    "byokStep3": "Liitä avain Voice & Dub Forgeen ja suorita nopea tarkistus.",
     "byokStep4": "Avaimet pysyvät selaimen muistissa ja kutsuvat valitsemaasi päätepistettä suoraan.",
     "pasteFromClipboardBtn": "Liitä avain",
     "clipboardBlockedHint": "Leikepöydän käyttö estettiin — liitä avain kenttään käsin.",
@@ -204,8 +204,8 @@
     "arenaLeaderboardTab": "Tulostaulukko",
     "installAppBtn": "Asenna sovellus",
     "installIosBtn": "Asenna",
-    "installModalTitle": "Asenna VoiceForge",
-    "installModalSubtitle": "Käytä VoiceForgea itsenäisenä sovelluksena tietokoneella tai puhelimella.",
+    "installModalTitle": "Asenna Voice & Dub Forge",
+    "installModalSubtitle": "Käytä Voice & Dub Forgea itsenäisenä sovelluksena tietokoneella tai puhelimella.",
     "targetPrefix": "Tavoite",
     "sampleLineLabel": "Esimerkkirepliikki",
     "portalStudioDesc": "Reaaliaikainen dubbauskoppi, vireseuranta ja tekoälyvalmentaja",
@@ -236,7 +236,7 @@
     "customPromptPlaceholder": "Kuvaile oma kohtauksesi, hahmodialogisi tai koe-esiintymiskehotteesi...",
     "launchDrillBtn": "Käynnistä ääniharjoitus",
     "freestyleTitle": "Vapaa äänitila aktiivinen",
-    "freestyleDesc": "Käsikirjoitusta ei tarvita. Tallenna vapaata näyttelemistä, äänenprojisointia tai dialogia — VoiceForge mittaa sävelkorkeuden vakautta, katkoja, kurkkujännitystä, hengitystukea ja dynamiikkaa suoraan äänestäsi.",
+    "freestyleDesc": "Käsikirjoitusta ei tarvita. Tallenna vapaata näyttelemistä, äänenprojisointia tai dialogia — Voice & Dub Forge mittaa sävelkorkeuden vakautta, katkoja, kurkkujännitystä, hengitystukea ja dynamiikkaa suoraan äänestäsi.",
     "freestyleClearBtn": "Vapaa tila (tyhjennä teksti)",
     "chartScoreTitle": "Pisteiden kehitys ja sävelkorkeuden vakaus",
     "chartWpmTitle": "Puherytmi (sanaa minuutissa)",
@@ -257,7 +257,7 @@
     "settingsOfflineTitle": "Toimii 100 % offline-tilassa (ei avainta)",
     "settingsOfflineDesc": "Mikrofonitallennus, reaaliaikainen sävelkorkeus- ja dB-seuranta, hahmoasetukset, äänitehosteteline, moniraitainen videoeditori, puheen ja musiikin erottelu, WAV/MP3/WebM-vienti sekä puhesynteesi toimivat offline-tilassa ilman API-avainta.",
     "settingsPwaTitle": "Monialustainen sovellusasennus (PWA)",
-    "settingsPwaDesc": "Asenna VoiceForge Windowsille, macOS:lle, Androidille ja iOS:lle saadaksesi koko näytön itsenäisen studion ja offline-oppaiden välimuistin.",
+    "settingsPwaDesc": "Asenna Voice & Dub Forge Windowsille, macOS:lle, Androidille ja iOS:lle saadaksesi koko näytön itsenäisen studion ja offline-oppaiden välimuistin.",
     "settingsStorageTitle": "Paikallinen tallennustila",
     "settingsStorageSavedTakes": "tallennettua ääniottoa",
     "allGuidesTab": "Kaikki oppaat",
@@ -267,11 +267,11 @@
     "doneBtn": "Valmis"
   },
   "meta": {
-    "appTitle": "VoiceForge — Tekoälypohjainen ääni- ja dubbausharjoittelustudio",
-    "appTitleTab": "{{tab}} | VoiceForge",
+    "appTitle": "Voice & Dub Forge — Tekoälypohjainen ääni- ja dubbausharjoittelustudio",
+    "appTitleTab": "{{tab}} | Voice & Dub Forge",
     "offlineBanner": "Offline-tila — Välimuistissa olevat oppaat ja paikallinen äänieditori ovat käytettävissä.",
     "reloadStudio": "Lataa studio uudelleen",
-    "initError": "VoiceForge-studion alustusvirhe",
+    "initError": "Voice & Dub Forge-studion alustusvirhe",
     "targetArchetypePrefix": "Tavoitearkkityyppi: {{target}}. {{summary}}",
     "day_one": "päivä",
     "day_other": "päivää",
@@ -296,7 +296,7 @@
   "header": {
     "primaryNav": "Päävalikko",
     "mobileNav": "Mobiilin alavalikko",
-    "logoAlt": "VoiceForge-logo",
+    "logoAlt": "Voice & Dub Forge-logo",
     "signInBtn": "Kirjaudu sisään",
     "openSettingsAria": "Avaa studion asetukset",
     "verifiedTooltip": "{{email}} (Vahvistettu)",
@@ -348,7 +348,7 @@
     "freestyleHint": "Puhu tai eläydy vapaasti täydellä hahmointensiteetillä — äänivalmentaja tarkistaa sävelkorkeuden vakauden, hengitystuen, katkot ja projisoinnin.",
     "freestyleClearBtn": "Vapaa tila (tyhjennä teksti)",
     "freestyleActiveTitle": "Vapaa äänitila aktiivinen",
-    "freestyleActiveDesc": "Käsikirjoitusta ei tarvita. Tallenna vapaata näyttelemistä, äänenprojisointia tai dialogia — VoiceForge mittaa sävelkorkeuden vakautta, katkoja, kurkkujännitystä, hengitystukea ja dynamiikkaa suoraan äänestäsi.",
+    "freestyleActiveDesc": "Käsikirjoitusta ei tarvita. Tallenna vapaata näyttelemistä, äänenprojisointia tai dialogia — Voice & Dub Forge mittaa sävelkorkeuden vakautta, katkoja, kurkkujännitystä, hengitystukea ja dynamiikkaa suoraan äänestäsi.",
     "importAudioAria": "Tuo paikallinen äänitallenne",
     "deleteTakeAria": "Poista tallennettu otto: {{title}}",
     "exportFormatAria": "Vie äänimuoto",
@@ -362,7 +362,7 @@
     "uploadVideoFirst": "Lataa ensin videoleike ennen repliikkimerkkien tunnistusta.",
     "detectCuesFailed": "Repliikkimerkkejä ei voitu tunnistaa tästä leikkeestä. Yritä uudelleen.",
     "micApiUnavailable": "Mikrofonin tallennus-API ei ole käytettävissä tässä selainympäristössä.",
-    "micDefaultName": "[VoiceForge-mikrofoni]",
+    "micDefaultName": "[Voice & Dub Forge-mikrofoni]",
     "takeTitlePattern": "{{scene}} · Otto {{num}}",
     "pitchCrackHint": "Äänen katkeaminen ({{jump}} st) — vakauta ilmavirtaus.",
     "vocalDropoutHint": "Äänen putoaminen voimistuksessa — tue hengitystä huippukohdan läpi.",
@@ -622,7 +622,7 @@
     "fxBadgeMod": "Mod {{val}}Hz"
   },
   "videoEditor": {
-    "defaultEditTitle": "VoiceForge-videoeditointi",
+    "defaultEditTitle": "Voice & Dub Forge-videoeditointi",
     "editClipHeading": "Muokkaa: {{name}}",
     "defaultClipName": "Leike 1",
     "mainVideoName": "Päävideo",
@@ -876,7 +876,7 @@
     "defaultSpeaker": "ÄÄNI"
   },
   "arena": {
-    "heroTitle": "VoiceForge-kilpailuareena",
+    "heroTitle": "Voice & Dub Forge-kilpailuareena",
     "heroSubtitle": "1v1–8v8-tiimitaistelut · Tekoäly + yleisöäänestys · Kauden ranking-palkinnot",
     "yourRankPrefix": "Sijoituksesi #{{rank}}",
     "handleAria": "Esiintyjän nimimerkki",
@@ -941,7 +941,7 @@
     "stopAndScore": "Lopeta ja pisteytä otto",
     "scoringVocal": "Pisteytetään ääntä...",
     "recordLiveTake": "Tallenna live-areenaotto",
-    "selectSavedTakeAria": "Valitse tallennettu VoiceForge-otto lähetettäväksi",
+    "selectSavedTakeAria": "Valitse tallennettu Voice & Dub Forge-otto lähetettäväksi",
     "orPickSaved": "-- Tai valitse {{count}} tallennetusta studio-otosta --",
     "submitTake": "Lähetä otto",
     "matchShowcasePrefix": "Otteluesitys · {{code}} · {{language}}",
@@ -1055,7 +1055,7 @@
         "items": [
           "XLR/USB-kondensaattorimikrofonipaketti lähetystasoa",
           "Taitettava akustinen koppisuoja ja pop-suodatin",
-          "VoiceForge-kauden pokaalilaatta ja tekijäpakkaus"
+          "Voice & Dub Forge-kauden pokaalilaatta ja tekijäpakkaus"
         ],
         "eligibilityNote": "Vaatii >= 5 vahvistettua areenaottelua ja puhtaan äänitarkistuksen."
       },
@@ -1081,7 +1081,7 @@
         "items": [
           "Sijat 101–300: 25 $ laite- ja Amazon/Play-lahjakortti",
           "Sijat 301–600: 15 $ äänikirjasto- ja liitännäiskuponki",
-          "Sijat 601–1000: 10 $ VoiceForge-kausikortti ja kuponkikoodi"
+          "Sijat 601–1000: 10 $ Voice & Dub Forge-kausikortti ja kuponkikoodi"
         ],
         "eligibilityNote": "Toimitetaan digitaalisesti vahvistettuun sähköpostiin 72 tunnin kuluessa kauden päättymisestä."
       },
@@ -1091,7 +1091,7 @@
     },
     "transportBroadcast": "BroadcastChannel + IndexedDB (Reaaliaikavalmis sovitin)",
     "transportLocal": "Paikallisen tallennustilan synkkasovitin",
-    "acousticEngine": "VoiceForge-akustiikkamoottori",
+    "acousticEngine": "Voice & Dub Forge-akustiikkamoottori",
     "seasonTitle": "Kausi 4: Resonanssikamppailu",
     "seasonEndsLabel": "Päättyy 31.12.2026",
     "localStudioRegion": "Paikallinen studio",
@@ -1156,7 +1156,7 @@
       "micUnavailable": "Mikrofoni-API ei ole käytettävissä.",
       "liveTakeTitle": "{{handle}} live-areenaotto",
       "liveTakeSubmitted": "Live-areenaotto analysoitu ja lähetetty! AI-tunnistuspisteet: {{score}}/100 ({{breaks}} äänikatkoa).",
-      "selectRecordingFirst": "Valitse ensin tallennettu VoiceForge-studiotallenne.",
+      "selectRecordingFirst": "Valitse ensin tallennettu Voice & Dub Forge-studiotallenne.",
       "noDecodableAudio": "Valitussa tallenteessa ei ole purettavaa äänidataa.",
       "submittedTake": "Lähetetty \"{{title}}\"! AI-äänentunnistuspisteet: {{score}}/100 (Tasaisuus {{constancy}} %, katkot: {{breaks}}).",
       "attachedVideo": "Otteluvideo \"{{name}}\" liitetty areenan lavasoittimeen.",
@@ -1233,7 +1233,7 @@
       "bannerVerifiedDesc": "{{provider}} · {{model}} — Avain tarkistettu ja käyttövalmis.",
       "bannerSavedLocalDesc": "{{provider}} · {{model}} — Tallennettu tälle laitteelle ilman verkkotarkistusta.",
       "bannerUnverifiedDesc": "Emme voineet vielä vahvistaa tätä {{provider}}-avainta. Tarkista avain tai valitse Tallenna testaamatta.",
-      "bannerMissingDesc": "Lisää henkilökohtainen API-avain mihin tahansa AI-palveluun ottaaksesi käyttöön: {{context}}. VoiceForge toimii suoraan selaimessasi eikä koskaan veloita maksuja tai tallenna avaimia palvelimelle.",
+      "bannerMissingDesc": "Lisää henkilökohtainen API-avain mihin tahansa AI-palveluun ottaaksesi käyttöön: {{context}}. Voice & Dub Forge toimii suoraan selaimessasi eikä koskaan veloita maksuja tai tallenna avaimia palvelimelle.",
       "contextAiFeatures": "AI-ominaisuudet",
       "statusVerifiedSaved": "Vahvistettu ja tallennettu",
       "statusSavedLocally": "Tallennettu paikallisesti",
@@ -1352,7 +1352,7 @@
       "geminiQuota": "Gemini-nopeusraja saavutettu BYOK-avaimellasi. Odota muutama sekunti ja yritä uudelleen tai tarkista kiintiö Google AI Studiossa.",
       "geminiNoAudioOut": "Geminin natiivi äänilähtö ei ole käytössä tällä API-avaimella tai päätepisteellä.",
       "geminiNetwork": "Verkkohäiriö yhdistettäessä Geminiin. Tarkista internet-yhteys ja napauta Yritä uudelleen.",
-      "geminiModelUnavailable": "Pyydetty Gemini-malli ei ole käytettävissä tälle API-avaimelle. VoiceForge kokeili varamalleja automaattisesti — yritä uudelleen tai määritä VITE_GEMINI_TEXT_MODEL.",
+      "geminiModelUnavailable": "Pyydetty Gemini-malli ei ole käytettävissä tälle API-avaimelle. Voice & Dub Forge kokeili varamalleja automaattisesti — yritä uudelleen tai määritä VITE_GEMINI_TEXT_MODEL.",
       "geminiEmptyPayload": "Gemini palautti tyhjän vastauksen kohteelle {{context}}.",
       "geminiUnreadablePayload": "Gemini palautti lukukelvottoman {{context}}-vastauksen. Yritä uudelleen.",
       "geminiProxyFailed": "Jaettu Gemini-välityspalvelin epäonnistui ({{status}}).",
@@ -1377,9 +1377,9 @@
   },
   "auth": {
     "modal": {
-      "signupTitle": "Luo VoiceForge-tili",
+      "signupTitle": "Luo Voice & Dub Forge-tili",
       "forgotTitle": "Nollaa salasana",
-      "loginTitle": "Kirjaudu VoiceForgeen",
+      "loginTitle": "Kirjaudu Voice & Dub Forgeen",
       "subtitle": "Tallenna studioprofiilisi ja ääniharjoittelun edistyminen",
       "continueGoogle": "Jatka Google-tilillä",
       "openingGoogle": "Avataan Googlea...",
@@ -1480,7 +1480,7 @@
     }
   },
   "legal": {
-    "backHome": "Palaa VoiceForgen etusivulle",
+    "backHome": "Palaa Voice & Dub Forgen etusivulle",
     "lastUpdatedLabel": "Viimeksi päivitetty",
     "sendMessageHeading": "Lähetä viesti studiolle",
     "yourNameLabel": "Nimesi",
@@ -1499,11 +1499,11 @@
         "sections": [
           {
             "heading": "1. Tiedonkeruu ja laiteoikeuksien läpinäkyvyys",
-            "body": "VoiceForge (voice-forge.in) käsittelee henkilö- ja laitetietoja yksinomaan ääni- ja dubbaustyöasemasi toimintaa varten. Keräämme tili- ja profiilitunnisteet (vahvistettu sähköpostiosoite ja näyttönimi) vain, kun rekisteröidyt erikseen määritetyn todennuspalvelun kautta. Pyydetyt laiteoikeudet: mikrofoni (reaaliaikaiseen äänitykseen, sävelkorkeuden seurantaan ja harjoituksiin, aktiivinen vain nauhoitettaessa), kamera (valinnainen, huulisynkan ja ilmeen tarkasteluun, aktiivinen vain käsin käynnistettynä) ja selaintallennus (IndexedDB/localStorage) ottojen ja offline-asetusten tallentamiseen. VoiceForge toimii yksinomaan sovelluksena ja rekisterinpitäjänä EIKÄ toimi rekisteröitynä \"suostumuksenhallintayksikkönä\"."
+            "body": "Voice & Dub Forge (voice-forge.in) käsittelee henkilö- ja laitetietoja yksinomaan ääni- ja dubbaustyöasemasi toimintaa varten. Keräämme tili- ja profiilitunnisteet (vahvistettu sähköpostiosoite ja näyttönimi) vain, kun rekisteröidyt erikseen määritetyn todennuspalvelun kautta. Pyydetyt laiteoikeudet: mikrofoni (reaaliaikaiseen äänitykseen, sävelkorkeuden seurantaan ja harjoituksiin, aktiivinen vain nauhoitettaessa), kamera (valinnainen, huulisynkan ja ilmeen tarkasteluun, aktiivinen vain käsin käynnistettynä) ja selaintallennus (IndexedDB/localStorage) ottojen ja offline-asetusten tallentamiseen. Voice & Dub Forge toimii yksinomaan sovelluksena ja rekisterinpitäjänä EIKÄ toimi rekisteröitynä \"suostumuksenhallintayksikkönä\"."
           },
           {
             "heading": "2. Palveluntarjoajien vastuu ja alle 18-vuotiaiden suojatoimet",
-            "body": "Vaikka kolmannen osapuolen pilvitodennus-, tietokanta-, tallennus- tai AI-palveluntarjoajien rajapinnat käsittelevät tietoja VoiceForgen puolesta, VoiceForge säilyttää täyden vastuun henkilötietojesi suojaamisesta ja käsittelyn rajoittamisesta ilmoitettuihin studiotarkoituksiin. VoiceForge noudattaa myös tiukkoja alle 18-vuotiaiden suojatoimia: alle 18-vuotiaat tarvitsevat todennettavan vanhemman tai laillisen huoltajan suostumuksen rekisteröityäkseen, ja kiellämme tiukasti alaikäisiin kohdistuvan käyttäytymisseurannan, profiloinnin ja kohdennetun mainonnan."
+            "body": "Vaikka kolmannen osapuolen pilvitodennus-, tietokanta-, tallennus- tai AI-palveluntarjoajien rajapinnat käsittelevät tietoja Voice & Dub Forgen puolesta, Voice & Dub Forge säilyttää täyden vastuun henkilötietojesi suojaamisesta ja käsittelyn rajoittamisesta ilmoitettuihin studiotarkoituksiin. Voice & Dub Forge noudattaa myös tiukkoja alle 18-vuotiaiden suojatoimia: alle 18-vuotiaat tarvitsevat todennettavan vanhemman tai laillisen huoltajan suostumuksen rekisteröityäkseen, ja kiellämme tiukasti alaikäisiin kohdistuvan käyttäytymisseurannan, profiloinnin ja kohdennetun mainonnan."
           },
           {
             "heading": "3. Käyttäjän tietosuojaoikeudet, 90 päivän valituskäsittely ja edunsaajavaihtoehto",
@@ -1515,7 +1515,7 @@
           },
           {
             "heading": "5. Henkilökohtaiset BYOK-avaimet ja kolmannen osapuolen AI-ehdot",
-            "body": "VoiceForge ei sisällä kiinteitä kehittäjän AI-avaimia. Kun yhdistät oman avaimesi (Google Gemini, Anthropic Claude, OpenAI, OpenRouter, Groq tai mukautettu OpenAI-yhteensopiva päätepiste), avaimesi pysyy paikallisesti selaimessasi ja viestii suoraan HTTPS-yhteydellä valitsemasi palveluntarjoajan kanssa."
+            "body": "Voice & Dub Forge ei sisällä kiinteitä kehittäjän AI-avaimia. Kun yhdistät oman avaimesi (Google Gemini, Anthropic Claude, OpenAI, OpenRouter, Groq tai mukautettu OpenAI-yhteensopiva päätepiste), avaimesi pysyy paikallisesti selaimessasi ja viestii suoraan HTTPS-yhteydellä valitsemasi palveluntarjoajan kanssa."
           }
         ]
       },
@@ -1526,15 +1526,15 @@
         "sections": [
           {
             "heading": "1. Studion käyttö, aito rekisteröityminen ja nimenomainen suostumus",
-            "body": "Luomalla tilin tai käyttämällä VoiceForgea (voice-forge.in) sitoudut antamaan aidon, ei-kertakäyttöisen sähköpostiosoitteen ja vahvan salasanan sekä hyväksymään nämä käyttöehdot ja tietosuojakäytännön ilman valmiiksi rastitettua suostumusta. VoiceForge toimii sovelluksena ja rekisterinpitäjänä eikä väitä toimivansa lakisääteisenä \"suostumuksenhallintayksikkönä\". Alle 18-vuotiaat voivat luoda tilin vain todennettavalla huoltajan suostumuksella."
+            "body": "Luomalla tilin tai käyttämällä Voice & Dub Forgea (voice-forge.in) sitoudut antamaan aidon, ei-kertakäyttöisen sähköpostiosoitteen ja vahvan salasanan sekä hyväksymään nämä käyttöehdot ja tietosuojakäytännön ilman valmiiksi rastitettua suostumusta. Voice & Dub Forge toimii sovelluksena ja rekisterinpitäjänä eikä väitä toimivansa lakisääteisenä \"suostumuksenhallintayksikkönä\". Alle 18-vuotiaat voivat luoda tilin vain todennettavalla huoltajan suostumuksella."
           },
           {
             "heading": "2. Harjoittelun laajuus ja vastuullinen äänieettiikka",
-            "body": "VoiceForge tarjoaa ääniharjoittelu-, dubbaus-, raitaerottelu- ja puhevalmennustyökaluja yksinomaan laillisiin luoviin, opetuksellisiin, saavutettavuus- ja lokalisointitarkoituksiin. Sitoudut olemaan koskaan käyttämättä tallenteita, dubbauksia tai muokattuja ääniä todellisten henkilöiden esittämiseen petoksiin, kunnianloukkaukseen, häirintään, harhauttamiseen tai tekijänoikeuksien loukkaamiseen."
+            "body": "Voice & Dub Forge tarjoaa ääniharjoittelu-, dubbaus-, raitaerottelu- ja puhevalmennustyökaluja yksinomaan laillisiin luoviin, opetuksellisiin, saavutettavuus- ja lokalisointitarkoituksiin. Sitoudut olemaan koskaan käyttämättä tallenteita, dubbauksia tai muokattuja ääniä todellisten henkilöiden esittämiseen petoksiin, kunnianloukkaukseen, häirintään, harhauttamiseen tai tekijänoikeuksien loukkaamiseen."
           },
           {
             "heading": "3. Käyttäjän median omistus, kolmannen osapuolen palvelut ja tilin poisto",
-            "body": "Säilytät täyden omistus- ja tekijänoikeusvastuun tuomistasi tai viemistäsi ääni-, käsikirjoitus- ja videotiedostoista. Kun kolmannen osapuolen pilvitodennus- tai tallennuspalveluita käytetään, VoiceForge vastaa sopimuspohjaisten tietosuojatoimien varmistamisesta. Voit poistaa tilisi ja paikalliset studiotietueet pysyvästi milloin tahansa kohdasta Käyttäjäprofiili -> Poista tili."
+            "body": "Säilytät täyden omistus- ja tekijänoikeusvastuun tuomistasi tai viemistäsi ääni-, käsikirjoitus- ja videotiedostoista. Kun kolmannen osapuolen pilvitodennus- tai tallennuspalveluita käytetään, Voice & Dub Forge vastaa sopimuspohjaisten tietosuojatoimien varmistamisesta. Voit poistaa tilisi ja paikalliset studiotietueet pysyvästi milloin tahansa kohdasta Käyttäjäprofiili -> Poista tili."
           },
           {
             "heading": "4. Henkilökohtaiset BYOK-avaimet, vastuunrajoitukset ja valituskäsittely",
@@ -1549,7 +1549,7 @@
         "sections": [
           {
             "heading": "Äänen terveys ja lääketieteellinen huomautus",
-            "body": "VoiceForge tarjoaa opetuksellisia ääni- ja dubbausharjoitustyökaluja, ei lääketieteellistä tai kliinistä puheterapianeuvontaa. Jos koet käheyttä, kurkkukipua tai äänen väsymistä, lepuuta ääntäsi välittömästi ja ota yhteyttä lääkäriin tai puheterapeuttiin."
+            "body": "Voice & Dub Forge tarjoaa opetuksellisia ääni- ja dubbausharjoitustyökaluja, ei lääketieteellistä tai kliinistä puheterapianeuvontaa. Jos koet käheyttä, kurkkukipua tai äänen väsymistä, lepuuta ääntäsi välittömästi ja ota yhteyttä lääkäriin tai puheterapeuttiin."
           },
           {
             "heading": "AI-arviointi ja selaimen raitaerottelu",
@@ -1559,12 +1559,12 @@
       },
       "about": {
         "id": "about",
-        "title": "Tietoa VoiceForgesta",
+        "title": "Tietoa Voice & Dub Forgesta",
         "updatedAt": "11. joulukuuta 2026",
         "sections": [
           {
             "heading": "Tehtävämme",
-            "body": "VoiceForge (voice-forge.in) tarjoaa ääninäyttelijöille, dubbaajille, monikielisille kertojille ja sisällöntuottajille täydellisen selaimessa toimivan ääni- ja dubbausharjoittelutyöaseman."
+            "body": "Voice & Dub Forge (voice-forge.in) tarjoaa ääninäyttelijöille, dubbaajille, monikielisille kertojille ja sisällöntuottajille täydellisen selaimessa toimivan ääni- ja dubbausharjoittelutyöaseman."
           }
         ]
       },
@@ -1584,8 +1584,8 @@
   "pwa": {
     "installBtn": "Asenna sovellus",
     "installIosBtn": "Asenna",
-    "modalTitle": "Asenna VoiceForge",
-    "modalSubtitle": "Käytä VoiceForgea itsenäisenä sovelluksena tietokoneella tai puhelimella.",
+    "modalTitle": "Asenna Voice & Dub Forge",
+    "modalSubtitle": "Käytä Voice & Dub Forgea itsenäisenä sovelluksena tietokoneella tai puhelimella.",
     "closeAria": "Sulje asennusopas",
     "iosTitle": "iPhone ja iPad (Safari)",
     "iosStep1Prefix": "Napauta",
@@ -1596,10 +1596,10 @@
     "iosStep2Suffix": ".",
     "iosStep3Prefix": "Napauta",
     "iosStep3Key": "Lisää",
-    "iosStep3Suffix": "avataksesi VoiceForgen koko näytöllä.",
+    "iosStep3Suffix": "avataksesi Voice & Dub Forgen koko näytöllä.",
     "desktopTitle": "Tietokone (Chrome / Edge)",
     "desktopDescPrefix": "Napsauta asennuskuvaketta osoiterivillä tai avaa selaimen valikko ja valitse",
-    "desktopKey": "Asenna VoiceForge",
+    "desktopKey": "Asenna Voice & Dub Forge",
     "mobileTitle": "Mobiili (Android ja iOS)",
     "mobileDesc1": "Valitse Androidin Chromessa",
     "mobileAndroidKey": "Lisää aloitusnäyttöön",

@@ -324,7 +324,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = React.memo(({
             className="w-full flex flex-wrap items-center gap-2"
           >
             <label htmlFor="home-creator-name" className="text-xs font-semibold text-slate-200">
-              What should VoiceForge call you?
+              What should Voice &amp; Dub Forge call you?
             </label>
             <input
               id="home-creator-name"
@@ -622,16 +622,16 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = React.memo(({
         aria-labelledby="seo-what-is-voiceforge"
         className="mt-8 space-y-8 rounded-2xl border border-white/[0.08] bg-[#070B14]/90 p-5 sm:p-8 text-slate-200"
       >
-        {/* What is VoiceForge? */}
+        {/* What is Voice & Dub Forge? */}
         <section className="space-y-3">
           <h2 id="seo-what-is-voiceforge" className="text-2xl sm:text-3xl font-bold text-white">
-            What is VoiceForge?
+            What is Voice &amp; Dub Forge?
           </h2>
           <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
-            VoiceForge (voice-forge.in) is a free, browser-first voice-over, multilingual dubbing, and audio post-production workstation built for solo creators, Hindi and regional dubbing artists, podcast hosts, narrators, and video editors. Instead of forcing creators to jump between separate apps for voice recording, noise reduction, vocal stem separation, script timing, and video mixing, VoiceForge brings every essential studio tool together inside one fast, privacy-respecting web application powered by the native Web Audio API.
+            Voice &amp; Dub Forge (voice-forge.in) is a free, browser-first voice-over, multilingual dubbing, and audio post-production workstation built for solo creators, Hindi and regional dubbing artists, podcast hosts, narrators, and video editors. Instead of forcing creators to jump between separate apps for voice recording, noise reduction, vocal stem separation, script timing, and video mixing, Voice &amp; Dub Forge brings every essential studio tool together inside one fast, privacy-respecting web application powered by the native Web Audio API.
           </p>
           <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
-            Whether you are rehearsing dramatic anime dialogues, tightening timing for YouTube documentary narration, removing original vocals from a clip to lay down your own voice, or fine-tuning EQ and compression before exporting a broadcast-ready track, VoiceForge runs directly inside your desktop or mobile browser without requiring heavy desktop software installations.
+            Whether you are rehearsing dramatic anime dialogues, tightening timing for YouTube documentary narration, removing original vocals from a clip to lay down your own voice, or fine-tuning EQ and compression before exporting a broadcast-ready track, Voice &amp; Dub Forge runs directly inside your desktop or mobile browser without requiring heavy desktop software installations.
           </p>
         </section>
 
@@ -706,7 +706,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = React.memo(({
                 Lightweight PWA for Budget Phones
               </h3>
               <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-                Built with on-demand lazy loading and client-side Web Audio processing so VoiceForge starts smoothly even on low-memory 2 GB RAM Android devices and keeps your personal takes stored offline in IndexedDB.
+                Built with on-demand lazy loading and client-side Web Audio processing so Voice &amp; Dub Forge starts smoothly even on low-memory 2 GB RAM Android devices and keeps your personal takes stored offline in IndexedDB.
               </p>
             </div>
           </div>
@@ -720,7 +720,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = React.memo(({
           <div className="space-y-3">
             <div className="rounded-xl border border-white/[0.07] bg-[#0B101D] p-4 space-y-1">
               <h3 className="text-sm sm:text-base font-bold text-white">
-                1. Is VoiceForge free to use?
+                1. Is Voice &amp; Dub Forge free to use?
               </h3>
               <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
                 Yes. Core dubbing practice, microphone recording, waveform trimming, vocal effects, stem separation, multi-track video mixing, and WAV/MP3/WebM exports are free to use directly in your browser. Optional AI features use your own Bring Your Own Key (BYOK) API key so you stay in control of your usage.
@@ -731,12 +731,12 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = React.memo(({
                 2. Which browsers and devices are supported?
               </h3>
               <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-                VoiceForge works on modern versions of Google Chrome, Microsoft Edge, Brave, Safari, and Firefox across Windows, macOS, Linux, and Android smartphones. For live microphone capture and PWA installation, always access the site over HTTPS.
+                Voice &amp; Dub Forge works on modern versions of Google Chrome, Microsoft Edge, Brave, Safari, and Firefox across Windows, macOS, Linux, and Android smartphones. For live microphone capture and PWA installation, always access the site over HTTPS.
               </p>
             </div>
             <div className="rounded-xl border border-white/[0.07] bg-[#0B101D] p-4 space-y-1">
               <h3 className="text-sm sm:text-base font-bold text-white">
-                3. What audio and video file formats does VoiceForge support?
+                3. What audio and video file formats does Voice &amp; Dub Forge support?
               </h3>
               <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
                 You can import standard browser-playable audio files such as WAV, MP3, OGG, M4A, and FLAC, along with MP4 and WebM video clips. Finished projects export as lossless WAV, compressed MP3, WebM video, SRT/WebVTT subtitle files, and PNG frame thumbnails.

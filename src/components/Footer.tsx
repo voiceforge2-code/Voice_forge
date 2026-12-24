@@ -1,6 +1,7 @@
 import React from 'react';
 import type {LegalSectionId} from '../data/legalData';
 import {getUiStrings, tKey} from '../utils/i18n';
+import {BrandLockup} from './BrandLogo';
 
 interface FooterProps {
   uiLanguage: string;
@@ -20,12 +21,17 @@ export const Footer: React.FC<FooterProps> = React.memo(({uiLanguage, onOpenLega
   return (
     <footer className="mt-16 border-t border-sky-300/15 bg-[#060913]/95 pb-20 md:pb-8">
       <div className="mx-auto flex max-w-7xl flex-col sm:flex-row items-start sm:items-center justify-between gap-4 px-4 sm:px-6 py-8">
-        <div className="vf-font-poppins text-sm vf-ink-light">
-          <span className="vf-font-playfair text-base font-bold vf-ink-white">VoiceForge</span>
-          <span className="mx-2 text-slate-500" aria-hidden="true">
-            ·
-          </span>
-          <span className="vf-font-dancing text-base vf-ink-warm">{t.footerFraming}</span>
+        <div className="vf-font-poppins text-sm vf-ink-light space-y-1.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <BrandLockup compact showSubline={false} />
+            <span className="text-slate-500" aria-hidden="true">
+              ·
+            </span>
+            <span className="vf-font-dancing text-base vf-ink-warm">{t.footerFraming}</span>
+          </div>
+          <p className="text-xs text-slate-400">
+            © 2026 Voice &amp; Dub Forge. All rights reserved.
+          </p>
         </div>
 
         <nav aria-label={tKey(uiLanguage, 'footer.legalNavAria')} className="flex flex-wrap items-center gap-x-6 gap-y-2">

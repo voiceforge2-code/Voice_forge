@@ -797,7 +797,7 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
   // Submit Selected Saved Studio Recording into Arena Match
   const handleSubmitStudioTake = async () => {
     if (!activeMatch || !selectedStudioTakeId) {
-      setStatusBanner({type: 'err', text: 'Select a saved VoiceForge Studio recording first.'});
+      setStatusBanner({type: 'err', text: 'Select a saved Voice & Dub Forge Studio recording first.'});
       return;
     }
     const rec = storedRecordings.find((r) => r.id === selectedStudioTakeId);
@@ -921,7 +921,7 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
             </span>
           </div>
           <h1 className={`${pageTypo.pageHeroClass} text-3xl sm:text-4xl font-bold`}>
-            {t.arenaTitle || 'VoiceForge Competitive Arena'}
+            {t.arenaTitle || 'Voice & Dub Forge Competitive Arena'}
           </h1>
           <p className={`${pageTypo.bodyClass} text-xs sm:text-sm leading-relaxed max-w-3xl`}>
             {t.arenaSubtitle ||
@@ -1700,7 +1700,7 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
                   {/* Option 2: Submit Saved Studio Take */}
                   <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
                     <label htmlFor="arena-studio-take-select" className="sr-only">
-                      Select saved VoiceForge take to submit
+                      Select saved Voice &amp; Dub Forge take to submit
                     </label>
                     <select
                       id="arena-studio-take-select"

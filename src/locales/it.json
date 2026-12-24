@@ -138,14 +138,14 @@
     "coachEmptyPrompt": "Registra o seleziona un take qui sopra per analizzare la tua esecuzione vocale.",
     "coachMissingTitle": "Correzioni Vocali & Note",
     "byokBannerTitle": "Collega un Provider IA",
-    "byokBannerDesc": "VoiceForge non archivia chiavi sui server. Aggiungi localmente la tua chiave Gemini, Claude, OpenAI, OpenRouter o personalizzata.",
+    "byokBannerDesc": "Voice & Dub Forge non archivia chiavi sui server. Aggiungi localmente la tua chiave Gemini, Claude, OpenAI, OpenRouter o personalizzata.",
     "apiSettingsBtn": "Impostazioni Provider",
     "getAiApiKeyBtn": "Ottieni Chiave API IA",
     "howToGetKeyToggle": "Come ottenere una chiave?",
     "byokTutorialTitle": "Configurazione Chiave API",
     "byokStep1": "Apri il link del tuo provider qui sotto, accedi e copia una chiave API.",
     "byokStep2": "Scegli il provider e l'ID modello (più l'URL di base per i proxy personalizzati).",
-    "byokStep3": "Incolla la chiave in VoiceForge ed esegui una rapida verifica.",
+    "byokStep3": "Incolla la chiave in Voice & Dub Forge ed esegui una rapida verifica.",
     "byokStep4": "Le chiavi restano nella memoria del browser e contattano direttamente l'endpoint scelto.",
     "pasteFromClipboardBtn": "Incolla Chiave",
     "clipboardBlockedHint": "Accesso agli appunti bloccato: incolla manualmente nel campo.",
@@ -204,8 +204,8 @@
     "arenaLeaderboardTab": "Classifica",
     "installAppBtn": "Installa App",
     "installIosBtn": "Installa",
-    "installModalTitle": "Installa VoiceForge",
-    "installModalSubtitle": "Avvia VoiceForge come app autonoma su desktop o dispositivo mobile.",
+    "installModalTitle": "Installa Voice & Dub Forge",
+    "installModalSubtitle": "Avvia Voice & Dub Forge come app autonoma su desktop o dispositivo mobile.",
     "targetPrefix": "Obiettivo",
     "sampleLineLabel": "Battuta di Esempio",
     "portalStudioDesc": "Cabina di doppiaggio live, pitch e coach IA",
@@ -236,7 +236,7 @@
     "customPromptPlaceholder": "Descrivi la scena personalizzata, il dialogo dei personaggi o il provino...",
     "launchDrillBtn": "Avvia Sessione Vocale",
     "freestyleTitle": "Modalità Audio Freestyle Attiva",
-    "freestyleDesc": "Nessun copione richiesto. Registra recitazione freestyle, proiezione o dialogo: VoiceForge misura stabilità dell'intonazione, rotture vocali, tensione alla gola, supporto del respiro ed escursione dinamica direttamente dalla tua voce.",
+    "freestyleDesc": "Nessun copione richiesto. Registra recitazione freestyle, proiezione o dialogo: Voice & Dub Forge misura stabilità dell'intonazione, rotture vocali, tensione alla gola, supporto del respiro ed escursione dinamica direttamente dalla tua voce.",
     "freestyleClearBtn": "Modalità Freestyle (Svuota Copione)",
     "chartScoreTitle": "Crescita Punteggio e Costanza Intonazione",
     "chartWpmTitle": "Velocità di Esecuzione (Parole al Minuto)",
@@ -257,7 +257,7 @@
     "settingsOfflineTitle": "Funziona 100% Offline (Nessuna Chiave Richiesta)",
     "settingsOfflineDesc": "Registrazione microfono, telemetria live pitch/dB, preset personaggi, rack FX vocali, Editor Video multitraccia, Separatore Stem Vocali, esportazione WAV/MP3/WebM e sintesi vocale funzionano offline senza alcuna chiave API.",
     "settingsPwaTitle": "Installazione App Multipiattaforma (PWA)",
-    "settingsPwaDesc": "Installa VoiceForge su Windows, macOS, Android e iOS per l'accesso in studio autonomo a schermo intero e la cache offline delle guide.",
+    "settingsPwaDesc": "Installa Voice & Dub Forge su Windows, macOS, Android e iOS per l'accesso in studio autonomo a schermo intero e la cache offline delle guide.",
     "settingsStorageTitle": "Memoria Locale",
     "settingsStorageSavedTakes": "take vocali salvati",
     "allGuidesTab": "Tutte le Guide",
@@ -267,11 +267,11 @@
     "doneBtn": "Fatto"
   },
   "meta": {
-    "appTitle": "VoiceForge — Studio di Pratica Voice-Over e Doppiaggio IA",
-    "appTitleTab": "{{tab}} · VoiceForge",
+    "appTitle": "Voice & Dub Forge — Studio di Pratica Voice-Over e Doppiaggio IA",
+    "appTitleTab": "{{tab}} · Voice & Dub Forge",
     "offlineBanner": "Modalità Offline — Le guide memorizzate in cache e l'editor audio locale restano disponibili.",
     "reloadStudio": "Ricarica Studio",
-    "initError": "Errore di inizializzazione di VoiceForge Studio",
+    "initError": "Errore di inizializzazione di Voice & Dub Forge Studio",
     "targetArchetypePrefix": "Archetipo target: {{target}}. {{summary}}",
     "day_one": "Giorno",
     "day_other": "Giorni",
@@ -296,7 +296,7 @@
   "header": {
     "primaryNav": "Navigazione principale",
     "mobileNav": "Navigazione inferiore mobile",
-    "logoAlt": "Logo VoiceForge",
+    "logoAlt": "Logo Voice & Dub Forge",
     "signInBtn": "Accedi",
     "openSettingsAria": "Apri Impostazioni Studio",
     "verifiedTooltip": "{{email}} (Verificato)",
@@ -348,7 +348,7 @@
     "freestyleHint": "Parla o recita liberamente alla massima intensità del personaggio — il Coach Vocale verifica stabilità dell'intonazione, supporto del respiro, incrinature e proiezione.",
     "freestyleClearBtn": "Modalità Freestyle (Svuota Copione)",
     "freestyleActiveTitle": "Modalità Audio Freestyle Attiva",
-    "freestyleActiveDesc": "Nessun copione richiesto. Registra recitazione freestyle, proiezione o dialogo — VoiceForge misura stabilità dell'intonazione, rotture vocali, tensione alla gola, supporto del respiro ed escursione dinamica direttamente dalla tua voce.",
+    "freestyleActiveDesc": "Nessun copione richiesto. Registra recitazione freestyle, proiezione o dialogo — Voice & Dub Forge misura stabilità dell'intonazione, rotture vocali, tensione alla gola, supporto del respiro ed escursione dinamica direttamente dalla tua voce.",
     "importAudioAria": "Importa file di registrazione audio locale",
     "deleteTakeAria": "Elimina take salvato: {{title}}",
     "exportFormatAria": "Formato di esportazione audio",
@@ -362,7 +362,7 @@
     "uploadVideoFirst": "Carica prima una clip video prima di rilevare le battute di dialogo.",
     "detectCuesFailed": "Impossibile rilevare i cue del copione da questa clip. Riprova.",
     "micApiUnavailable": "L'API di registrazione del microfono non è disponibile in questo contesto del browser.",
-    "micDefaultName": "[Microfono VoiceForge]",
+    "micDefaultName": "[Microfono Voice & Dub Forge]",
     "takeTitlePattern": "{{scene}} · Take n. {{num}}",
     "pitchCrackHint": "Incrinatura del pitch ({{jump}} st) — stabilizza il flusso d'aria.",
     "vocalDropoutHint": "Calo delle corde vocali sotto spinta — sostieni il respiro fino al picco.",
@@ -622,7 +622,7 @@
     "fxBadgeMod": "Mod. {{val}}Hz"
   },
   "videoEditor": {
-    "defaultEditTitle": "Montaggio Video VoiceForge",
+    "defaultEditTitle": "Montaggio Video Voice & Dub Forge",
     "editClipHeading": "Modifica: {{name}}",
     "defaultClipName": "Clip Video 1",
     "mainVideoName": "Video Principale",
@@ -876,7 +876,7 @@
     "defaultSpeaker": "INTERPRETE"
   },
   "arena": {
-    "heroTitle": "Arena Competitiva VoiceForge",
+    "heroTitle": "Arena Competitiva Voice & Dub Forge",
     "heroSubtitle": "Sfide a squadre da 1v1 a 8v8 · Valutazione ibrida IA + Voto Community · Premi Stagionali Classificati",
     "yourRankPrefix": "Il Tuo Grado #{{rank}}",
     "handleAria": "Nome artista",
@@ -941,7 +941,7 @@
     "stopAndScore": "Ferma e Valuta Take",
     "scoringVocal": "Valutazione Audio Vocale...",
     "recordLiveTake": "Registra Take Arena dal Vivo",
-    "selectSavedTakeAria": "Seleziona un take salvato di VoiceForge da inviare",
+    "selectSavedTakeAria": "Seleziona un take salvato di Voice & Dub Forge da inviare",
     "orPickSaved": "-- Oppure scegli tra {{count}} Take Salvati in Studio --",
     "submitTake": "Invia Take",
     "matchShowcasePrefix": "Vetrina Sfida · {{code}} · {{language}}",
@@ -1055,7 +1055,7 @@
         "items": [
           "Kit Microfono a Condensatore Broadcast XLR/USB",
           "Pannello Acustico Pieghevole da Cabina & Filtro Antipop",
-          "Targa Trofeo Stagionale VoiceForge & Merch Box Creator"
+          "Targa Trofeo Stagionale Voice & Dub Forge & Merch Box Creator"
         ],
         "eligibilityNote": "Richiede >= 5 sfide Arena verificate e un audit audio anti-cheat pulito."
       },
@@ -1081,7 +1081,7 @@
         "items": [
           "Grado 101–300: Buono Attrezzatura Creator & Amazon/Play Store da $25",
           "Grado 301–600: Coupon Librerie Suoni & Plugin Store da $15",
-          "Grado 601–1000: Pass Stagionale VoiceForge & Codice Buono da $10"
+          "Grado 601–1000: Pass Stagionale Voice & Dub Forge & Codice Buono da $10"
         ],
         "eligibilityNote": "Consegnato in formato digitale all'email verificata dell'account entro 72 ore dalla chiusura della stagione."
       },
@@ -1091,7 +1091,7 @@
     },
     "transportBroadcast": "BroadcastChannel + IndexedDB (Adattatore Tempo Reale)",
     "transportLocal": "Adattatore Sync Memoria Locale",
-    "acousticEngine": "Motore Acustico VoiceForge",
+    "acousticEngine": "Motore Acustico Voice & Dub Forge",
     "seasonTitle": "Stagione 4: Scontro di Risonanza",
     "seasonEndsLabel": "Termina il 31 dic 2026",
     "localStudioRegion": "Studio Locale",
@@ -1156,7 +1156,7 @@
       "micUnavailable": "API del microfono non disponibile.",
       "liveTakeTitle": "Take Arena dal Vivo di {{handle}}",
       "liveTakeSubmitted": "Take Arena dal vivo analizzato e inviato! Punteggio Riconoscimento IA: {{score}}/100 ({{breaks}} rotture vocali).",
-      "selectRecordingFirst": "Seleziona prima una registrazione salvata di VoiceForge Studio.",
+      "selectRecordingFirst": "Seleziona prima una registrazione salvata di Voice & Dub Forge Studio.",
       "noDecodableAudio": "La registrazione selezionata non contiene dati audio decodificabili.",
       "submittedTake": "Inviato \"{{title}}\"! Punteggio Riconoscimento Vocale IA: {{score}}/100 (Costanza {{constancy}}%, Rotture: {{breaks}}).",
       "attachedVideo": "Video sfida \"{{name}}\" allegato al lettore del Palco Arena.",
@@ -1233,7 +1233,7 @@
       "bannerVerifiedDesc": "{{provider}} · {{model}} — Chiave verificata e pronta all'uso.",
       "bannerSavedLocalDesc": "{{provider}} · {{model}} — Salvata su questo dispositivo senza verifica online.",
       "bannerUnverifiedDesc": "Non siamo riusciti a verificare questa chiave {{provider}}. Ricontrollala oppure scegli Salva senza Test.",
-      "bannerMissingDesc": "Aggiungi la tua chiave API personale per qualsiasi provider IA per abilitare {{context}}. VoiceForge funziona direttamente dal browser e non applica costi né archivia chiavi su server.",
+      "bannerMissingDesc": "Aggiungi la tua chiave API personale per qualsiasi provider IA per abilitare {{context}}. Voice & Dub Forge funziona direttamente dal browser e non applica costi né archivia chiavi su server.",
       "contextAiFeatures": "funzionalità IA",
       "statusVerifiedSaved": "Verificata e Salvata",
       "statusSavedLocally": "Salvata in Locale",
@@ -1352,7 +1352,7 @@
       "geminiQuota": "Limite di frequenza Gemini raggiunto sulla tua chiave BYOK. Attendi qualche secondo e riprova, oppure controlla la quota in Google AI Studio.",
       "geminiNoAudioOut": "L'output audio nativo di Gemini non è abilitato su questa chiave API o endpoint.",
       "geminiNetwork": "Problema di rete durante la connessione a Gemini. Controlla la connessione Internet e tocca Riprova.",
-      "geminiModelUnavailable": "Il modello Gemini richiesto non è disponibile per questa chiave API. VoiceForge ha provato automaticamente i modelli di riserva — riprova o configura VITE_GEMINI_TEXT_MODEL.",
+      "geminiModelUnavailable": "Il modello Gemini richiesto non è disponibile per questa chiave API. Voice & Dub Forge ha provato automaticamente i modelli di riserva — riprova o configura VITE_GEMINI_TEXT_MODEL.",
       "geminiEmptyPayload": "Gemini ha restituito una risposta vuota per {{context}}.",
       "geminiUnreadablePayload": "Gemini ha restituito un payload illeggibile per {{context}}. Riprova.",
       "geminiProxyFailed": "Proxy Gemini condiviso non riuscito ({{status}}).",
@@ -1377,9 +1377,9 @@
   },
   "auth": {
     "modal": {
-      "signupTitle": "Crea Account VoiceForge",
+      "signupTitle": "Crea Account Voice & Dub Forge",
       "forgotTitle": "Reimposta Password",
-      "loginTitle": "Accedi a VoiceForge",
+      "loginTitle": "Accedi a Voice & Dub Forge",
       "subtitle": "Salva il tuo profilo da studio e i progressi vocali",
       "continueGoogle": "Continua con Google",
       "openingGoogle": "Apertura di Google...",
@@ -1480,7 +1480,7 @@
     }
   },
   "legal": {
-    "backHome": "Torna alla Home di VoiceForge",
+    "backHome": "Torna alla Home di Voice & Dub Forge",
     "lastUpdatedLabel": "Ultimo aggiornamento",
     "sendMessageHeading": "Invia un Messaggio allo Studio",
     "yourNameLabel": "Il Tuo Nome",
@@ -1499,11 +1499,11 @@
         "sections": [
           {
             "heading": "1. Raccolta Dati & Trasparenza sui Permessi del Dispositivo",
-            "body": "VoiceForge (voice-forge.in) tratta i dati personali e del dispositivo esclusivamente per far funzionare la tua postazione di doppiaggio e voice-over. Raccogliamo identificativi di account e profilo (indirizzo email verificato e nome visualizzato) solo quando ti registri esplicitamente tramite un provider di autenticazione configurato. Permessi del dispositivo richiesti: Microfono (usato per la registrazione vocale dal vivo, telemetria del pitch ed esercizi di prova, attivo esclusivamente durante la registrazione), Fotocamera (facoltativa, usata per la verifica del lip-sync e delle espressioni, attiva esclusivamente su attivazione manuale) e memoria del browser (IndexedDB/localStorage) per salvare i take da studio e le preferenze offline. VoiceForge opera unicamente come Applicazione e Fiduciario dei Dati e NON opera né si qualifica come soggetto registrato \"Consent Manager\"."
+            "body": "Voice & Dub Forge (voice-forge.in) tratta i dati personali e del dispositivo esclusivamente per far funzionare la tua postazione di doppiaggio e voice-over. Raccogliamo identificativi di account e profilo (indirizzo email verificato e nome visualizzato) solo quando ti registri esplicitamente tramite un provider di autenticazione configurato. Permessi del dispositivo richiesti: Microfono (usato per la registrazione vocale dal vivo, telemetria del pitch ed esercizi di prova, attivo esclusivamente durante la registrazione), Fotocamera (facoltativa, usata per la verifica del lip-sync e delle espressioni, attiva esclusivamente su attivazione manuale) e memoria del browser (IndexedDB/localStorage) per salvare i take da studio e le preferenze offline. Voice & Dub Forge opera unicamente come Applicazione e Fiduciario dei Dati e NON opera né si qualifica come soggetto registrato \"Consent Manager\"."
           },
           {
             "heading": "2. Responsabilità di Trattamento dei Fornitori & Tutele per i Minori di 18 Anni",
-            "body": "Anche quando servizi terzi di autenticazione cloud, database, archiviazione o API di provider IA trattano dati per conto di VoiceForge, VoiceForge resta pienamente responsabile della protezione dei tuoi dati personali e della limitazione del trattamento agli scopi dichiarati dello studio. VoiceForge applica inoltre rigorose tutele per gli utenti sotto i 18 anni: i minori di 18 anni possono registrarsi solo con il consenso verificabile di un genitore o tutore legale e vietiamo severamente tracciamento comportamentale, profilazione o pubblicità mirata verso i minori."
+            "body": "Anche quando servizi terzi di autenticazione cloud, database, archiviazione o API di provider IA trattano dati per conto di Voice & Dub Forge, Voice & Dub Forge resta pienamente responsabile della protezione dei tuoi dati personali e della limitazione del trattamento agli scopi dichiarati dello studio. Voice & Dub Forge applica inoltre rigorose tutele per gli utenti sotto i 18 anni: i minori di 18 anni possono registrarsi solo con il consenso verificabile di un genitore o tutore legale e vietiamo severamente tracciamento comportamentale, profilazione o pubblicità mirata verso i minori."
           },
           {
             "heading": "3. Diritti sui Dati Utente, Risoluzione Reclami entro 90 Giorni & Opzione Fiduciario",
@@ -1515,7 +1515,7 @@
           },
           {
             "heading": "5. Chiavi Personali Multi-Provider BYOK & Termini IA di Terze Parti",
-            "body": "VoiceForge viene distribuito con zero chiavi IA integrate dello sviluppatore. Quando colleghi la tua chiave personale (Google Gemini, Anthropic Claude, OpenAI, OpenRouter, Groq o un endpoint personalizzato compatibile con OpenAI), la chiave resta localmente nel tuo browser e comunica direttamente via HTTPS con il provider da te scelto."
+            "body": "Voice & Dub Forge viene distribuito con zero chiavi IA integrate dello sviluppatore. Quando colleghi la tua chiave personale (Google Gemini, Anthropic Claude, OpenAI, OpenRouter, Groq o un endpoint personalizzato compatibile con OpenAI), la chiave resta localmente nel tuo browser e comunica direttamente via HTTPS con il provider da te scelto."
           }
         ]
       },
@@ -1526,15 +1526,15 @@
         "sections": [
           {
             "heading": "1. Accesso allo Studio, Registrazione Autentica & Consenso Esplicito",
-            "body": "Creando un account o utilizzando VoiceForge (voice-forge.in), accetti di fornire un indirizzo email autentico e non temporaneo e una password sicura, e di accettare questi Termini e Condizioni e l'Informativa sulla Privacy senza caselle pre-selezionate. VoiceForge opera come Applicazione e Fiduciario dei Dati e non dichiara di operare come \"Consent Manager\" legale. Gli utenti di età inferiore ai 18 anni possono creare un account solo con il consenso verificabile di un genitore o tutore."
+            "body": "Creando un account o utilizzando Voice & Dub Forge (voice-forge.in), accetti di fornire un indirizzo email autentico e non temporaneo e una password sicura, e di accettare questi Termini e Condizioni e l'Informativa sulla Privacy senza caselle pre-selezionate. Voice & Dub Forge opera come Applicazione e Fiduciario dei Dati e non dichiara di operare come \"Consent Manager\" legale. Gli utenti di età inferiore ai 18 anni possono creare un account solo con il consenso verificabile di un genitore o tutore."
           },
           {
             "heading": "2. Ambito di Pratica Voice-Over & Etica Vocale Responsabile",
-            "body": "VoiceForge fornisce strumenti per l'allenamento vocale, l'allineamento del doppiaggio, la separazione degli stem e il coaching parlato esclusivamente per flussi di lavoro creativi, educativi, di accessibilità e localizzazione leciti. Accetti di non utilizzare mai registrazioni, doppiaggi o voci modificate per impersonare persone reali a fini di frode, diffamazione, molestie, inganno non consensuale o violazione della proprietà intellettuale."
+            "body": "Voice & Dub Forge fornisce strumenti per l'allenamento vocale, l'allineamento del doppiaggio, la separazione degli stem e il coaching parlato esclusivamente per flussi di lavoro creativi, educativi, di accessibilità e localizzazione leciti. Accetti di non utilizzare mai registrazioni, doppiaggi o voci modificate per impersonare persone reali a fini di frode, diffamazione, molestie, inganno non consensuale o violazione della proprietà intellettuale."
           },
           {
             "heading": "3. Titolarità dei File Utente, Fornitori Terzi & Eliminazione Account",
-            "body": "Mantieni la piena proprietà e responsabilità sul copyright di audio, copioni e file video che importi o esporti. Quando sono configurati fornitori terzi per autenticazione o archiviazione cloud, VoiceForge resta responsabile di garantire adeguate tutele contrattuali sui dati. Puoi eliminare definitivamente il tuo account e rimuovere i dati locali dello studio in qualsiasi momento da Profilo Utente -> Elimina Account."
+            "body": "Mantieni la piena proprietà e responsabilità sul copyright di audio, copioni e file video che importi o esporti. Quando sono configurati fornitori terzi per autenticazione o archiviazione cloud, Voice & Dub Forge resta responsabile di garantire adeguate tutele contrattuali sui dati. Puoi eliminare definitivamente il tuo account e rimuovere i dati locali dello studio in qualsiasi momento da Profilo Utente -> Elimina Account."
           },
           {
             "heading": "4. Chiavi API Personali BYOK, Esclusioni di Responsabilità & Gestione Reclami",
@@ -1549,7 +1549,7 @@
         "sections": [
           {
             "heading": "Avviso sulla Salute Vocale & Medica",
-            "body": "VoiceForge offre strumenti educativi per la pratica del voice-over e del doppiaggio, non consulenza medica né logopedica clinica. Se avverti raucedine, dolore alla gola o affaticamento vocale, riposa immediatamente la voce e consulta un otorinolaringoiatra, foniatra o logopedista abilitato."
+            "body": "Voice & Dub Forge offre strumenti educativi per la pratica del voice-over e del doppiaggio, non consulenza medica né logopedica clinica. Se avverti raucedine, dolore alla gola o affaticamento vocale, riposa immediatamente la voce e consulta un otorinolaringoiatra, foniatra o logopedista abilitato."
           },
           {
             "heading": "Avviso sulla Valutazione IA & Separazione Stem nel Browser",
@@ -1559,12 +1559,12 @@
       },
       "about": {
         "id": "about",
-        "title": "Chi è VoiceForge",
+        "title": "Chi è Voice & Dub Forge",
         "updatedAt": "11 dicembre 2026",
         "sections": [
           {
             "heading": "La Nostra Missione",
-            "body": "VoiceForge (voice-forge.in) mette a disposizione di doppiatori, attori vocali, narratori multilingue e content creator una postazione completa nativa per browser dedicata alla pratica del Voice-Over e del Doppiaggio."
+            "body": "Voice & Dub Forge (voice-forge.in) mette a disposizione di doppiatori, attori vocali, narratori multilingue e content creator una postazione completa nativa per browser dedicata alla pratica del Voice-Over e del Doppiaggio."
           }
         ]
       },
@@ -1584,8 +1584,8 @@
   "pwa": {
     "installBtn": "Installa App",
     "installIosBtn": "Installa",
-    "modalTitle": "Installa VoiceForge",
-    "modalSubtitle": "Avvia VoiceForge come app autonoma su desktop o dispositivo mobile.",
+    "modalTitle": "Installa Voice & Dub Forge",
+    "modalSubtitle": "Avvia Voice & Dub Forge come app autonoma su desktop o dispositivo mobile.",
     "closeAria": "Chiudi guida all'installazione",
     "iosTitle": "iPhone e iPad (Safari)",
     "iosStep1Prefix": "Tocca",
@@ -1596,10 +1596,10 @@
     "iosStep2Suffix": ".",
     "iosStep3Prefix": "Tocca",
     "iosStep3Key": "Aggiungi",
-    "iosStep3Suffix": "per aprire VoiceForge a schermo intero.",
+    "iosStep3Suffix": "per aprire Voice & Dub Forge a schermo intero.",
     "desktopTitle": "Computer Desktop (Chrome / Edge)",
     "desktopDescPrefix": "Fai clic sull'icona di installazione nella barra degli indirizzi oppure apri il menu del browser e seleziona",
-    "desktopKey": "Installa VoiceForge",
+    "desktopKey": "Installa Voice & Dub Forge",
     "mobileTitle": "Dispositivi Mobili (Android & iOS)",
     "mobileDesc1": "Su Android Chrome, scegli",
     "mobileAndroidKey": "Aggiungi a schermata Home",

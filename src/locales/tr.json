@@ -138,14 +138,14 @@
     "coachEmptyPrompt": "Seslendirme performansınızı analiz etmek için yukarıdan bir kayıt alın veya seçin.",
     "coachMissingTitle": "Ses Düzeltmeleri ve Notlar",
     "byokBannerTitle": "Bir YZ Sağlayıcı Bağlayın",
-    "byokBannerDesc": "VoiceForge sunucuda anahtar saklamaz. Kendi Gemini, Claude, OpenAI, OpenRouter veya özel anahtarınızı yerel olarak ekleyin.",
+    "byokBannerDesc": "Voice & Dub Forge sunucuda anahtar saklamaz. Kendi Gemini, Claude, OpenAI, OpenRouter veya özel anahtarınızı yerel olarak ekleyin.",
     "apiSettingsBtn": "Sağlayıcı Ayarları",
     "getAiApiKeyBtn": "AI API Anahtarı Al",
     "howToGetKeyToggle": "Anahtar nasıl alınır?",
     "byokTutorialTitle": "API Anahtarı Kurulumu",
     "byokStep1": "Aşağıdaki sağlayıcı bağlantısını açın, oturum açın ve bir API anahtarı kopyalayın.",
     "byokStep2": "Sağlayıcıyı ve Model Kimliğini (özel vekil sunucular için Temel URL dahil) seçin.",
-    "byokStep3": "Anahtarınızı VoiceForge'a yapıştırın ve hızlı bir kontrol çalıştırın.",
+    "byokStep3": "Anahtarınızı Voice & Dub Forge'a yapıştırın ve hızlı bir kontrol çalıştırın.",
     "byokStep4": "Anahtarlar tarayıcı deposunda kalır ve seçtiğiniz uç noktaya doğrudan bağlanır.",
     "pasteFromClipboardBtn": "Anahtarı Yapıştır",
     "clipboardBlockedHint": "Pano erişimi engellendi — anahtarı alana elle yapıştırın.",
@@ -204,8 +204,8 @@
     "arenaLeaderboardTab": "Sıralama",
     "installAppBtn": "Uygulamayı Yükle",
     "installIosBtn": "Yükle",
-    "installModalTitle": "VoiceForge'u Yükle",
-    "installModalSubtitle": "VoiceForge'u masaüstünde veya mobilde bağımsız uygulama olarak çalıştırın.",
+    "installModalTitle": "Voice & Dub Forge'u Yükle",
+    "installModalSubtitle": "Voice & Dub Forge'u masaüstünde veya mobilde bağımsız uygulama olarak çalıştırın.",
     "targetPrefix": "Hedef",
     "sampleLineLabel": "Örnek Replik",
     "portalStudioDesc": "Canlı dublaj kabini, perde izleyici ve YZ koçu",
@@ -236,7 +236,7 @@
     "customPromptPlaceholder": "Özel sahnenizi, karakter diyaloğunuzu veya seçme isteminizi açıklayın...",
     "launchDrillBtn": "Ses Oturumunu Başlat",
     "freestyleTitle": "Serbest Ses Modu Etkin",
-    "freestyleDesc": "Senaryo gerekmez. Serbest oyunculuk, projeksiyon veya diyalog kaydedin — VoiceForge perde kararlılığını, kırılmaları, boğaz gerginliğini, nefes desteğini ve dinamik aralığı doğrudan sesinizden ölçer.",
+    "freestyleDesc": "Senaryo gerekmez. Serbest oyunculuk, projeksiyon veya diyalog kaydedin — Voice & Dub Forge perde kararlılığını, kırılmaları, boğaz gerginliğini, nefes desteğini ve dinamik aralığı doğrudan sesinizden ölçer.",
     "freestyleClearBtn": "Serbest Mod (Senaryoyu Temizle)",
     "chartScoreTitle": "Puan Gelişimi ve Perde Tutarlılığı",
     "chartWpmTitle": "Konuşma Hızı (Dakika Başına Kelime)",
@@ -257,7 +257,7 @@
     "settingsOfflineTitle": "%100 Çevrimdışı Çalışır (Anahtar Gerekmez)",
     "settingsOfflineDesc": "Mikrofon kaydı, canlı perde/dB telemetrisi, karakter ön ayarları, Ses FX rafı, çok kanallı Video Düzenleyici, Vokal Ayırıcı, WAV/MP3/WebM dışa aktarma ve konuşma sentezi API anahtarı olmadan çevrimdışı çalışır.",
     "settingsPwaTitle": "Platformlar Arası Uygulama Kurulumu (PWA)",
-    "settingsPwaDesc": "Tam ekran bağımsız stüdyo erişimi ve çevrimdışı rehber önbelleği için VoiceForge'u Windows, macOS, Android ve iOS'a yükleyin.",
+    "settingsPwaDesc": "Tam ekran bağımsız stüdyo erişimi ve çevrimdışı rehber önbelleği için Voice & Dub Forge'u Windows, macOS, Android ve iOS'a yükleyin.",
     "settingsStorageTitle": "Yerel Depolama",
     "settingsStorageSavedTakes": "kayıtlı ses çekimi",
     "allGuidesTab": "Tüm Rehberler",
@@ -267,11 +267,11 @@
     "doneBtn": "Tamam"
   },
   "meta": {
-    "appTitle": "VoiceForge — YZ Seslendirme ve Dublaj Çalışma Stüdyosu",
-    "appTitleTab": "{{tab}} | VoiceForge",
+    "appTitle": "Voice & Dub Forge — YZ Seslendirme ve Dublaj Çalışma Stüdyosu",
+    "appTitleTab": "{{tab}} | Voice & Dub Forge",
     "offlineBanner": "Çevrimdışı Mod — Önbelleğe alınmış rehberler ve yerel ses düzenleyici kullanılabilir.",
     "reloadStudio": "Stüdyoyu Yenile",
-    "initError": "VoiceForge Stüdyo Başlatma Hatası",
+    "initError": "Voice & Dub Forge Stüdyo Başlatma Hatası",
     "targetArchetypePrefix": "Hedef arketip: {{target}}. {{summary}}",
     "day_one": "Gün",
     "day_other": "Gün",
@@ -296,7 +296,7 @@
   "header": {
     "primaryNav": "Ana gezinme",
     "mobileNav": "Mobil alt gezinme",
-    "logoAlt": "VoiceForge Logosu",
+    "logoAlt": "Voice & Dub Forge Logosu",
     "signInBtn": "Giriş Yap",
     "openSettingsAria": "Stüdyo Ayarlarını Aç",
     "verifiedTooltip": "{{email}} (Doğrulandı)",
@@ -348,7 +348,7 @@
     "freestyleHint": "Tam karakter yoğunluğuyla özgürce konuşun veya duygu verin — Ses Koçu perde kararlılığını, nefes desteğini, kırılmaları ve projeksiyonu kontrol eder.",
     "freestyleClearBtn": "Serbest Mod (Senaryoyu Temizle)",
     "freestyleActiveTitle": "Serbest Ses Modu Etkin",
-    "freestyleActiveDesc": "Senaryo gerekmez. Serbest oyunculuk, projeksiyon veya diyalog kaydedin — VoiceForge perde kararlılığını, kırılmaları, boğaz gerginliğini, nefes desteğini ve dinamik aralığı doğrudan sesinizden ölçer.",
+    "freestyleActiveDesc": "Senaryo gerekmez. Serbest oyunculuk, projeksiyon veya diyalog kaydedin — Voice & Dub Forge perde kararlılığını, kırılmaları, boğaz gerginliğini, nefes desteğini ve dinamik aralığı doğrudan sesinizden ölçer.",
     "importAudioAria": "Yerel ses kaydı dosyasını içe aktar",
     "deleteTakeAria": "Kayıtlı çekimi sil: {{title}}",
     "exportFormatAria": "Ses dışa aktarma formatı",
@@ -362,7 +362,7 @@
     "uploadVideoFirst": "Diyalog ipuçlarını algılamadan önce lütfen bir video klibi yükleyin.",
     "detectCuesFailed": "Bu klipten senaryo ipuçları algılanamadı. Lütfen tekrar deneyin.",
     "micApiUnavailable": "Mikrofon kayıt API'si bu tarayıcı bağlamında kullanılamıyor.",
-    "micDefaultName": "[VoiceForge Mikrofonu]",
+    "micDefaultName": "[Voice & Dub Forge Mikrofonu]",
     "takeTitlePattern": "{{scene}} · Kayıt {{num}}",
     "pitchCrackHint": "Perde kırılması ({{jump}} yarım ton) — hava akışınızı dengeleyin.",
     "vocalDropoutHint": "Yüksek enerjide ses kesilmesi — tepe noktasında nefesi destekleyin.",
@@ -622,7 +622,7 @@
     "fxBadgeMod": "Mod {{val}}Hz"
   },
   "videoEditor": {
-    "defaultEditTitle": "VoiceForge Video Kurgusu",
+    "defaultEditTitle": "Voice & Dub Forge Video Kurgusu",
     "editClipHeading": "Düzenle: {{name}}",
     "defaultClipName": "Klip 1",
     "mainVideoName": "Ana Video",
@@ -876,7 +876,7 @@
     "defaultSpeaker": "SESLENDİRMEN"
   },
   "arena": {
-    "heroTitle": "VoiceForge Rekabetçi Ses Arenası",
+    "heroTitle": "Voice & Dub Forge Rekabetçi Ses Arenası",
     "heroSubtitle": "1v1'den 8v8'e takım savaşları · Hibrit YZ + Topluluk Oylaması · Sıralamalı Sezon Ödülleri",
     "yourRankPrefix": "Sıralamanız #{{rank}}",
     "handleAria": "Seslendirmen kullanıcı adı",
@@ -941,7 +941,7 @@
     "stopAndScore": "Durdur ve Puanla",
     "scoringVocal": "Vokal Sesi Puanlanıyor...",
     "recordLiveTake": "Canlı Arena Kaydı Al",
-    "selectSavedTakeAria": "Gönderilecek kayıtlı VoiceForge çekimini seç",
+    "selectSavedTakeAria": "Gönderilecek kayıtlı Voice & Dub Forge çekimini seç",
     "orPickSaved": "-- Veya {{count}} Kayıtlı Stüdyo Çekiminden Seç --",
     "submitTake": "Kaydı Gönder",
     "matchShowcasePrefix": "Karşılaşma Vitrini · {{code}} · {{language}}",
@@ -1055,7 +1055,7 @@
         "items": [
           "Yayın Tipi XLR/USB Kondenser Mikrofon Paketi",
           "Katlanabilir Akustik Kabin Kalkanı ve Pop Filtre",
-          "VoiceForge Sezon Kupa Plaketi ve Ürün Kutusu"
+          "Voice & Dub Forge Sezon Kupa Plaketi ve Ürün Kutusu"
         ],
         "eligibilityNote": "En az 5 doğrulanmış Arena karşılaşması ve temiz hile önleme ses denetimi gerektirir."
       },
@@ -1081,7 +1081,7 @@
         "items": [
           "Sıra 101–300: $25 Üretici Ekipmanı ve Amazon/Play Store Hediye Çeki",
           "Sıra 301–600: $15 Ses Kütüphanesi ve Eklenti Mağazası Kuponu",
-          "Sıra 601–1000: $10 VoiceForge Sezon Kartı ve Kupon Kodu"
+          "Sıra 601–1000: $10 Voice & Dub Forge Sezon Kartı ve Kupon Kodu"
         ],
         "eligibilityNote": "Sezon kapanışından sonra 72 saat içinde doğrulanmış hesap e-postasına dijital olarak teslim edilir."
       },
@@ -1091,7 +1091,7 @@
     },
     "transportBroadcast": "BroadcastChannel + IndexedDB (Gerçek Zamanlıya Hazır Adaptör)",
     "transportLocal": "Yerel Depolama Senkron Adaptörü",
-    "acousticEngine": "VoiceForge Akustik Motoru",
+    "acousticEngine": "Voice & Dub Forge Akustik Motoru",
     "seasonTitle": "4. Sezon: Rezonans Kapışması",
     "seasonEndsLabel": "Bitiş: 31 Aralık 2026",
     "localStudioRegion": "Yerel Stüdyo",
@@ -1156,7 +1156,7 @@
       "micUnavailable": "Mikrofon API'si kullanılamıyor.",
       "liveTakeTitle": "{{handle}} Canlı Arena Kaydı",
       "liveTakeSubmitted": "Canlı Arena kaydı analiz edildi ve gönderildi! YZ Tanıma Puanı: {{score}}/100 ({{breaks}} vokal kırılması).",
-      "selectRecordingFirst": "Önce kayıtlı bir VoiceForge Stüdyo çekimi seçin.",
+      "selectRecordingFirst": "Önce kayıtlı bir Voice & Dub Forge Stüdyo çekimi seçin.",
       "noDecodableAudio": "Seçilen kayıtta çözümlenebilir ses verisi yok.",
       "submittedTake": "\"{{title}}\" gönderildi! YZ Ses Tanıma Puanı: {{score}}/100 (Tutarlılık %{{constancy}}, Kırılma: {{breaks}}).",
       "attachedVideo": "\"{{name}}\" karşılaşma videosu Arena Sahne Oynatıcısına eklendi.",
@@ -1233,7 +1233,7 @@
       "bannerVerifiedDesc": "{{provider}} · {{model}} — Anahtar doğrulandı ve kullanıma hazır.",
       "bannerSavedLocalDesc": "{{provider}} · {{model}} — Çevrimiçi kontrol olmadan bu cihazda saklandı.",
       "bannerUnverifiedDesc": "Bu {{provider}} anahtarını henüz doğrulayamadık. Anahtarı kontrol edin veya Test Etmeden Kaydet seçeneğini kullanın.",
-      "bannerMissingDesc": "{{context}} özelliğini etkinleştirmek için herhangi bir YZ sağlayıcısına ait kişisel API anahtarınızı ekleyin. VoiceForge doğrudan tarayıcınızda çalışır, ücret almaz ve sunucuda anahtar saklamaz.",
+      "bannerMissingDesc": "{{context}} özelliğini etkinleştirmek için herhangi bir YZ sağlayıcısına ait kişisel API anahtarınızı ekleyin. Voice & Dub Forge doğrudan tarayıcınızda çalışır, ücret almaz ve sunucuda anahtar saklamaz.",
       "contextAiFeatures": "YZ özellikleri",
       "statusVerifiedSaved": "Doğrulandı ve Kaydedildi",
       "statusSavedLocally": "Yerel Olarak Kaydedildi",
@@ -1352,7 +1352,7 @@
       "geminiQuota": "BYOK anahtarınızda Gemini hız sınırına ulaşıldı. Birkaç saniye bekleyip tekrar deneyin veya Google AI Studio'da kotanızı kontrol edin.",
       "geminiNoAudioOut": "Gemini yerel ses çıkışı bu API anahtarında veya uç noktada etkin değil.",
       "geminiNetwork": "Gemini'ye bağlanırken ağ aksaklığı oluştu. İnternet bağlantınızı kontrol edip Tekrar Dene'ye dokunun.",
-      "geminiModelUnavailable": "İstenen Gemini modeli bu API anahtarı için kullanılamıyor. VoiceForge yedek modelleri otomatik denedi — lütfen tekrar deneyin veya VITE_GEMINI_TEXT_MODEL ayarını yapılandırın.",
+      "geminiModelUnavailable": "İstenen Gemini modeli bu API anahtarı için kullanılamıyor. Voice & Dub Forge yedek modelleri otomatik denedi — lütfen tekrar deneyin veya VITE_GEMINI_TEXT_MODEL ayarını yapılandırın.",
       "geminiEmptyPayload": "Gemini, {{context}} için boş yanıt döndürdü.",
       "geminiUnreadablePayload": "Gemini okunamayan bir {{context}} verisi döndürdü. Lütfen tekrar deneyin.",
       "geminiProxyFailed": "Paylaşılan Gemini vekil sunucusu başarısız ({{status}}).",
@@ -1377,9 +1377,9 @@
   },
   "auth": {
     "modal": {
-      "signupTitle": "VoiceForge Hesabı Oluştur",
+      "signupTitle": "Voice & Dub Forge Hesabı Oluştur",
       "forgotTitle": "Şifre Sıfırla",
-      "loginTitle": "VoiceForge'a Giriş Yap",
+      "loginTitle": "Voice & Dub Forge'a Giriş Yap",
       "subtitle": "Stüdyo profilinizi ve vokal ilerlemenizi kaydedin",
       "continueGoogle": "Google ile Devam Et",
       "openingGoogle": "Google açılıyor...",
@@ -1480,7 +1480,7 @@
     }
   },
   "legal": {
-    "backHome": "VoiceForge Ana Sayfasına Dön",
+    "backHome": "Voice & Dub Forge Ana Sayfasına Dön",
     "lastUpdatedLabel": "Son güncelleme",
     "sendMessageHeading": "Stüdyo Mesajı Gönder",
     "yourNameLabel": "Adınız",
@@ -1499,11 +1499,11 @@
         "sections": [
           {
             "heading": "1. Veri Toplama ve Cihaz İzni Şeffaflığı",
-            "body": "VoiceForge (voice-forge.in), kişisel ve cihaz verilerini yalnızca seslendirme ve dublaj çalışma istasyonunuzu işletmek için işler. Hesap/profil tanımlayıcılarını (doğrulanmış e-posta adresi ve görünen ad) yalnızca yapılandırılmış bir kimlik doğrulama sağlayıcısı aracılığıyla açıkça kaydolduğunuzda toplarız. İstenen cihaz izinleri: Mikrofon (canlı ses kaydı, perde telemetrisi ve egzersizler için kullanılır, yalnızca kayıt sırasında etkindir), Kamera (isteğe bağlı, dudak senkronu ve görsel ifade incelemesi için kullanılır, yalnızca elle etkinleştirildiğinde çalışır) ve stüdyo çekimlerinizi ile çevrimdışı tercihlerinizi kaydetmek için tarayıcı depolaması (IndexedDB/localStorage). VoiceForge yalnızca bir Uygulama ve Veri Sorumlusu olarak hareket eder ve kayıtlı bir \"Rıza Yöneticisi\" kuruluşu olarak hareket etmez veya böyle bir iddiada bulunmaz."
+            "body": "Voice & Dub Forge (voice-forge.in), kişisel ve cihaz verilerini yalnızca seslendirme ve dublaj çalışma istasyonunuzu işletmek için işler. Hesap/profil tanımlayıcılarını (doğrulanmış e-posta adresi ve görünen ad) yalnızca yapılandırılmış bir kimlik doğrulama sağlayıcısı aracılığıyla açıkça kaydolduğunuzda toplarız. İstenen cihaz izinleri: Mikrofon (canlı ses kaydı, perde telemetrisi ve egzersizler için kullanılır, yalnızca kayıt sırasında etkindir), Kamera (isteğe bağlı, dudak senkronu ve görsel ifade incelemesi için kullanılır, yalnızca elle etkinleştirildiğinde çalışır) ve stüdyo çekimlerinizi ile çevrimdışı tercihlerinizi kaydetmek için tarayıcı depolaması (IndexedDB/localStorage). Voice & Dub Forge yalnızca bir Uygulama ve Veri Sorumlusu olarak hareket eder ve kayıtlı bir \"Rıza Yöneticisi\" kuruluşu olarak hareket etmez veya böyle bir iddiada bulunmaz."
           },
           {
             "heading": "2. Sağlayıcı İşleme Sorumluluğu ve 18 Yaş Altı Korumaları",
-            "body": "Üçüncü taraf bulut kimlik doğrulama, veritabanı, depolama veya YZ sağlayıcı API'leri VoiceForge adına veri işlediğinde dahi, kişisel verilerinizi korumaktan ve işlemeyi yalnızca belirtilen stüdyo amaçlarıyla sınırlamaktan VoiceForge tam olarak sorumlu kalır. VoiceForge ayrıca katı 18 Yaş Altı / Çocuk Verisi korumaları uygular: 18 yaşından küçük kullanıcıların kaydolması için doğrulanabilir ebeveyn veya yasal vasi izni gerekir ve reşit olmayanları içeren davranışsal izleme, profilleme veya hedefli reklamcılığı kesinlikle yasaklarız."
+            "body": "Üçüncü taraf bulut kimlik doğrulama, veritabanı, depolama veya YZ sağlayıcı API'leri Voice & Dub Forge adına veri işlediğinde dahi, kişisel verilerinizi korumaktan ve işlemeyi yalnızca belirtilen stüdyo amaçlarıyla sınırlamaktan Voice & Dub Forge tam olarak sorumlu kalır. Voice & Dub Forge ayrıca katı 18 Yaş Altı / Çocuk Verisi korumaları uygular: 18 yaşından küçük kullanıcıların kaydolması için doğrulanabilir ebeveyn veya yasal vasi izni gerekir ve reşit olmayanları içeren davranışsal izleme, profilleme veya hedefli reklamcılığı kesinlikle yasaklarız."
           },
           {
             "heading": "3. Kullanıcı Veri Hakları, 90 Günlük Şikâyet Çözümü ve Vasi Seçeneği",
@@ -1515,7 +1515,7 @@
           },
           {
             "heading": "5. Kişisel Çok Sağlayıcılı BYOK Anahtarları ve Üçüncü Taraf YZ Şartları",
-            "body": "VoiceForge hiçbir sabit geliştirici YZ anahtarı içermez. Kendi anahtarınızı (Google Gemini, Anthropic Claude, OpenAI, OpenRouter, Groq veya özel OpenAI uyumlu bir uç nokta) bağladığınızda, anahtarınız tarayıcınızda yerel olarak kalır ve seçtiğiniz sağlayıcıyla HTTPS üzerinden doğrudan iletişim kurar."
+            "body": "Voice & Dub Forge hiçbir sabit geliştirici YZ anahtarı içermez. Kendi anahtarınızı (Google Gemini, Anthropic Claude, OpenAI, OpenRouter, Groq veya özel OpenAI uyumlu bir uç nokta) bağladığınızda, anahtarınız tarayıcınızda yerel olarak kalır ve seçtiğiniz sağlayıcıyla HTTPS üzerinden doğrudan iletişim kurar."
           }
         ]
       },
@@ -1526,15 +1526,15 @@
         "sections": [
           {
             "heading": "1. Stüdyo Erişimi, Gerçek Kayıt ve Açık Rıza",
-            "body": "Bir hesap oluşturarak veya VoiceForge'u (voice-forge.in) kullanarak gerçek, tek kullanımlık olmayan bir e-posta adresi ve güçlü bir şifre sağlamayı ve bu Şartlar ve Koşullar ile Gizlilik Politikasını önceden işaretlenmiş onay olmadan kabul etmeyi kabul edersiniz. VoiceForge bir Uygulama ve Veri Sorumlusu olarak faaliyet gösterir ve yasal bir \"Rıza Yöneticisi\" olduğu iddiasında bulunmaz. 18 yaşından küçük kullanıcılar yalnızca doğrulanabilir ebeveyn veya vasi izniyle hesap oluşturabilir."
+            "body": "Bir hesap oluşturarak veya Voice & Dub Forge'u (voice-forge.in) kullanarak gerçek, tek kullanımlık olmayan bir e-posta adresi ve güçlü bir şifre sağlamayı ve bu Şartlar ve Koşullar ile Gizlilik Politikasını önceden işaretlenmiş onay olmadan kabul etmeyi kabul edersiniz. Voice & Dub Forge bir Uygulama ve Veri Sorumlusu olarak faaliyet gösterir ve yasal bir \"Rıza Yöneticisi\" olduğu iddiasında bulunmaz. 18 yaşından küçük kullanıcılar yalnızca doğrulanabilir ebeveyn veya vasi izniyle hesap oluşturabilir."
           },
           {
             "heading": "2. Seslendirme Pratiği Kapsamı ve Sorumlu Ses Etiği",
-            "body": "VoiceForge, vokal provası, dublaj hizalama, kanal ayırma ve konuşma koçluğu araçlarını yalnızca yasal yaratıcı, eğitici, erişilebilirlik ve yerelleştirme iş akışları için sunar. Kayıtları, dublajları veya sesi değiştirilmiş çıktıları dolandırıcılık, hakaret, taciz, rızasız aldatma veya fikrî mülkiyet ihlali amacıyla gerçek kişileri taklit etmek için asla kullanmamayı kabul edersiniz."
+            "body": "Voice & Dub Forge, vokal provası, dublaj hizalama, kanal ayırma ve konuşma koçluğu araçlarını yalnızca yasal yaratıcı, eğitici, erişilebilirlik ve yerelleştirme iş akışları için sunar. Kayıtları, dublajları veya sesi değiştirilmiş çıktıları dolandırıcılık, hakaret, taciz, rızasız aldatma veya fikrî mülkiyet ihlali amacıyla gerçek kişileri taklit etmek için asla kullanmamayı kabul edersiniz."
           },
           {
             "heading": "3. Kullanıcı Medya Mülkiyeti, Üçüncü Taraf Sağlayıcılar ve Hesap Silme",
-            "body": "İçe veya dışa aktardığınız ses, senaryo ve video dosyalarının tam mülkiyeti ve telif hakkı sorumluluğu size aittir. Üçüncü taraf bulut kimlik doğrulama veya depolama sağlayıcıları yapılandırıldığında, sözleşmesel veri korumalarını sağlamaktan VoiceForge sorumlu kalır. Hesabınızı ve yerel stüdyo kayıtlarınızı istediğiniz zaman Kullanıcı Profili -> Hesabı Sil yolundan kalıcı olarak silebilirsiniz."
+            "body": "İçe veya dışa aktardığınız ses, senaryo ve video dosyalarının tam mülkiyeti ve telif hakkı sorumluluğu size aittir. Üçüncü taraf bulut kimlik doğrulama veya depolama sağlayıcıları yapılandırıldığında, sözleşmesel veri korumalarını sağlamaktan Voice & Dub Forge sorumlu kalır. Hesabınızı ve yerel stüdyo kayıtlarınızı istediğiniz zaman Kullanıcı Profili -> Hesabı Sil yolundan kalıcı olarak silebilirsiniz."
           },
           {
             "heading": "4. Kişisel BYOK API Anahtarları, Sorumluluk Reddi ve Şikâyet Çözümü",
@@ -1549,7 +1549,7 @@
         "sections": [
           {
             "heading": "Ses Sağlığı ve Tıbbi Bildirim",
-            "body": "VoiceForge tıbbi veya klinik konuşma-dil patolojisi tavsiyesi değil, eğitici seslendirme ve dublaj pratik araçları sunar. Ses kısıklığı, boğaz ağrısı veya vokal yorgunluk yaşarsanız sesinizi derhâl dinlendirin ve lisanslı bir kulak burun boğaz uzmanına veya konuşma terapistine danışın."
+            "body": "Voice & Dub Forge tıbbi veya klinik konuşma-dil patolojisi tavsiyesi değil, eğitici seslendirme ve dublaj pratik araçları sunar. Ses kısıklığı, boğaz ağrısı veya vokal yorgunluk yaşarsanız sesinizi derhâl dinlendirin ve lisanslı bir kulak burun boğaz uzmanına veya konuşma terapistine danışın."
           },
           {
             "heading": "YZ Değerlendirme ve Tarayıcı Kanal Ayırma Bildirimi",
@@ -1559,12 +1559,12 @@
       },
       "about": {
         "id": "about",
-        "title": "VoiceForge Hakkında",
+        "title": "Voice & Dub Forge Hakkında",
         "updatedAt": "11 Aralık 2026",
         "sections": [
           {
             "heading": "Misyonumuz",
-            "body": "VoiceForge (voice-forge.in), seslendirme sanatçılarına, dublaj oyuncularına, çok dilli anlatıcılara ve içerik üreticilerine eksiksiz, tarayıcı tabanlı bir Seslendirme ve Dublaj Çalışma istasyonu sunar."
+            "body": "Voice & Dub Forge (voice-forge.in), seslendirme sanatçılarına, dublaj oyuncularına, çok dilli anlatıcılara ve içerik üreticilerine eksiksiz, tarayıcı tabanlı bir Seslendirme ve Dublaj Çalışma istasyonu sunar."
           }
         ]
       },
@@ -1584,8 +1584,8 @@
   "pwa": {
     "installBtn": "Uygulamayı Yükle",
     "installIosBtn": "Yükle",
-    "modalTitle": "VoiceForge'u Yükle",
-    "modalSubtitle": "VoiceForge'u masaüstünde veya mobilde bağımsız uygulama olarak çalıştırın.",
+    "modalTitle": "Voice & Dub Forge'u Yükle",
+    "modalSubtitle": "Voice & Dub Forge'u masaüstünde veya mobilde bağımsız uygulama olarak çalıştırın.",
     "closeAria": "Kurulum rehberini kapat",
     "iosTitle": "iPhone ve iPad (Safari)",
     "iosStep1Prefix": "Safari araç çubuğunda",
@@ -1594,12 +1594,12 @@
     "iosStep2Prefix": "Şunu seçin:",
     "iosStep2Key": "Ana Ekrana Ekle",
     "iosStep2Suffix": ".",
-    "iosStep3Prefix": "VoiceForge'u tam ekran açmak için",
+    "iosStep3Prefix": "Voice & Dub Forge'u tam ekran açmak için",
     "iosStep3Key": "Ekle",
     "iosStep3Suffix": "öğesine dokunun.",
     "desktopTitle": "Masaüstü (Chrome / Edge)",
     "desktopDescPrefix": "Adres çubuğundaki yükleme simgesine tıklayın veya tarayıcı menüsünü açıp şunu seçin:",
-    "desktopKey": "VoiceForge'u Yükle",
+    "desktopKey": "Voice & Dub Forge'u Yükle",
     "mobileTitle": "Mobil (Android ve iOS)",
     "mobileDesc1": "Android Chrome'da şunu seçin:",
     "mobileAndroidKey": "Ana ekrana ekle",
