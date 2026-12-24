@@ -1383,7 +1383,18 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
                       type="button"
                       onClick={() => {
                         const res = joinArenaRoomByCode(arenaState, activeMatch.roomCode);
-                        if (res.ok) commitState(res.state, res.state.matches.find((m) => m.id === activeMatch.id));
+                        if (res.ok) {
+                          commitState(res.state, res.state.matches.find((m) => m.id === activeMatch.id));
+                          setStatusBanner({
+                            type: 'ok',
+                            text: res.reason || `Joined "${activeMatch.title}"!`,
+                          });
+                        } else {
+                          setStatusBanner({
+                            type: 'err',
+                            text: res.reason || 'Unable to join this room right now.',
+                          });
+                        }
                       }}
                       className="min-h-[36px] inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 px-3 py-1.5 text-xs vf-font-montserrat font-extrabold vf-ink-dark"
                     >

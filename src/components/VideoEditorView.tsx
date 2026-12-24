@@ -3169,11 +3169,11 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
               </Tactile3DButton>
             </div>
 
-            <div className="vf-text-plate-compact flex items-center gap-3">
-              <div className={`${stageTypo.valueClass} text-xs tabular-nums`}>
+            <div className="vf-text-plate-compact flex flex-wrap items-center gap-3 shrink-0">
+              <div className={`${stageTypo.valueClass} text-xs tabular-nums whitespace-nowrap shrink-0`}>
                 <span ref={playheadTextRef} className="vf-ink-warm font-bold">{playheadTimeSec.toFixed(2)}s</span> / {totalTimelineDuration.toFixed(2)}s
               </div>
-              <div className="flex items-center gap-1">
+              <div className="flex items-center gap-1 shrink-0">
                 <button
                   type="button"
                   disabled={historyStack.length === 0}

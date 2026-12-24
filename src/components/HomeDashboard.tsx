@@ -93,7 +93,7 @@ const WorkspacePortalCard: React.FC<{
       </div>
       <div className="relative z-10 min-w-0 flex-1 vf-text-plate-compact space-y-1">
         <div className="flex items-start justify-between gap-2">
-          <h3 className={`${typo.titleClass} text-[clamp(1.02rem,2.6vw,1.25rem)] font-bold leading-snug break-words`}>
+          <h3 className={`${typo.titleClass} text-[clamp(1.02rem,2.4vw,1.2rem)] font-bold leading-snug break-normal`}>
             {portal.title}
           </h3>
           <ArrowRight className="w-4 h-4 text-sky-300 group-hover:text-amber-300 group-hover:translate-x-1 transition-all shrink-0 mt-1" />

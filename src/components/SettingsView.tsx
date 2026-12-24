@@ -223,11 +223,10 @@ export const SettingsView: React.FC<SettingsViewProps> = React.memo(({
             <span>
               {t.settingsStorageTitle}:{' '}
               <strong className={`${storageTypo.titleClass} text-sm font-bold`}>
-                {formatLocaleNumber(uiLanguage, recordingsCount)}
-              </strong>{' '}
-              {tPlural(uiLanguage, 'meta.savedRecording', recordingsCount, {
-                count: formatLocaleNumber(uiLanguage, recordingsCount),
-              })}
+                {tPlural(uiLanguage, 'meta.savedRecording', recordingsCount, {
+                  count: formatLocaleNumber(uiLanguage, recordingsCount),
+                })}
+              </strong>
             </span>
           </div>
           {idbStats && (

@@ -132,15 +132,16 @@ export default function App() {
 
     activeTabRef.current = nextTab;
     setActiveTab(nextTab);
+    setRenderedTab(nextTab);
+    setRevealSeq((r) => r + 1);
 
     const reduced =
       typeof window !== 'undefined' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reduced) {
+    if (reduced || nextTab === 'legal') {
       if (typeof document !== 'undefined') {
         document.documentElement.dataset.vfTransitioning = 'false';
       }
-      setRenderedTab(nextTab);
       setIsTransitioning(false);
       return;
     }
@@ -154,10 +155,7 @@ export default function App() {
     swapTimerRef.current = window.setTimeout(() => {
       swapTimerRef.current = null;
       if (activeTabRef.current === nextTab) {
-        startTransition(() => {
-          setRenderedTab(nextTab);
-          setRevealSeq((r) => r + 1);
-        });
+        setRenderedTab(nextTab);
       }
     }, BLACK_HOLE_SWAP_DELAY_MS);
   }, []);
@@ -416,6 +414,13 @@ export default function App() {
       document.documentElement.lang = getHtmlLangTag(uiLanguage);
       document.documentElement.dir = isRtlLanguage(uiLanguage) ? 'rtl' : 'ltr';
       const ui = getUiStrings(uiLanguage);
+      const legalTitleMap: Record<LegalSectionId, string> = {
+        privacy: ui.footerPrivacy,
+        terms: ui.footerTerms,
+        disclaimer: ui.footerDisclaimer,
+        about: ui.footerAbout,
+        contact: ui.footerContact,
+      };
       const tabTitleMap: Record<AppTab, string> = {
         home: '',
         studio: ui.navDubbing,
@@ -426,14 +431,14 @@ export default function App() {
         progress: ui.navProgress,
         guides: ui.navGuides,
         settings: ui.navSettings,
-        legal: ui.footerPrivacy,
+        legal: legalTitleMap[legalSection] || ui.footerPrivacy,
       };
       const tabLabel = tabTitleMap[activeTab];
       document.title = tabLabel
         ? tKey(uiLanguage, 'meta.appTitleTab', {tab: tabLabel})
         : tKey(uiLanguage, 'meta.appTitle');
     }
-  }, [uiLanguage, activeTab]);
+  }, [uiLanguage, activeTab, legalSection]);
 
   const handleSelectArchetype = useCallback((preset: ArchetypePreset) => {
     const genre = getGenreById(preset.genreId);

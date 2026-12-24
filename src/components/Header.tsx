@@ -224,9 +224,9 @@ export const Header: React.FC<HeaderProps> = React.memo(({
       {/* Mobile Bottom 3D Tactile Dock */}
       <nav
         aria-label={tKey(uiLanguage, 'header.mobileNav')}
-        className="md:hidden fixed bottom-0 left-0 right-0 z-40 border-t border-sky-300/15 bg-[#060913]/96 px-1.5 py-1"
+        className="md:hidden fixed bottom-0 left-0 right-0 z-40 border-t border-sky-300/15 bg-[#060913]/96 px-1 py-1"
       >
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar scroll-smooth snap-x px-0.5">
+        <div className="grid grid-cols-6 gap-1">
           {mobileTabs.map((item) => {
             const isActive = activeTab === item.id;
             return (
@@ -238,9 +238,9 @@ export const Header: React.FC<HeaderProps> = React.memo(({
                 variant={isActive ? 'active' : 'dark'}
                 vfxTone={item.tone}
                 onClick={() => onNavigate(item.id)}
-                className="flex flex-col items-center justify-center min-w-[72px] w-max shrink-0 snap-start rounded-lg py-1.5 px-3 vf-font-montserrat text-[11px] font-semibold whitespace-nowrap"
+                className="flex flex-col items-center justify-center min-w-0 w-full rounded-lg py-1.5 px-1 vf-font-montserrat text-[9.5px] leading-tight tracking-tight font-semibold whitespace-nowrap overflow-hidden"
               >
-                <span>{item.label}</span>
+                <span className="block w-full truncate text-center">{item.label}</span>
               </Tactile3DButton>
             );
           })}
