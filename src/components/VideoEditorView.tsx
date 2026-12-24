@@ -2,6 +2,7 @@ import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {
   AlertCircle,
   ArrowLeftRight,
+  AudioLines,
   Bookmark,
   Camera,
   Check,
@@ -31,8 +32,10 @@ import {
   Subtitles,
   Trash2,
   Undo2,
+  Video,
   Volume2,
   VolumeX,
+  X,
   Zap,
 } from 'lucide-react';
 import {Tactile3DButton} from './Studio3DControls';
@@ -68,21 +71,26 @@ import {
   translateScriptLines,
 } from '../services/geminiClient';
 import {SUPPORTED_LANGUAGES} from '../data/voiceCatalog';
+import {getDeviceProfile} from '../utils/deviceProfile';
 import {
   deleteVideoProjectFromIdb,
   hasAnyAiProviderConfigured,
   loadVideoProjectsFromIdb,
+  MAX_IDB_EXPORT_VIDEO_BYTES,
+  MAX_IDB_SOURCE_VIDEO_BYTES,
   saveVideoProjectToIdb,
   type StoredRecordingEntry,
   type StoredVideoProject,
 } from '../utils/gateAndStorage';
 import {
+  formatLocaleDate,
   formatLocaleMs,
   formatLocaleNumber,
   formatLocalePercent,
   formatLocaleSeconds,
   getUiStrings,
   msg,
+  resolveLocaleSlug,
   resolveUiMessage,
   tKey,
   type UiMessage,
@@ -253,6 +261,8 @@ interface VideoEditorViewProps {
   storedRecordings?: StoredRecordingEntry[];
   selectedTakeId?: string | null;
   onSelectTakeId?: (takeId: string | null) => void;
+  selectedProjectId?: string | null;
+  onProjectLoadedFromExternal?: () => void;
   onOpenDubbing?: () => void;
   onSendToVoiceEditor?: (takeId: string) => void;
   byokKey?: string;
@@ -404,6 +414,8 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
   storedRecordings = [],
   selectedTakeId = null,
   onSelectTakeId,
+  selectedProjectId = null,
+  onProjectLoadedFromExternal,
   onOpenDubbing,
   onSendToVoiceEditor,
   byokKey,
@@ -554,6 +566,8 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
   const [aspectRatio, setAspectRatio] = useState<AspectRatioPreset>('original');
   const [fitMode, setFitMode] = useState<'contain' | 'cover'>('contain');
 
+  const isLowEndDevice = useMemo(() => getDeviceProfile().isLowEnd, []);
+
   const canvasDimensions = useMemo(() => {
     const baseW = videoWidth || 1280;
     const baseH = videoHeight || 720;
@@ -563,6 +577,17 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
     if (aspectRatio === '4:5') return {width: 720, height: 900};
     return {width: baseW, height: baseH};
   }, [aspectRatio, videoWidth, videoHeight]);
+
+  const previewDimensions = useMemo(() => {
+    const maxEdge = isLowEndDevice ? 540 : 768;
+    const cw = Math.max(2, canvasDimensions.width);
+    const ch = Math.max(2, canvasDimensions.height);
+    const longest = Math.max(cw, ch);
+    if (longest <= maxEdge) return {width: cw, height: ch};
+    const scale = maxEdge / longest;
+    const even = (n: number) => Math.max(2, Math.round((n * scale) / 2) * 2);
+    return {width: even(cw), height: even(ch)};
+  }, [canvasDimensions, isLowEndDevice]);
 
   const totalTimelineDuration = useMemo(
     () => resolveTimelineStep(segments, 0, videoDurationSec).totalTimelineSec,
@@ -586,23 +611,98 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
     Boolean(errorMsg),
   );
 
-  // Saved Projects from IndexedDB
+  // Saved Projects from IndexedDB + Inline Saved Media Preview
   const [savedProjects, setSavedProjects] = useState<StoredVideoProject[]>([]);
   const [currentProjectId, setCurrentProjectId] = useState<string>('');
   const [projectTitle, setProjectTitle] = useState('VoiceForge Video Edit');
+  const [savedMediaSubTab, setSavedMediaSubTab] = useState<'videos' | 'audio'>('videos');
+  const [previewingAudioId, setPreviewingAudioId] = useState<string | null>(null);
+  const [previewingAudioUrl, setPreviewingAudioUrl] = useState<string | null>(null);
+  const [previewingVideoId, setPreviewingVideoId] = useState<string | null>(null);
+  const [previewingVideoMode, setPreviewingVideoMode] = useState<'exported' | 'original'>('exported');
+  const [previewingVideoUrl, setPreviewingVideoUrl] = useState<string | null>(null);
+
+  const savedMediaCopy = useMemo(() => {
+    const slug = resolveLocaleSlug(uiLanguage);
+    if (slug === 'hi') {
+      return {
+        savedVideosTab: 'सेव्ड वीडियो',
+        savedAudioTab: 'सेव्ड ऑडियो',
+        watchVideo: 'वीडियो देखें',
+        closePreview: 'बंद करें',
+        downloadBtn: 'डाउनलोड',
+        exportedMix: 'एक्सपोर्टेड मिक्स',
+        originalClip: 'ओरिजिनल क्लिप',
+        exportedBadge: 'एक्सपोर्टेड .WebM',
+        savedClipBadge: 'सेव्ड क्लिप',
+        timelineBadge: 'प्रोजेक्ट टाइमलाइन',
+        useTakeBtn: 'वीडियो में चुनें',
+        activeBadge: 'चुना हुआ',
+        noVideoMediaYet: 'इस प्रोजेक्ट में केवल टाइमलाइन/इफेक्ट्स सेव हैं; प्ले करने के लिए क्लिप अपलोड या एक्सपोर्ट करें।',
+        noAudioMediaYet: 'इस ऑडियो रिकॉर्डिंग की फ़ाइल उपलब्ध नहीं है।',
+        noSavedAudioYet: 'अभी तक कोई सेव्ड ऑडियो नहीं है। डबिंग स्टूडियो या वॉइस एडिटर से रिकॉर्ड करें।',
+      };
+    }
+    if (slug === 'hi-en') {
+      return {
+        savedVideosTab: 'Saved Videos',
+        savedAudioTab: 'Saved Audio',
+        watchVideo: 'Watch Video',
+        closePreview: 'Close',
+        downloadBtn: 'Download',
+        exportedMix: 'Exported Mix',
+        originalClip: 'Original Clip',
+        exportedBadge: 'Exported .WebM',
+        savedClipBadge: 'Saved Clip',
+        timelineBadge: 'Timeline Project',
+        useTakeBtn: 'Use Audio',
+        activeBadge: 'Selected',
+        noVideoMediaYet: 'Is project mein sirf timeline/effects saved hain; dekhne ke liye video upload ya export karein.',
+        noAudioMediaYet: 'Is audio take ki file unavailable hai.',
+        noSavedAudioYet: 'Abhi koi saved audio nahi hai. Dubbing Studio ya Voice Editor mein record karein.',
+      };
+    }
+    return {
+      savedVideosTab: 'Saved Videos',
+      savedAudioTab: 'Saved Audio',
+      watchVideo: 'Watch Video',
+      closePreview: 'Close',
+      downloadBtn: 'Download',
+      exportedMix: 'Exported Mix',
+      originalClip: 'Original Clip',
+      exportedBadge: 'Exported .WebM',
+      savedClipBadge: 'Saved Clip',
+      timelineBadge: 'Timeline Project',
+      useTakeBtn: 'Use Audio',
+      activeBadge: 'Selected',
+      noVideoMediaYet: 'This saved project has timeline settings only; upload or export a clip to watch it here.',
+      noAudioMediaYet: 'Audio file is unavailable for this saved take.',
+      noSavedAudioYet: 'No saved audio takes yet. Record in Dubbing Studio or Voice Editor.',
+    };
+  }, [uiLanguage]);
 
   // Refs
+  const inlineAudioUrlRef = useRef<string | null>(null);
+  const inlineVideoUrlRef = useRef<string | null>(null);
+  const projectsPanelRef = useRef<HTMLDivElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const videoBlobRef = useRef<Blob | null>(null);
   const videoInputRef = useRef<HTMLInputElement | null>(null);
   const voiceInputRef = useRef<HTMLInputElement | null>(null);
   const previewCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const playbackRafRef = useRef<number | null>(null);
   const playheadTimeRef = useRef<number>(0);
   const lastPlayheadUiTsRef = useRef<number>(0);
+  const lastPlayheadStateSyncTsRef = useRef<number>(0);
+  const playheadTextRef = useRef<HTMLSpanElement | null>(null);
+  const playheadRangeRef = useRef<HTMLInputElement | null>(null);
   const audioContextRef = useRef<AudioContext | null>(null);
   const dubbedSourceRef = useRef<AudioBufferSourceNode | null>(null);
+  const dubbedGainRef = useRef<GainNode | null>(null);
   const backingSourceRef = useRef<AudioBufferSourceNode | null>(null);
+  const backingGainRef = useRef<GainNode | null>(null);
   const vignetteCacheRef = useRef<{key: string; canvas: HTMLCanvasElement} | null>(null);
+  const tealOrangeCacheRef = useRef<HTMLCanvasElement | null>(null);
   const prevPropTakeIdRef = useRef<string | null>(selectedTakeId ?? null);
 
   // Sync shared active take whenever App selectedTakeId updates
@@ -639,6 +739,8 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
       }
       backingSourceRef.current = null;
     }
+    dubbedGainRef.current = null;
+    backingGainRef.current = null;
     if (audioContextRef.current && audioContextRef.current.state !== 'closed') {
       void audioContextRef.current.close();
       audioContextRef.current = null;
@@ -662,14 +764,211 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
     [stopPreviewAudio, onSelectTakeId],
   );
 
+  const revokeInlineAudioPreview = useCallback(() => {
+    if (inlineAudioUrlRef.current) {
+      URL.revokeObjectURL(inlineAudioUrlRef.current);
+      inlineAudioUrlRef.current = null;
+    }
+    setPreviewingAudioUrl(null);
+    setPreviewingAudioId(null);
+  }, []);
+
+  const revokeInlineVideoPreview = useCallback(() => {
+    if (inlineVideoUrlRef.current) {
+      URL.revokeObjectURL(inlineVideoUrlRef.current);
+      inlineVideoUrlRef.current = null;
+    }
+    setPreviewingVideoUrl(null);
+    setPreviewingVideoId(null);
+  }, []);
+
+  const handleToggleSavedAudioPreview = useCallback(
+    (recId: string) => {
+      setErrorMsg('');
+      if (previewingAudioId === recId) {
+        revokeInlineAudioPreview();
+        return;
+      }
+      revokeInlineAudioPreview();
+
+      const rec = storedRecordings.find((r) => r.id === recId);
+      if (rec?.audioBlob && rec.audioBlob.size > 0) {
+        const nextUrl = URL.createObjectURL(rec.audioBlob);
+        inlineAudioUrlRef.current = nextUrl;
+        setPreviewingAudioUrl(nextUrl);
+        setPreviewingAudioId(recId);
+        return;
+      }
+      if (rec?.audioBase64) {
+        const mime = rec.mimeType || 'audio/wav';
+        setPreviewingAudioUrl(
+          rec.audioBase64.startsWith('data:') ? rec.audioBase64 : `data:${mime};base64,${rec.audioBase64}`,
+        );
+        setPreviewingAudioId(recId);
+        return;
+      }
+      if (recId === '__uploaded__' && voiceoverAudioBuffer) {
+        const channels = Array.from({length: voiceoverAudioBuffer.numberOfChannels}, (_, ch) =>
+          voiceoverAudioBuffer.getChannelData(ch),
+        );
+        const wavBytes = encodeWavFromChannels(channels, voiceoverAudioBuffer.sampleRate);
+        const blob = new Blob([wavBytes.buffer as ArrayBuffer], {type: 'audio/wav'});
+        const nextUrl = URL.createObjectURL(blob);
+        inlineAudioUrlRef.current = nextUrl;
+        setPreviewingAudioUrl(nextUrl);
+        setPreviewingAudioId(recId);
+        return;
+      }
+      setInfoMsg(savedMediaCopy.noAudioMediaYet);
+    },
+    [previewingAudioId, revokeInlineAudioPreview, storedRecordings, voiceoverAudioBuffer, savedMediaCopy.noAudioMediaYet],
+  );
+
+  const handleDownloadSavedAudio = useCallback(
+    (rec: StoredRecordingEntry) => {
+      let url = '';
+      let shouldRevoke = false;
+      if (rec.audioBlob && rec.audioBlob.size > 0) {
+        url = URL.createObjectURL(rec.audioBlob);
+        shouldRevoke = true;
+      } else if (rec.audioBase64) {
+        const mime = rec.mimeType || 'audio/wav';
+        url = rec.audioBase64.startsWith('data:') ? rec.audioBase64 : `data:${mime};base64,${rec.audioBase64}`;
+      } else {
+        setInfoMsg(savedMediaCopy.noAudioMediaYet);
+        return;
+      }
+      const m = (rec.mimeType || '').toLowerCase();
+      const ext = m.includes('webm') ? 'webm' : m.includes('mp3') || m.includes('mpeg') ? 'mp3' : 'wav';
+      const safeName = (rec.title || 'voiceforge-take').replace(/[^\w\-. ]+/g, '_').trim() || 'voiceforge-take';
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${safeName}.${ext}`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      if (shouldRevoke) {
+        window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+      }
+    },
+    [savedMediaCopy.noAudioMediaYet],
+  );
+
+  const handleToggleSavedVideoPreview = useCallback(
+    (proj: StoredVideoProject, preferredMode?: 'exported' | 'original') => {
+      setErrorMsg('');
+      if (!preferredMode && previewingVideoId === proj.id) {
+        revokeInlineVideoPreview();
+        return;
+      }
+      const hasExported = Boolean(proj.exportedVideoBlob && proj.exportedVideoBlob.size > 0);
+      const hasOriginal = Boolean(proj.videoBlob && proj.videoBlob.size > 0);
+      if (!hasExported && !hasOriginal) {
+        setInfoMsg(savedMediaCopy.noVideoMediaYet);
+        return;
+      }
+      const mode: 'exported' | 'original' =
+        preferredMode === 'original' && hasOriginal
+          ? 'original'
+          : preferredMode === 'exported' && hasExported
+            ? 'exported'
+            : hasExported
+              ? 'exported'
+              : 'original';
+      const blob = mode === 'exported' ? proj.exportedVideoBlob : proj.videoBlob;
+      if (!blob) return;
+
+      revokeInlineVideoPreview();
+      const nextUrl = URL.createObjectURL(blob);
+      inlineVideoUrlRef.current = nextUrl;
+      setPreviewingVideoUrl(nextUrl);
+      setPreviewingVideoMode(mode);
+      setPreviewingVideoId(proj.id);
+    },
+    [previewingVideoId, revokeInlineVideoPreview, savedMediaCopy.noVideoMediaYet],
+  );
+
+  const handleDownloadSavedVideo = useCallback(
+    (proj: StoredVideoProject) => {
+      const useExported = Boolean(proj.exportedVideoBlob && proj.exportedVideoBlob.size > 0);
+      const blob = useExported ? proj.exportedVideoBlob : proj.videoBlob;
+      if (!blob || blob.size === 0) {
+        setInfoMsg(savedMediaCopy.noVideoMediaYet);
+        return;
+      }
+      const ext = useExported ? 'webm' : (proj.videoFileName.split('.').pop() || 'mp4');
+      const safeName = (proj.title || proj.videoFileName || 'voiceforge-video')
+        .replace(/[^\w\-. ]+/g, '_')
+        .trim() || 'voiceforge-video';
+      triggerBlobDownload(blob, `${safeName}.${ext}`);
+    },
+    [savedMediaCopy.noVideoMediaYet],
+  );
+
   // Cleanup on unmount
   useEffect(() => {
     return () => {
       if (playbackRafRef.current) cancelAnimationFrame(playbackRafRef.current);
       if (videoUrl) URL.revokeObjectURL(videoUrl);
+      revokeInlineAudioPreview();
+      revokeInlineVideoPreview();
       stopPreviewAudio();
     };
-  }, [videoUrl, stopPreviewAudio]);
+  }, [videoUrl, stopPreviewAudio, revokeInlineAudioPreview, revokeInlineVideoPreview]);
+
+  const handleAttachSfxMusicToVideo = useCallback(
+    async (payload: {title: string; blob: Blob; mimeType: string}) => {
+      setErrorMsg('');
+      const ctx = new AudioContext();
+      try {
+        const ab = await payload.blob.arrayBuffer();
+        const decoded = await ctx.decodeAudioData(ab.slice(0));
+        stopPreviewAudio();
+        setSelectedVoiceTakeId('');
+        setVoiceoverAudioBuffer(decoded);
+        setVoiceoverFileName(payload.title);
+        const mono = decoded.getChannelData(0);
+        setVoiceLipWindows(detectLipActivityWindows(mono, decoded.sampleRate, 0.05, 0.015));
+        setInfoMsg(
+          tKey(uiLanguage, 'videoEditor.voiceoverAttached', {
+            name: payload.title,
+            duration: formatLocaleSeconds(uiLanguage, decoded.duration),
+          }),
+        );
+      } catch {
+        setErrorMsg(tKey(uiLanguage, 'videoEditor.errLoadVoiceTake'));
+      } finally {
+        void ctx.close().catch(() => {});
+      }
+    },
+    [stopPreviewAudio, uiLanguage],
+  );
+
+  // Sync <video> element audio level & live WebAudio mix gains dynamically while playing
+  useEffect(() => {
+    if (dubbedGainRef.current) {
+      dubbedGainRef.current.gain.value = dubbedVoiceMuted ? 0 : Math.max(0, dubbedVoiceVolume / 100);
+    }
+    if (backingGainRef.current) {
+      backingGainRef.current.gain.value =
+        voiceTrackMode === 'replace' && voiceoverAudioBuffer
+          ? 0
+          : stemEnabled && separatedStems
+            ? 1
+            : backgroundMusicMuted
+              ? 0
+              : Math.max(0, backgroundMusicVolume / 100);
+    }
+  }, [
+    dubbedVoiceVolume,
+    dubbedVoiceMuted,
+    backgroundMusicVolume,
+    backgroundMusicMuted,
+    voiceTrackMode,
+    voiceoverAudioBuffer,
+    stemEnabled,
+    separatedStems,
+  ]);
 
   // Sync <video> element audio level dynamically for Mix vs Replace Audio preview
   useEffect(() => {
@@ -797,6 +1096,7 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
     }
 
     if (videoUrl) URL.revokeObjectURL(videoUrl);
+    videoBlobRef.current = file;
     const nextUrl = URL.createObjectURL(file);
     setVideoUrl(nextUrl);
     setVideoFileName(file.name);
@@ -929,7 +1229,8 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
 
   // Timeline Operations: Split / Cut, Trim, Reorder, Delete
   const handleSplitAtPlayhead = () => {
-    const step = resolveTimelineStep(segments, playheadTimeSec, videoDurationSec);
+    const activeSec = playheadTimeRef.current;
+    const step = resolveTimelineStep(segments, activeSec, videoDurationSec);
     const curSegIdx = step.segIndex >= 0 ? step.segIndex : activeSegmentIndex;
     const curSeg = segments[curSegIdx];
     if (!curSeg) return;
@@ -1284,12 +1585,13 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
 
   // Canvas Live Filter Rendering (Stackable 4 Effects simultaneously)
   const drawVideoFrameToCanvas = useCallback(
-    (canvas: HTMLCanvasElement, video: HTMLVideoElement, timeSec: number) => {
+    (canvas: HTMLCanvasElement, video: HTMLVideoElement, timeSec: number, isPreview = true) => {
       const ctx = canvas.getContext('2d');
       if (!ctx) return;
 
       const w = canvas.width;
       const h = canvas.height;
+      const scaleFactor = w / Math.max(1, canvasDimensions.width || w);
 
       // 3. Motion Shake calculation
       let shakeX = 0;
@@ -1411,7 +1713,7 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
       const contrast = Math.round(baseContrast + sharpnessBoost);
       const saturation = effects.colorEnabled ? effects.saturation : 100;
       const brightness = effects.colorEnabled ? effects.brightness : 100;
-      const blur = effects.blur + transitionBlurPx;
+      const blur = Math.round((effects.blur + transitionBlurPx) * (isPreview ? scaleFactor : 1));
 
       if (contrast === 100 && saturation === 100 && brightness === 100 && blur === 0) {
         ctx.filter = 'none';
@@ -1420,11 +1722,15 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
       }
       ctx.drawImage(video, sx, sy, sw, sh, dx, dy, dw, dh);
 
-      // 2. Glow / Bloom / Dreamy Highlight (aligned with active transition/shake transform)
+      // 2. Glow / Bloom / Dreamy Highlight (cap blur radius during interactive preview to prevent CPU stalls)
       if (effects.glowEnabled && effects.glowIntensity > 0) {
+        const previewGlowCap = isLowEndDevice ? 4 : 7;
+        const glowBlurPx = isPreview
+          ? Math.min(previewGlowCap, Math.max(1, Math.round(effects.glowRadius * scaleFactor)))
+          : effects.glowRadius;
         ctx.save();
         ctx.globalCompositeOperation = 'screen';
-        ctx.filter = `blur(${effects.glowRadius}px) brightness(130%)`;
+        ctx.filter = `blur(${glowBlurPx}px) brightness(130%)`;
         ctx.globalAlpha = effects.glowIntensity / 100;
         ctx.drawImage(video, sx, sy, sw, sh, dx, dy, dw, dh);
         ctx.restore();
@@ -1469,15 +1775,26 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
         ctx.restore();
       }
 
-      // Teal-Orange Cinema LUT Grade Overlay
+      // Teal-Orange Cinema LUT Grade Overlay (cached once on offscreen canvas)
       if (effects.colorEnabled && effects.tealOrange) {
+        let lutCanvas = tealOrangeCacheRef.current;
+        if (!lutCanvas) {
+          lutCanvas = document.createElement('canvas');
+          lutCanvas.width = 64;
+          lutCanvas.height = 64;
+          const lctx = lutCanvas.getContext('2d');
+          if (lctx) {
+            const lutGrad = lctx.createLinearGradient(0, 0, 64, 64);
+            lutGrad.addColorStop(0, 'rgba(0, 168, 150, 0.18)'); // Teal shadows
+            lutGrad.addColorStop(1, 'rgba(247, 127, 0, 0.18)'); // Orange highlights
+            lctx.fillStyle = lutGrad;
+            lctx.fillRect(0, 0, 64, 64);
+          }
+          tealOrangeCacheRef.current = lutCanvas;
+        }
         ctx.save();
         ctx.globalCompositeOperation = 'overlay';
-        const lutGrad = ctx.createLinearGradient(0, 0, w, h);
-        lutGrad.addColorStop(0, 'rgba(0, 168, 150, 0.18)'); // Teal shadows
-        lutGrad.addColorStop(1, 'rgba(247, 127, 0, 0.18)'); // Orange highlights
-        ctx.fillStyle = lutGrad;
-        ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(lutCanvas, 0, 0, w, h);
         ctx.restore();
       }
 
@@ -1511,8 +1828,10 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
           (c) => timeSec >= c.startSec && timeSec <= c.endSec,
         );
         if (activeCap) {
+          const scaledFontSize = Math.max(11, Math.round(captionFontSize * scaleFactor));
+          const marginY = Math.max(16, Math.round(36 * scaleFactor));
           ctx.save();
-          ctx.font = `700 ${captionFontSize}px "Montserrat", "Poppins", sans-serif`;
+          ctx.font = `700 ${scaledFontSize}px "Montserrat", "Poppins", sans-serif`;
           ctx.textAlign = 'center';
           ctx.textBaseline = 'bottom';
 
@@ -1520,20 +1839,20 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
           const textX = w / 2;
           const textY =
             captionPosition === 'top'
-              ? captionFontSize + 36
+              ? scaledFontSize + marginY
               : captionPosition === 'center'
-                ? h / 2 + captionFontSize / 2
-                : h - 36;
+                ? h / 2 + scaledFontSize / 2
+                : h - marginY;
           const metrics = ctx.measureText(text);
-          const bgPad = 12;
+          const bgPad = Math.max(6, Math.round(12 * scaleFactor));
 
           // Subtitle box background
           ctx.fillStyle = captionStyle === 'white' ? 'rgba(15, 23, 42, 0.85)' : 'rgba(0, 0, 0, 0.72)';
           ctx.beginPath();
           const rx = textX - metrics.width / 2 - bgPad;
-          const ry = textY - captionFontSize - bgPad / 2;
+          const ry = textY - scaledFontSize - bgPad / 2;
           const rw = metrics.width + bgPad * 2;
-          const rh = captionFontSize + bgPad + 4;
+          const rh = scaledFontSize + bgPad + 4;
           if (typeof ctx.roundRect === 'function') {
             ctx.roundRect(rx, ry, rw, rh, 6);
           } else {
@@ -1556,10 +1875,10 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
         }
       }
     },
-    [effects, burnSubtitles, captions, captionFontSize, captionPosition, captionStyle, segments, fitMode, videoDurationSec],
+    [effects, burnSubtitles, captions, captionFontSize, captionPosition, captionStyle, segments, fitMode, videoDurationSec, canvasDimensions.width, isLowEndDevice],
   );
 
-  // Playback Loop for Canvas (drives real edited timeline: trim, split, reorder, speed)
+  // Playback Loop for Canvas (drives real edited timeline at capped 25-30 FPS preview rate with zero per-frame React churn)
   useEffect(() => {
     const vid = videoRef.current;
     const canvas = previewCanvasRef.current;
@@ -1567,14 +1886,16 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
 
     if (!isPlaying) {
       playheadTimeRef.current = playheadTimeSec;
-      drawVideoFrameToCanvas(canvas, vid, playheadTimeSec);
+      drawVideoFrameToCanvas(canvas, vid, playheadTimeSec, true);
       return;
     }
 
     let rafId = 0;
     let lastFrameTs = performance.now();
+    let lastCanvasDrawTs = 0;
     let curTimelineSec = playheadTimeRef.current;
     let lastSegId = '';
+    const minFrameMs = isLowEndDevice ? 40 : 32;
 
     const renderLoop = (nowTs: number) => {
       const dt = Math.min(0.1, Math.max(0.001, (nowTs - lastFrameTs) / 1000));
@@ -1588,7 +1909,7 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
         setIsPlaying(false);
         playheadTimeRef.current = step.totalTimelineSec;
         setPlayheadTimeSec(step.totalTimelineSec);
-        drawVideoFrameToCanvas(canvas, vid, step.totalTimelineSec);
+        drawVideoFrameToCanvas(canvas, vid, step.totalTimelineSec, true);
         return;
       }
 
@@ -1604,10 +1925,25 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
       }
 
       playheadTimeRef.current = curTimelineSec;
-      drawVideoFrameToCanvas(canvas, vid, curTimelineSec);
+      if (nowTs - lastCanvasDrawTs >= minFrameMs) {
+        lastCanvasDrawTs = nowTs;
+        drawVideoFrameToCanvas(canvas, vid, curTimelineSec, true);
+      }
 
-      if (nowTs - lastPlayheadUiTsRef.current >= 120) {
+      // Update visible playhead clock + range scrubber via DOM refs directly without forcing full React re-render
+      if (nowTs - lastPlayheadUiTsRef.current >= 100) {
         lastPlayheadUiTsRef.current = nowTs;
+        if (playheadTextRef.current) {
+          playheadTextRef.current.textContent = `${curTimelineSec.toFixed(2)}s`;
+        }
+        if (playheadRangeRef.current) {
+          playheadRangeRef.current.value = String(curTimelineSec);
+        }
+      }
+
+      // Infrequent 550ms React state sync for timeline labels without blocking canvas frames
+      if (nowTs - lastPlayheadStateSyncTsRef.current >= 550) {
+        lastPlayheadStateSyncTsRef.current = nowTs;
         setPlayheadTimeSec(curTimelineSec);
       }
 
@@ -1619,8 +1955,9 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
     rafId = requestAnimationFrame(renderLoop);
     return () => {
       if (rafId) cancelAnimationFrame(rafId);
+      setPlayheadTimeSec(playheadTimeRef.current);
     };
-  }, [isPlaying, drawVideoFrameToCanvas, segments, videoDurationSec]);
+  }, [isPlaying, drawVideoFrameToCanvas, segments, videoDurationSec, isLowEndDevice]);
 
   // Redraw static canvas when scrubbed or effects change while paused
   useEffect(() => {
@@ -1629,7 +1966,7 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
     const canvas = previewCanvasRef.current;
     if (!vid || !canvas) return;
     playheadTimeRef.current = playheadTimeSec;
-    drawVideoFrameToCanvas(canvas, vid, playheadTimeSec);
+    drawVideoFrameToCanvas(canvas, vid, playheadTimeSec, true);
   }, [isPlaying, playheadTimeSec, drawVideoFrameToCanvas]);
 
   const connectScheduledVoiceover = (
@@ -1662,6 +1999,9 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
     }
     const gain = ctx.createGain();
     gain.gain.value = dubbedVoiceMuted ? 0 : Math.max(0, dubbedVoiceVolume / 100);
+    if (!isExporting) {
+      dubbedGainRef.current = gain;
+    }
     vSrc.connect(gain);
     gain.connect(destination);
     vSrc.start(ctx.currentTime + schedule.startDelaySec, schedule.offsetIntoAudioSec);
@@ -1697,6 +2037,9 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
       musicSrc.buffer = stemBuf;
       const bGain = ctx.createGain();
       bGain.gain.value = 1;
+      if (!isExporting) {
+        backingGainRef.current = bGain;
+      }
       if (autoDuckBgm && voiceLipWindows.length > 0 && !backgroundMusicMuted) {
         const duckFloor = 0.22;
         const offsetSec = syncOffsetMs / 1000;
@@ -1721,6 +2064,9 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
       const bGain = ctx.createGain();
       const baseVol = backgroundMusicMuted ? 0 : Math.max(0, backgroundMusicVolume / 100);
       bGain.gain.value = baseVol;
+      if (!isExporting) {
+        backingGainRef.current = bGain;
+      }
       if (autoDuckBgm && voiceLipWindows.length > 0 && baseVol > 0) {
         const duckVol = baseVol * 0.22;
         const offsetSec = syncOffsetMs / 1000;
@@ -1832,6 +2178,7 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
       const mixCtx = new AudioContext();
       let stream: MediaStream | null = null;
       let combinedStream: MediaStream | null = null;
+      let exportedMasterBlob: Blob | null = null;
       try {
         if (mixCtx.state === 'suspended') {
           await mixCtx.resume();
@@ -1859,7 +2206,7 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
           if (ev.data.size > 0) chunks.push(ev.data);
         };
 
-        await new Promise<void>((resolve, reject) => {
+        exportedMasterBlob = await new Promise<Blob>((resolve, reject) => {
           let rafId = 0;
           let finished = false;
           const totalDurSec = totalTimelineDuration;
@@ -1880,7 +2227,7 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
               webmBlob,
               `${videoFileName.replace(/\.[^/.]+$/, '') || 'voiceforge'}-master-dub-${Date.now()}.webm`,
             );
-            resolve();
+            resolve(webmBlob);
           };
 
           recorder.onerror = (e) => {
@@ -1893,7 +2240,7 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
             if (!startWallTs) startWallTs = nowTs;
             const tlTime = (nowTs - startWallTs) / 1000;
             if (tlTime >= totalDurSec) {
-              drawVideoFrameToCanvas(canvas, vid, totalDurSec);
+              drawVideoFrameToCanvas(canvas, vid, totalDurSec, false);
               finish();
               return;
             }
@@ -1908,7 +2255,7 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
                 vid.currentTime = step.sourceTimeSec;
               }
             }
-            drawVideoFrameToCanvas(canvas, vid, tlTime);
+            drawVideoFrameToCanvas(canvas, vid, tlTime, false);
             if (nowTs - lastExportUiTs >= 180) {
               lastExportUiTs = nowTs;
               const pct = Math.min(99, Math.round((tlTime / Math.max(0.1, totalDurSec)) * 100));
@@ -1936,6 +2283,20 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
         combinedStream?.getTracks().forEach((tr) => tr.stop());
         if (mixCtx.state !== 'closed') {
           void mixCtx.close();
+        }
+      }
+
+      if (exportedMasterBlob && exportedMasterBlob.size > 0 && exportedMasterBlob.size <= MAX_IDB_EXPORT_VIDEO_BYTES) {
+        const exportProj = buildCurrentProjectPayload({
+          exportedVideoBlob: exportedMasterBlob,
+          exportedMimeType: exportedMasterBlob.type || 'video/webm',
+          exportedAt: new Date().toISOString(),
+        });
+        const exportSaveRes = await saveVideoProjectToIdb(exportProj);
+        if (exportSaveRes.ok) {
+          setCurrentProjectId(exportProj.id);
+          const projs = await loadVideoProjectsFromIdb();
+          setSavedProjects(projs);
         }
       }
 
@@ -2074,15 +2435,18 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
   };
 
   const handleGrabThumbnailPng = () => {
-    const canvas = previewCanvasRef.current;
     const vid = videoRef.current;
-    if (!canvas || !vid || !videoUrl) {
+    if (!vid || !videoUrl) {
       setErrorMsg('Upload a video clip first before capturing a thumbnail frame.');
       return;
     }
     try {
-      drawVideoFrameToCanvas(canvas, vid, playheadTimeSec);
-      canvas.toBlob((blob) => {
+      const capSec = playheadTimeRef.current;
+      const thumbCanvas = document.createElement('canvas');
+      thumbCanvas.width = canvasDimensions.width || 1280;
+      thumbCanvas.height = canvasDimensions.height || 720;
+      drawVideoFrameToCanvas(thumbCanvas, vid, capSec, false);
+      thumbCanvas.toBlob((blob) => {
         if (!blob) {
           setErrorMsg('Could not capture frame thumbnail. Try seeking slightly forward.');
           return;
@@ -2091,7 +2455,7 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
           blob,
           `${videoFileName.replace(/\.[^/.]+$/, '') || 'voiceforge'}-thumbnail.png`,
         );
-        setInfoMsg(`Saved thumbnail frame (.PNG) at ${playheadTimeSec.toFixed(1)}s.`);
+        setInfoMsg(`Saved thumbnail frame (.PNG) at ${capSec.toFixed(1)}s.`);
       }, 'image/png');
     } catch {
       setErrorMsg('Could not capture thumbnail frame.');
@@ -2114,13 +2478,26 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
     return () => window.removeEventListener('keydown', onKeyDown);
   });
 
-  // Save Project to IndexedDB
-  const handleSaveProject = async () => {
-    const proj: StoredVideoProject = {
+  const buildCurrentProjectPayload = (extra: Partial<StoredVideoProject> = {}): StoredVideoProject => {
+    const existing = savedProjects.find((p) => p.id === currentProjectId);
+    const sourceBlob =
+      videoBlobRef.current && videoBlobRef.current.size <= MAX_IDB_SOURCE_VIDEO_BYTES
+        ? videoBlobRef.current
+        : existing?.videoBlob;
+    return {
       id: currentProjectId || `proj-${Date.now()}`,
       title: projectTitle,
       videoFileName: videoFileName || 'video.mp4',
       updatedAt: new Date().toISOString(),
+      durationSec: Math.max(0.5, totalTimelineDuration || videoDurationSec || 1),
+      videoBlob: sourceBlob,
+      videoMimeType:
+        videoBlobRef.current && videoBlobRef.current.size <= MAX_IDB_SOURCE_VIDEO_BYTES
+          ? videoBlobRef.current.type || 'video/mp4'
+          : existing?.videoMimeType,
+      exportedVideoBlob: existing?.exportedVideoBlob,
+      exportedMimeType: existing?.exportedMimeType,
+      exportedAt: existing?.exportedAt,
       segments,
       effects: {
         ...effects,
@@ -2135,9 +2512,17 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
       },
       captions,
       burnSubtitles,
+      ...extra,
     };
+  };
 
-    const res = await saveVideoProjectToIdb(proj);
+  // Save Project to IndexedDB
+  const handleSaveProject = async () => {
+    const proj = buildCurrentProjectPayload();
+    let res = await saveVideoProjectToIdb(proj);
+    if (!res.ok && res.quotaExceeded && proj.videoBlob) {
+      res = await saveVideoProjectToIdb({...proj, videoBlob: undefined, videoMimeType: undefined});
+    }
     if (res.ok) {
       setCurrentProjectId(proj.id);
       const projs = await loadVideoProjectsFromIdb();
@@ -2149,8 +2534,10 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
     }
   };
 
-  const handleLoadProject = (proj: StoredVideoProject) => {
+  const handleLoadProject = useCallback((proj: StoredVideoProject) => {
     setCurrentProjectId(proj.id);
+    setProjectTitle(proj.title);
+    if (proj.videoFileName) setVideoFileName(proj.videoFileName);
     setSegments(
       proj.segments.map((s, idx) => ({
         id: s.id || `seg-${idx}`,
@@ -2170,8 +2557,66 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
     if (proj.audioMix.voiceTakeId) setSelectedVoiceTakeId(proj.audioMix.voiceTakeId);
     setCaptions(proj.captions || []);
     setBurnSubtitles(proj.burnSubtitles);
-    setInfoMsg(tKey(uiLanguage, 'videoEditor.projectLoaded', {title: proj.title}));
-  };
+
+    const mediaBlob = proj.videoBlob || proj.exportedVideoBlob;
+    if (mediaBlob && mediaBlob.size > 0) {
+      videoBlobRef.current = mediaBlob;
+      const nextUrl = URL.createObjectURL(mediaBlob);
+      setVideoUrl((prevUrl) => {
+        if (prevUrl) URL.revokeObjectURL(prevUrl);
+        return nextUrl;
+      });
+      if (proj.durationSec && proj.durationSec > 0) {
+        setVideoDurationSec(proj.durationSec);
+      }
+      if (mediaBlob.size <= MAX_AUDIO_DECODE_BYTES) {
+        const ctx = new AudioContext();
+        void mediaBlob
+          .arrayBuffer()
+          .then((ab) => ctx.decodeAudioData(ab.slice(0)))
+          .then((decoded) => {
+            setBackingAudioBuffer(decoded);
+            setVideoDurationSec(Math.max(0.5, decoded.duration));
+            const mono = decoded.getChannelData(0);
+            setVideoLipWindows(detectLipActivityWindows(mono, decoded.sampleRate, 0.05, 0.015));
+          })
+          .catch(() => {
+            setBackingAudioBuffer(null);
+          })
+          .finally(() => {
+            void ctx.close();
+          });
+      }
+    }
+
+    if (mediaBlob && mediaBlob.size > 0) {
+      setInfoMsg(tKey(uiLanguage, 'videoEditor.projectLoaded', {title: proj.title}));
+    } else if (!videoUrl) {
+      setInfoMsg(
+        `${tKey(uiLanguage, 'videoEditor.projectLoaded', {title: proj.title})} — ${savedMediaCopy.noVideoMediaYet}`,
+      );
+    } else {
+      setInfoMsg(tKey(uiLanguage, 'videoEditor.projectLoaded', {title: proj.title}));
+    }
+  }, [uiLanguage, savedMediaCopy.noVideoMediaYet, videoUrl]);
+
+  // Auto-load project when navigated here from Progress -> Saved Videos Vault
+  useEffect(() => {
+    if (!selectedProjectId) return;
+    let cancelled = false;
+    void loadVideoProjectsFromIdb().then((projs) => {
+      if (cancelled) return;
+      setSavedProjects(projs);
+      const found = projs.find((p) => p.id === selectedProjectId);
+      if (found) {
+        handleLoadProject(found);
+      }
+      onProjectLoadedFromExternal?.();
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedProjectId, handleLoadProject, onProjectLoadedFromExternal]);
 
   const handleDeleteProject = async (id: string) => {
     await deleteVideoProjectFromIdb(id);
@@ -2338,6 +2783,52 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
               ))}
             </select>
 
+            {selectedVoiceTakeId && (
+              <button
+                type="button"
+                onClick={() => handleToggleSavedAudioPreview(selectedVoiceTakeId)}
+                className={`min-h-[36px] inline-flex items-center gap-1.5 rounded-lg px-3 text-xs font-bold whitespace-nowrap ${
+                  previewingAudioId === selectedVoiceTakeId && previewingAudioUrl
+                    ? 'bg-amber-400 text-slate-950'
+                    : 'border border-emerald-400/45 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-100'
+                }`}
+              >
+                {previewingAudioId === selectedVoiceTakeId && previewingAudioUrl ? (
+                  <Pause className="w-3.5 h-3.5" aria-hidden="true" />
+                ) : (
+                  <Play className="w-3.5 h-3.5" aria-hidden="true" />
+                )}
+                <span>
+                  {previewingAudioId === selectedVoiceTakeId && previewingAudioUrl
+                    ? t.pauseTakeBtn
+                    : t.playTakeBtn}
+                </span>
+              </button>
+            )}
+
+            {!selectedVoiceTakeId && voiceoverAudioBuffer && (
+              <button
+                type="button"
+                onClick={() => handleToggleSavedAudioPreview('__uploaded__')}
+                className={`min-h-[36px] inline-flex items-center gap-1.5 rounded-lg px-3 text-xs font-bold whitespace-nowrap ${
+                  previewingAudioId === '__uploaded__' && previewingAudioUrl
+                    ? 'bg-amber-400 text-slate-950'
+                    : 'border border-emerald-400/45 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-100'
+                }`}
+              >
+                {previewingAudioId === '__uploaded__' && previewingAudioUrl ? (
+                  <Pause className="w-3.5 h-3.5" aria-hidden="true" />
+                ) : (
+                  <Play className="w-3.5 h-3.5" aria-hidden="true" />
+                )}
+                <span>
+                  {previewingAudioId === '__uploaded__' && previewingAudioUrl
+                    ? t.pauseTakeBtn
+                    : t.playTakeBtn}
+                </span>
+              </button>
+            )}
+
             <input
               ref={voiceInputRef}
               id="video-paired-voice-upload"
@@ -2379,6 +2870,27 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
             )}
           </div>
         </div>
+
+        {(previewingAudioId === selectedVoiceTakeId || previewingAudioId === '__uploaded__') &&
+          previewingAudioUrl && (
+            <div className="rounded-lg border border-emerald-400/35 bg-[#090E1A]/90 px-3 py-2 flex items-center gap-3">
+              <audio
+                controls
+                autoPlay
+                src={previewingAudioUrl}
+                onEnded={revokeInlineAudioPreview}
+                className="w-full h-8"
+              />
+              <button
+                type="button"
+                aria-label={savedMediaCopy.closePreview}
+                onClick={revokeInlineAudioPreview}
+                className="shrink-0 rounded-md border border-slate-700 bg-slate-800 hover:bg-slate-700 p-1.5 text-slate-200"
+              >
+                <X className="w-3.5 h-3.5" aria-hidden="true" />
+              </button>
+            </div>
+          )}
 
         {voiceoverAudioBuffer && (
           <div className="pt-2 border-t border-white/[0.07] grid grid-cols-1 md:grid-cols-3 gap-3 items-center text-xs">
@@ -2539,8 +3051,8 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
                 />
                 <canvas
                   ref={previewCanvasRef}
-                  width={canvasDimensions.width}
-                  height={canvasDimensions.height}
+                  width={previewDimensions.width}
+                  height={previewDimensions.height}
                   className="h-full w-full object-contain cursor-pointer"
                   onClick={() => void handleTogglePlay()}
                 />
@@ -2557,6 +3069,46 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
                     {tKey(uiLanguage, 'videoEditor.noVideoLoadedDesc')}
                   </p>
                 </div>
+                {(savedProjects.length > 0 || storedRecordings.length > 0) && (
+                  <div className="relative z-10 flex flex-wrap items-center justify-center gap-2 pt-1">
+                    {savedProjects.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setActiveTabSection('projects');
+                          setSavedMediaSubTab('videos');
+                          window.setTimeout(() => {
+                            projectsPanelRef.current?.scrollIntoView({behavior: 'smooth', block: 'nearest'});
+                          }, 40);
+                        }}
+                        className="min-h-[34px] inline-flex items-center gap-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 px-3 py-1.5 vf-font-montserrat text-xs font-extrabold vf-ink-dark"
+                      >
+                        <Video className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>
+                          {savedMediaCopy.savedVideosTab} ({formatLocaleNumber(uiLanguage, savedProjects.length)})
+                        </span>
+                      </button>
+                    )}
+                    {storedRecordings.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setActiveTabSection('projects');
+                          setSavedMediaSubTab('audio');
+                          window.setTimeout(() => {
+                            projectsPanelRef.current?.scrollIntoView({behavior: 'smooth', block: 'nearest'});
+                          }, 40);
+                        }}
+                        className="min-h-[34px] inline-flex items-center gap-1.5 rounded-lg border border-sky-400/50 bg-sky-500/20 hover:bg-sky-500/30 px-3 py-1.5 vf-font-montserrat text-xs font-bold text-sky-100"
+                      >
+                        <AudioLines className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>
+                          {savedMediaCopy.savedAudioTab} ({formatLocaleNumber(uiLanguage, storedRecordings.length)})
+                        </span>
+                      </button>
+                    )}
+                  </div>
+                )}
               </div>
             )}
           </div>
@@ -2618,8 +3170,8 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
             </div>
 
             <div className="vf-text-plate-compact flex items-center gap-3">
-              <div className={`${stageTypo.valueClass} text-xs`}>
-                <span className="vf-ink-warm font-bold">{playheadTimeSec.toFixed(2)}s</span> / {totalTimelineDuration.toFixed(2)}s
+              <div className={`${stageTypo.valueClass} text-xs tabular-nums`}>
+                <span ref={playheadTextRef} className="vf-ink-warm font-bold">{playheadTimeSec.toFixed(2)}s</span> / {totalTimelineDuration.toFixed(2)}s
               </div>
               <div className="flex items-center gap-1">
                 <button
@@ -2650,6 +3202,7 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
               {tKey(uiLanguage, 'videoEditor.seekPlayheadAria')}
             </label>
             <input
+              ref={playheadRangeRef}
               id="video-playhead-scrubber"
               name="videoPlayheadScrubber"
               type="range"
@@ -3937,10 +4490,10 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
             </div>
           )}
 
-          {/* TAB 5: SAVED PROJECTS (IndexedDB) */}
+          {/* TAB 5: SAVED PROJECTS & SAVED AUDIO/VIDEO PLAYER (IndexedDB) */}
           {activeTabSection === 'projects' && (
-            <div className="space-y-4">
-              <div className="vf-text-plate-compact flex items-center justify-between">
+            <div ref={projectsPanelRef} className="space-y-4">
+              <div className="vf-text-plate-compact flex flex-wrap items-center justify-between gap-2">
                 <span className={`${getCardTypography('video_editor', 7).titleClass} text-base font-bold`}>
                   {tKey(uiLanguage, 'videoEditor.savedProjectsHeading')}
                 </span>
@@ -3954,68 +4507,305 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
                 </button>
               </div>
 
-              <div className="space-y-2">
-                <label htmlFor="video-project-title" className="block text-xs vf-font-raleway font-semibold vf-ink-light">
-                  {tKey(uiLanguage, 'videoEditor.projectTitleLabel')}
-                </label>
-                <input
-                  id="video-project-title"
-                  name="projectTitle"
-                  type="text"
-                  value={projectTitle}
-                  onChange={(e) => setProjectTitle(e.target.value)}
-                  className="w-full rounded-lg border border-slate-700 bg-[#090C12] px-3 py-1.5 text-xs vf-ink-white vf-font-poppins"
-                />
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setSavedMediaSubTab('videos')}
+                  aria-pressed={savedMediaSubTab === 'videos'}
+                  className={`min-h-[34px] inline-flex items-center gap-1.5 rounded-lg border px-3 py-1 vf-font-montserrat text-xs font-bold transition-colors ${
+                    savedMediaSubTab === 'videos'
+                      ? 'border-amber-400/70 bg-amber-500/20 text-amber-100'
+                      : 'border-slate-700 bg-[#090C12] text-slate-300 hover:text-white'
+                  }`}
+                >
+                  <Film className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>
+                    {savedMediaCopy.savedVideosTab} ({formatLocaleNumber(uiLanguage, savedProjects.length)})
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSavedMediaSubTab('audio')}
+                  aria-pressed={savedMediaSubTab === 'audio'}
+                  className={`min-h-[34px] inline-flex items-center gap-1.5 rounded-lg border px-3 py-1 vf-font-montserrat text-xs font-bold transition-colors ${
+                    savedMediaSubTab === 'audio'
+                      ? 'border-sky-400/70 bg-sky-500/20 text-sky-100'
+                      : 'border-slate-700 bg-[#090C12] text-slate-300 hover:text-white'
+                  }`}
+                >
+                  <AudioLines className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>
+                    {savedMediaCopy.savedAudioTab} ({formatLocaleNumber(uiLanguage, storedRecordings.length)})
+                  </span>
+                </button>
               </div>
 
-              <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
-                {savedProjects.length === 0 ? (
-                  <p className="vf-text-plate-compact text-xs vf-ink-light py-3 text-center">
-                    {tKey(uiLanguage, 'videoEditor.noSavedProjects')}
-                  </p>
-                ) : (
-                  savedProjects.map((p, idx) => {
-                    const projTypo = getCardTypography('video_editor', 4 + idx);
-                    return (
-                    <div
-                      key={p.id}
-                      data-cosmic-theme="aurora-calm"
-                      className="rounded-lg border border-white/[0.08] vf-cosmic-subcard p-3 flex items-center justify-between text-xs"
-                    >
-                      <CosmicSceneBackdrop variant="video_projects_vault" accentIndex={idx} />
-                      <div className="vf-text-plate-compact">
-                        <p className={`${projTypo.titleClass} font-bold`}>{p.title}</p>
-                        <p className={`${projTypo.valueClass} text-[11px] vf-ink-light`}>
-                          {p.segments.length} clips · {new Date(p.updatedAt).toLocaleDateString()}
-                        </p>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => handleLoadProject(p)}
-                          className="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 vf-ink-warm vf-font-montserrat font-bold"
+              {savedMediaSubTab === 'videos' && (
+                <>
+                  <div className="space-y-2">
+                    <label htmlFor="video-project-title" className="block text-xs vf-font-raleway font-semibold vf-ink-light">
+                      {tKey(uiLanguage, 'videoEditor.projectTitleLabel')}
+                    </label>
+                    <input
+                      id="video-project-title"
+                      name="projectTitle"
+                      type="text"
+                      value={projectTitle}
+                      onChange={(e) => setProjectTitle(e.target.value)}
+                      className="w-full rounded-lg border border-slate-700 bg-[#090C12] px-3 py-1.5 text-xs vf-ink-white vf-font-poppins"
+                    />
+                  </div>
+
+                  <div className="space-y-2.5 max-h-[420px] overflow-y-auto pr-1">
+                    {savedProjects.length === 0 ? (
+                      <p className="vf-text-plate-compact text-xs vf-ink-light py-3 text-center">
+                        {tKey(uiLanguage, 'videoEditor.noSavedProjects')}
+                      </p>
+                    ) : (
+                      savedProjects.map((p, idx) => {
+                        const projTypo = getCardTypography('video_editor', 4 + idx);
+                        const hasExported = Boolean(p.exportedVideoBlob && p.exportedVideoBlob.size > 0);
+                        const hasOriginal = Boolean(p.videoBlob && p.videoBlob.size > 0);
+                        const hasPlayable = hasExported || hasOriginal;
+                        const isWatching = previewingVideoId === p.id && Boolean(previewingVideoUrl);
+                        return (
+                          <div
+                            key={p.id}
+                            data-cosmic-theme="aurora-calm"
+                            className="rounded-lg border border-white/[0.08] vf-cosmic-subcard p-3 space-y-2.5 text-xs"
+                          >
+                            <CosmicSceneBackdrop variant="video_projects_vault" accentIndex={idx} />
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  hasPlayable ? handleToggleSavedVideoPreview(p) : handleLoadProject(p)
+                                }
+                                className="vf-text-plate-compact text-start min-w-0 flex-1 hover:ring-1 hover:ring-amber-400/40 transition-all"
+                              >
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  <p className={`${projTypo.titleClass} font-bold truncate`}>{p.title}</p>
+                                  <span
+                                    className={`rounded border px-1.5 py-0.5 text-[10px] vf-font-montserrat font-bold ${
+                                      hasExported
+                                        ? 'border-emerald-400/40 bg-emerald-500/15 text-emerald-200'
+                                        : hasOriginal
+                                          ? 'border-sky-400/40 bg-sky-500/15 text-sky-200'
+                                          : 'border-amber-400/35 bg-amber-500/10 text-amber-200'
+                                    }`}
+                                  >
+                                    {hasExported
+                                      ? savedMediaCopy.exportedBadge
+                                      : hasOriginal
+                                        ? savedMediaCopy.savedClipBadge
+                                        : savedMediaCopy.timelineBadge}
+                                  </span>
+                                </div>
+                                <p className={`${projTypo.valueClass} text-[11px] vf-ink-light`}>
+                                  {p.videoFileName} · {p.segments.length} clips ·{' '}
+                                  {formatLocaleDate(uiLanguage, p.updatedAt, {month: 'short', day: 'numeric'})}
+                                </p>
+                              </button>
+
+                              <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                                {hasPlayable && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleToggleSavedVideoPreview(p)}
+                                    className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded font-bold vf-font-montserrat ${
+                                      isWatching
+                                        ? 'bg-slate-700 text-white'
+                                        : 'bg-amber-500 hover:bg-amber-400 text-slate-950'
+                                    }`}
+                                  >
+                                    {isWatching ? (
+                                      <X className="w-3.5 h-3.5" aria-hidden="true" />
+                                    ) : (
+                                      <Video className="w-3.5 h-3.5" aria-hidden="true" />
+                                    )}
+                                    <span>{isWatching ? savedMediaCopy.closePreview : savedMediaCopy.watchVideo}</span>
+                                  </button>
+                                )}
+                                {hasPlayable && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleDownloadSavedVideo(p)}
+                                    aria-label={savedMediaCopy.downloadBtn}
+                                    className="inline-flex items-center gap-1 px-2 py-1.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-100 font-semibold"
+                                  >
+                                    <Download className="w-3.5 h-3.5" aria-hidden="true" />
+                                  </button>
+                                )}
+                                <button
+                                  type="button"
+                                  onClick={() => handleLoadProject(p)}
+                                  className="px-2.5 py-1.5 rounded bg-slate-800 hover:bg-slate-700 vf-ink-warm vf-font-montserrat font-bold"
+                                >
+                                  {tKey(uiLanguage, 'videoEditor.loadBtn')}
+                                </button>
+                                <button
+                                  type="button"
+                                  aria-label={t.deleteBtn}
+                                  onClick={() => void handleDeleteProject(p.id)}
+                                  className="p-1.5 rounded hover:bg-red-950/40 text-red-400"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                                </button>
+                              </div>
+                            </div>
+
+                            {isWatching && previewingVideoUrl && (
+                              <div className="pt-2 border-t border-white/[0.08] space-y-2">
+                                {hasExported && hasOriginal && (
+                                  <div className="flex flex-wrap items-center gap-1.5">
+                                    <button
+                                      type="button"
+                                      onClick={() => handleToggleSavedVideoPreview(p, 'exported')}
+                                      className={`rounded px-2 py-0.5 text-[11px] font-semibold ${
+                                        previewingVideoMode === 'exported'
+                                          ? 'bg-emerald-500/25 border border-emerald-400/50 text-emerald-100'
+                                          : 'bg-slate-800 border border-slate-700 text-slate-300'
+                                      }`}
+                                    >
+                                      {savedMediaCopy.exportedMix}
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleToggleSavedVideoPreview(p, 'original')}
+                                      className={`rounded px-2 py-0.5 text-[11px] font-semibold ${
+                                        previewingVideoMode === 'original'
+                                          ? 'bg-sky-500/25 border border-sky-400/50 text-sky-100'
+                                          : 'bg-slate-800 border border-slate-700 text-slate-300'
+                                      }`}
+                                    >
+                                      {savedMediaCopy.originalClip}
+                                    </button>
+                                  </div>
+                                )}
+                                <video
+                                  controls
+                                  autoPlay
+                                  playsInline
+                                  src={previewingVideoUrl}
+                                  className="w-full max-h-64 rounded-lg bg-black border border-white/10"
+                                />
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })
+                    )}
+                  </div>
+                </>
+              )}
+
+              {savedMediaSubTab === 'audio' && (
+                <div className="space-y-2.5 max-h-[420px] overflow-y-auto pr-1">
+                  {storedRecordings.length === 0 ? (
+                    <p className="vf-text-plate-compact text-xs vf-ink-light py-4 text-center">
+                      {savedMediaCopy.noSavedAudioYet}
+                    </p>
+                  ) : (
+                    storedRecordings.map((rec, idx) => {
+                      const audioTypo = getCardTypography('video_editor', 4 + idx);
+                      const isPlayingItem = previewingAudioId === rec.id && Boolean(previewingAudioUrl);
+                      const isSelected = selectedVoiceTakeId === rec.id;
+                      return (
+                        <div
+                          key={rec.id}
+                          data-cosmic-theme="cyan-wave"
+                          className="rounded-lg border border-white/[0.08] vf-cosmic-subcard p-3 space-y-2.5 text-xs"
                         >
-                          {tKey(uiLanguage, 'videoEditor.loadBtn')}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => void handleDeleteProject(p.id)}
-                          className="p-1 rounded hover:bg-red-950/40 text-red-400"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    </div>
-                    );
-                  })
-                )}
-              </div>
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <button
+                              type="button"
+                              onClick={() => handleToggleSavedAudioPreview(rec.id)}
+                              className="vf-text-plate-compact text-start min-w-0 flex-1 hover:ring-1 hover:ring-sky-400/40 transition-all"
+                            >
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <p className={`${audioTypo.titleClass} font-bold truncate`}>{rec.title}</p>
+                                <span className="rounded border border-sky-400/35 bg-sky-500/15 px-1.5 py-0.5 text-[10px] vf-font-montserrat font-bold text-sky-200 tabular-nums">
+                                  {formatLocaleSeconds(uiLanguage, rec.durationSec || 0)}
+                                </span>
+                                {isSelected && (
+                                  <span className="rounded border border-emerald-400/40 bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-bold text-emerald-200">
+                                    {savedMediaCopy.activeBadge}
+                                  </span>
+                                )}
+                              </div>
+                              <p className={`${audioTypo.valueClass} text-[11px] vf-ink-light`}>
+                                {formatLocaleDate(uiLanguage, rec.timestamp, {
+                                  month: 'short',
+                                  day: 'numeric',
+                                  hour: '2-digit',
+                                  minute: '2-digit',
+                                })}
+                              </p>
+                            </button>
+
+                            <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                              <button
+                                type="button"
+                                onClick={() => handleToggleSavedAudioPreview(rec.id)}
+                                className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded font-bold vf-font-montserrat ${
+                                  isPlayingItem
+                                    ? 'bg-amber-400 text-slate-950'
+                                    : 'bg-sky-500 hover:bg-sky-400 text-slate-950'
+                                }`}
+                              >
+                                {isPlayingItem ? (
+                                  <Pause className="w-3.5 h-3.5" aria-hidden="true" />
+                                ) : (
+                                  <Play className="w-3.5 h-3.5" aria-hidden="true" />
+                                )}
+                                <span>{isPlayingItem ? t.pauseTakeBtn : t.playTakeBtn}</span>
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={() => handleDownloadSavedAudio(rec)}
+                                aria-label={savedMediaCopy.downloadBtn}
+                                className="inline-flex items-center gap-1 px-2 py-1.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-100"
+                              >
+                                <Download className="w-3.5 h-3.5" aria-hidden="true" />
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={() => handleSelectVoiceTake(rec.id)}
+                                className="px-2.5 py-1.5 rounded border border-emerald-400/35 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-100 font-bold vf-font-montserrat"
+                              >
+                                {savedMediaCopy.useTakeBtn}
+                              </button>
+                            </div>
+                          </div>
+
+                          {isPlayingItem && previewingAudioUrl && (
+                            <div className="pt-2 border-t border-white/[0.08]">
+                              <audio
+                                controls
+                                autoPlay
+                                src={previewingAudioUrl}
+                                onEnded={revokeInlineAudioPreview}
+                                className="w-full h-8"
+                              />
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+              )}
             </div>
           )}
           {/* TAB 6: SFX & MUSIC FAVORITES VAULT (Inside Video Editor) */}
           {activeTabSection === 'sfx_music' && (
             <div className="max-h-[540px] overflow-y-auto pr-1">
-              <MusicEffectsView uiLanguage={uiLanguage} />
+              <MusicEffectsView
+                uiLanguage={uiLanguage}
+                onAttachAudioToVideo={(payload) => void handleAttachSfxMusicToVideo(payload)}
+              />
             </div>
           )}
           </div>

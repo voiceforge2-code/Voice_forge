@@ -360,11 +360,20 @@ export async function getIdbStorageEstimate(): Promise<{usageMb: number; quotaMb
   }
 }
 
+export const MAX_IDB_SOURCE_VIDEO_BYTES = 25 * 1024 * 1024;
+export const MAX_IDB_EXPORT_VIDEO_BYTES = 45 * 1024 * 1024;
+
 export interface StoredVideoProject {
   id: string;
   title: string;
   videoFileName: string;
   updatedAt: string;
+  durationSec?: number;
+  videoBlob?: Blob;
+  videoMimeType?: string;
+  exportedVideoBlob?: Blob;
+  exportedMimeType?: string;
+  exportedAt?: string;
   segments: Array<{
     id: string;
     name: string;

@@ -10,6 +10,8 @@ import {
   type DrillScene,
 } from '../data/voiceCatalog';
 import {localizeDefaultSceneIfKnown} from '../data/offlineLocalizedScenes';
+import {ENABLE_ADSENSE_SLOTS} from '../config/adConfig';
+import {AdCooldownModal} from './AdCooldownModal';
 import {
   formatLocaleNumber,
   formatLocaleSeconds,
@@ -603,6 +605,162 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = React.memo(({
           </div>
         )}
       </section>
+
+      {/* Reserved Future AdSense Slot Spacer (prevents any overlap with interactive studio buttons) */}
+      {ENABLE_ADSENSE_SLOTS && (
+        <aside
+          aria-label="Sponsored placement"
+          className="my-6 min-h-[100px] rounded-xl border border-white/10 bg-[#070A12]/60 flex items-center justify-center text-xs text-slate-400"
+        >
+          Ad placement container
+        </aside>
+      )}
+      <AdCooldownModal isOpen={false} onComplete={() => {}} />
+
+      {/* Rich Editorial & SEO Guide Section (Always visible in HTML DOM for users & AdSense review) */}
+      <article
+        aria-labelledby="seo-what-is-voiceforge"
+        className="mt-8 space-y-8 rounded-2xl border border-white/[0.08] bg-[#070B14]/90 p-5 sm:p-8 text-slate-200"
+      >
+        {/* What is VoiceForge? */}
+        <section className="space-y-3">
+          <h2 id="seo-what-is-voiceforge" className="text-2xl sm:text-3xl font-bold text-white">
+            What is VoiceForge?
+          </h2>
+          <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
+            VoiceForge (voice-forge.in) is a free, browser-first voice-over, multilingual dubbing, and audio post-production workstation built for solo creators, Hindi and regional dubbing artists, podcast hosts, narrators, and video editors. Instead of forcing creators to jump between separate apps for voice recording, noise reduction, vocal stem separation, script timing, and video mixing, VoiceForge brings every essential studio tool together inside one fast, privacy-respecting web application powered by the native Web Audio API.
+          </p>
+          <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
+            Whether you are rehearsing dramatic anime dialogues, tightening timing for YouTube documentary narration, removing original vocals from a clip to lay down your own voice, or fine-tuning EQ and compression before exporting a broadcast-ready track, VoiceForge runs directly inside your desktop or mobile browser without requiring heavy desktop software installations.
+          </p>
+        </section>
+
+        {/* How It Works (3 Simple Steps) */}
+        <section aria-labelledby="seo-how-it-works" className="space-y-4">
+          <h2 id="seo-how-it-works" className="text-xl sm:text-2xl font-bold text-amber-200">
+            How It Works in 3 Simple Steps
+          </h2>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="rounded-xl border border-white/[0.08] bg-[#0D1322]/90 p-4 space-y-2">
+              <div className="text-xs font-bold uppercase tracking-wider text-sky-300">
+                Step 1 · Record or Upload
+              </div>
+              <h3 className="text-base font-bold text-white">Capture Fresh Audio or Import Media</h3>
+              <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                Open the Dubbing Studio to record straight from your microphone using timed cue cards in 45 languages, or import an existing WAV, MP3, or MP4 clip directly from your device into the Voice or Video Editor.
+              </p>
+            </div>
+            <div className="rounded-xl border border-white/[0.08] bg-[#0D1322]/90 p-4 space-y-2">
+              <div className="text-xs font-bold uppercase tracking-wider text-emerald-300">
+                Step 2 · Polish &amp; Sync
+              </div>
+              <h3 className="text-base font-bold text-white">Apply Studio DSP, Stems &amp; Lip-Sync</h3>
+              <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                Trim silence cleanly, normalize levels to -1 dB, shape your tone with 13 real-time audio controls (pitch, formant, EQ, noise gate, compressor, de-esser), isolate vocals from background music, and align voice timing automatically against video speech cues.
+              </p>
+            </div>
+            <div className="rounded-xl border border-white/[0.08] bg-[#0D1322]/90 p-4 space-y-2">
+              <div className="text-xs font-bold uppercase tracking-wider text-amber-300">
+                Step 3 · Export &amp; Publish
+              </div>
+              <h3 className="text-base font-bold text-white">Download Ready-to-Use Masters</h3>
+              <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                Export lossless WAV or compact MP3 vocal tracks, save standalone SRT or WebVTT subtitle files, capture PNG video thumbnails, or render complete multi-track WebM videos with burned-in captions and auto-ducked background music.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        {/* Key Features */}
+        <section aria-labelledby="seo-key-features" className="space-y-4">
+          <h2 id="seo-key-features" className="text-xl sm:text-2xl font-bold text-sky-200">
+            Key Studio Features for Voice &amp; Video Creators
+          </h2>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="rounded-xl border border-white/[0.07] bg-[#0B101D] p-4 space-y-1.5">
+              <h3 className="text-sm sm:text-base font-bold text-white">
+                Hindi &amp; 45-Language Dubbing Practice
+              </h3>
+              <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                Switch your interface language independently from your practice script language. Rehearse Hindi, Hinglish, English, Spanish, Japanese, Korean, Arabic, and 38 other languages with syllable-paced cue bars and live microphone level monitoring.
+              </p>
+            </div>
+            <div className="rounded-xl border border-white/[0.07] bg-[#0B101D] p-4 space-y-1.5">
+              <h3 className="text-sm sm:text-base font-bold text-white">
+                Pro Vocal Effects &amp; Stem Separation
+              </h3>
+              <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                Cut awkward pauses with non-destructive Undo/Redo waveform trimming, dial in podcast warmth or trailer bass via one-click presets, and separate center vocals from stereo instrumental tracks for clean re-dubbing.
+              </p>
+            </div>
+            <div className="rounded-xl border border-white/[0.07] bg-[#0B101D] p-4 space-y-1.5">
+              <h3 className="text-sm sm:text-base font-bold text-white">
+                Multi-Track Video Mixing &amp; Auto-Ducking
+              </h3>
+              <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                Combine video footage, dubbed narration, and background music through a 3-bus mixer with automatic voice-priority BGM ducking, color grading presets, clip transitions, timed captions, and common SFX bookmarking.
+              </p>
+            </div>
+            <div className="rounded-xl border border-white/[0.07] bg-[#0B101D] p-4 space-y-1.5">
+              <h3 className="text-sm sm:text-base font-bold text-white">
+                Lightweight PWA for Budget Phones
+              </h3>
+              <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                Built with on-demand lazy loading and client-side Web Audio processing so VoiceForge starts smoothly even on low-memory 2 GB RAM Android devices and keeps your personal takes stored offline in IndexedDB.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        {/* Frequently Asked Questions (Always visible in DOM for users & AdSense review) */}
+        <section aria-labelledby="seo-faq" className="space-y-4">
+          <h2 id="seo-faq" className="text-xl sm:text-2xl font-bold text-emerald-200">
+            Frequently Asked Questions (FAQ)
+          </h2>
+          <div className="space-y-3">
+            <div className="rounded-xl border border-white/[0.07] bg-[#0B101D] p-4 space-y-1">
+              <h3 className="text-sm sm:text-base font-bold text-white">
+                1. Is VoiceForge free to use?
+              </h3>
+              <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                Yes. Core dubbing practice, microphone recording, waveform trimming, vocal effects, stem separation, multi-track video mixing, and WAV/MP3/WebM exports are free to use directly in your browser. Optional AI features use your own Bring Your Own Key (BYOK) API key so you stay in control of your usage.
+              </p>
+            </div>
+            <div className="rounded-xl border border-white/[0.07] bg-[#0B101D] p-4 space-y-1">
+              <h3 className="text-sm sm:text-base font-bold text-white">
+                2. Which browsers and devices are supported?
+              </h3>
+              <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                VoiceForge works on modern versions of Google Chrome, Microsoft Edge, Brave, Safari, and Firefox across Windows, macOS, Linux, and Android smartphones. For live microphone capture and PWA installation, always access the site over HTTPS.
+              </p>
+            </div>
+            <div className="rounded-xl border border-white/[0.07] bg-[#0B101D] p-4 space-y-1">
+              <h3 className="text-sm sm:text-base font-bold text-white">
+                3. What audio and video file formats does VoiceForge support?
+              </h3>
+              <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                You can import standard browser-playable audio files such as WAV, MP3, OGG, M4A, and FLAC, along with MP4 and WebM video clips. Finished projects export as lossless WAV, compressed MP3, WebM video, SRT/WebVTT subtitle files, and PNG frame thumbnails.
+              </p>
+            </div>
+            <div className="rounded-xl border border-white/[0.07] bg-[#0B101D] p-4 space-y-1">
+              <h3 className="text-sm sm:text-base font-bold text-white">
+                4. How is my voice and audio privacy handled?
+              </h3>
+              <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                Your microphone captures audio strictly while recording is active, and DSP effects, stem separation, and video rendering run locally inside your browser. Saved studio takes and drafts remain on your own device via IndexedDB and localStorage rather than being uploaded to any public server.
+              </p>
+            </div>
+            <div className="rounded-xl border border-white/[0.07] bg-[#0B101D] p-4 space-y-1">
+              <h3 className="text-sm sm:text-base font-bold text-white">
+                5. Can I export edited audio and dubbed videos for YouTube or Reels?
+              </h3>
+              <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                Yes. All exported WAV, MP3, SRT, WebVTT, PNG, and WebM files download straight to your device storage and include zero watermarks, making them ready for YouTube, Instagram Reels, podcasts, client voice-over auditions, and educational lessons.
+              </p>
+            </div>
+          </div>
+        </section>
+      </article>
     </div>
   );
 });

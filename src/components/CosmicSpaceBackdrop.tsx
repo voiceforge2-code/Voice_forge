@@ -193,13 +193,15 @@ function buildPlanetsOffscreenLayer(w: number, h: number): HTMLCanvasElement | n
   return off;
 }
 
-export const CosmicSpaceBackdrop: React.FC<{paused?: boolean}> = React.memo(
-  ({paused = false}) => {
+export const CosmicSpaceBackdrop: React.FC<{paused?: boolean; staticMode?: boolean}> = React.memo(
+  ({paused = false, staticMode = false}) => {
     const canvasRef = useRef<HTMLCanvasElement | null>(null);
     const videoRef = useRef<HTMLVideoElement | null>(null);
     const pausedRef = useRef<boolean>(paused);
+    const staticModeRef = useRef<boolean>(staticMode);
     const resumeLoopRef = useRef<(() => void) | null>(null);
     pausedRef.current = paused;
+    staticModeRef.current = staticMode;
 
     useEffect(() => {
       const video = videoRef.current;
@@ -208,12 +210,12 @@ export const CosmicSpaceBackdrop: React.FC<{paused?: boolean}> = React.memo(
           video.pause();
         }
       } else {
-        if (video && video.paused) {
+        if (video && video.paused && !staticMode) {
           void video.play().catch(() => {});
         }
         resumeLoopRef.current?.();
       }
-    }, [paused]);
+    }, [paused, staticMode]);
 
     useEffect(() => {
       if (typeof window === 'undefined') return;
@@ -302,7 +304,7 @@ export const CosmicSpaceBackdrop: React.FC<{paused?: boolean}> = React.memo(
       };
 
       const onPointerMove = (e: PointerEvent) => {
-        if (pausedRef.current) return;
+        if (pausedRef.current || staticModeRef.current || isLowEnd) return;
         pointerTargetX = (e.clientX / Math.max(1, width) - 0.5) * 2;
         pointerTargetY = (e.clientY / Math.max(1, height) - 0.5) * 2;
         if (e.pointerType === 'touch') return;
@@ -321,7 +323,7 @@ export const CosmicSpaceBackdrop: React.FC<{paused?: boolean}> = React.memo(
         activeSurfaceEl = null;
       };
 
-      if (!reduced) {
+      if (!reduced && !isLowEnd) {
         window.addEventListener('pointermove', onPointerMove, {passive: true});
         window.addEventListener('pointercancel', onPointerLeaveWindow, {passive: true});
       }
@@ -335,23 +337,29 @@ export const CosmicSpaceBackdrop: React.FC<{paused?: boolean}> = React.memo(
         if (pausedRef.current) {
           return;
         }
-        if (!reduced && nowTs - lastRenderTs < (isLowEnd ? 50 : 32)) {
+        const freezeMotion = reduced || isLowEnd || staticModeRef.current;
+        if (!freezeMotion && nowTs - lastRenderTs < 36) {
           rafId = requestAnimationFrame(drawFrame);
           return;
         }
         lastRenderTs = nowTs;
 
-        const dt = Math.min(0.06, Math.max(0.01, (nowTs - lastTs) / 1000));
+        const dt = freezeMotion ? 0 : Math.min(0.06, Math.max(0.01, (nowTs - lastTs) / 1000));
         lastTs = nowTs;
 
-        if (document.hidden) {
+        if (document.hidden && !freezeMotion) {
           rafId = requestAnimationFrame(drawFrame);
           return;
         }
 
-        const damp = 1 - Math.exp(-5.0 * dt);
-        pointerX += (pointerTargetX - pointerX) * damp;
-        pointerY += (pointerTargetY - pointerY) * damp;
+        if (freezeMotion) {
+          pointerX = 0;
+          pointerY = 0;
+        } else {
+          const damp = 1 - Math.exp(-5.0 * dt);
+          pointerX += (pointerTargetX - pointerX) * damp;
+          pointerY += (pointerTargetY - pointerY) * damp;
+        }
 
         ctx.clearRect(0, 0, width, height);
 
@@ -419,19 +427,30 @@ export const CosmicSpaceBackdrop: React.FC<{paused?: boolean}> = React.memo(
           ctx.fillRect(sx - d * 0.5, sy - d * 0.5, d, d);
         }
 
-        if (!reduced && !pausedRef.current) {
+        if (!reduced && !isLowEnd && !staticModeRef.current && !pausedRef.current) {
           rafId = requestAnimationFrame(drawFrame);
         }
       };
 
       resumeLoopRef.current = () => {
-        if (reduced || pausedRef.current || rafId !== 0) return;
+        clearSurfaceTilt(activeSurfaceEl);
+        activeSurfaceEl = null;
+        if (pausedRef.current) return;
+        if (reduced || isLowEnd || staticModeRef.current) {
+          if (rafId) {
+            cancelAnimationFrame(rafId);
+            rafId = 0;
+          }
+          drawFrame(performance.now());
+          return;
+        }
+        if (rafId !== 0) return;
         lastTs = performance.now();
         lastRenderTs = 0;
         rafId = requestAnimationFrame(drawFrame);
       };
 
-      if (reduced) {
+      if (reduced || isLowEnd || staticModeRef.current) {
         drawFrame(performance.now());
       } else if (!pausedRef.current) {
         rafId = requestAnimationFrame(drawFrame);

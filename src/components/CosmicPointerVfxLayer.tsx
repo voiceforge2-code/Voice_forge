@@ -61,12 +61,14 @@ const PALETTES = {
   white: '248, 250, 252',
 };
 
-export const CosmicPointerVfxLayer: React.FC<{paused?: boolean}> = React.memo(
-  ({paused = false}) => {
+export const CosmicPointerVfxLayer: React.FC<{paused?: boolean; studioMode?: boolean}> = React.memo(
+  ({paused = false, studioMode = false}) => {
     const canvasRef = useRef<HTMLCanvasElement | null>(null);
     const pausedRef = useRef(paused);
+    const studioModeRef = useRef(studioMode);
     const clearEffectsRef = useRef<(() => void) | null>(null);
     pausedRef.current = paused;
+    studioModeRef.current = studioMode;
 
     useEffect(() => {
       if (paused) {
@@ -247,7 +249,7 @@ export const CosmicPointerVfxLayer: React.FC<{paused?: boolean}> = React.memo(
     };
 
     const onPointerMove = (e: PointerEvent) => {
-      if (isLowEnd || pausedRef.current || document.documentElement.dataset.vfTransitioning === 'true') return;
+      if (isLowEnd || studioModeRef.current || pausedRef.current || document.documentElement.dataset.vfTransitioning === 'true') return;
       const now = performance.now();
       if (now - lastMoveSpawnTs < 34) return;
       lastMoveSpawnTs = now;
@@ -283,7 +285,7 @@ export const CosmicPointerVfxLayer: React.FC<{paused?: boolean}> = React.memo(
     };
 
     const onInput = (e: Event) => {
-      if (pausedRef.current || document.documentElement.dataset.vfTransitioning === 'true') return;
+      if (isLowEnd || studioModeRef.current || pausedRef.current || document.documentElement.dataset.vfTransitioning === 'true') return;
       const target = e.target as HTMLInputElement | null;
       if (!target || target.type !== 'range') return;
       const now = performance.now();

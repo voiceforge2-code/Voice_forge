@@ -1008,6 +1008,16 @@ input[type="range"].studio-slider::-webkit-slider-thumb:hover {
   z-index: 1;
 }
 
+/* Inside heavy audio/video studios, keep visuals crisp while pausing ambient card Ken-Burns motion & 3D tilt repaints for lag-free editing */
+.vf-studio-active .vf-photo-artwork {
+  animation-play-state: paused !important;
+  filter: none;
+}
+
+.vf-studio-active .vf-cosmic-surface {
+  transform: none;
+}
+
 /* Preserve cursive ligatures & Indic vowel matras (CSS letter-spacing splits connected glyphs) */
 :is(:lang(ar), :lang(ur), :lang(fa), :lang(he), :lang(hi), :lang(mr), :lang(ne), :lang(bn), :lang(as), :lang(pa), :lang(gu), :lang(or), :lang(ta), :lang(te), :lang(kn), :lang(ml), :lang(si), :lang(th)) :is(h1, h2, h3, h4, .vf-font-bebas, .vf-font-oswald, .vf-font-raleway, .vf-font-montserrat, .vf-font-playfair, .vf-font-poppins, .vf-font-lobster, .vf-font-pacifico, .vf-font-abril, .vf-font-dancing, .vf-kicker-cosmic, .vf-stat-label-cosmic, .vf-heading-cosmic) {
   letter-spacing: 0 !important;

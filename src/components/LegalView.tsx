@@ -33,6 +33,7 @@ export const LegalView: React.FC<LegalViewProps> = ({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitNotice, setSubmitNotice] = useState<UiMessage>(null);
   const [submitError, setSubmitError] = useState<UiMessage>(null);
+  const [submitMailtoUrl, setSubmitMailtoUrl] = useState<string>('');
 
   const tabs: Array<{id: LegalSectionId; label: string}> = [
     {id: 'privacy', label: t.footerPrivacy},
@@ -46,6 +47,7 @@ export const LegalView: React.FC<LegalViewProps> = ({
     e.preventDefault();
     setSubmitNotice(null);
     setSubmitError(null);
+    setSubmitMailtoUrl('');
 
     if (!name.trim() || !email.trim() || !message.trim()) return;
 
@@ -60,8 +62,16 @@ export const LegalView: React.FC<LegalViewProps> = ({
           message: message.trim(),
         }),
       });
-      const data = (await res.json()) as {ok?: boolean; notice?: string; error?: string};
+      const data = (await res.json()) as {
+        ok?: boolean;
+        notice?: string;
+        error?: string;
+        mailtoUrl?: string;
+      };
       if (!res.ok || !data.ok) {
+        if (typeof data.mailtoUrl === 'string' && data.mailtoUrl.startsWith('mailto:')) {
+          setSubmitMailtoUrl(data.mailtoUrl);
+        }
         setSubmitError(data.error || msg('legal.submitError'));
         return;
       }
@@ -209,8 +219,16 @@ export const LegalView: React.FC<LegalViewProps> = ({
                   </span>
                 )}
                 {submitError && (
-                  <span role="alert" className="text-xs text-red-300">
-                    {resolveUiMessage(uiLanguage, submitError)}
+                  <span role="alert" className="text-xs text-red-300 space-x-2">
+                    <span>{resolveUiMessage(uiLanguage, submitError)}</span>
+                    {submitMailtoUrl && (
+                      <a
+                        href={submitMailtoUrl}
+                        className="underline font-bold text-amber-300 hover:text-amber-200"
+                      >
+                        Email support@voice-forge.in directly
+                      </a>
+                    )}
                   </span>
                 )}
               </div>

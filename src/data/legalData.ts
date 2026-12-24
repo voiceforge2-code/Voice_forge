@@ -33,6 +33,10 @@ export const LEGAL_DOCUMENTS: Record<LegalSectionId, LegalDocument> = {
         heading: '5. Personal Multi-Provider BYOK Keys & Third-Party AI Terms',
         body: 'VoiceForge ships with zero hardcoded developer AI keys. When you connect your own key (Google Gemini, Anthropic Claude, OpenAI, OpenRouter, Groq, or a custom OpenAI-compatible endpoint), your key stays locally in your browser and communicates directly over HTTPS with your chosen provider.',
       },
+      {
+        heading: '6. Cookies & Google AdSense Third-Party Advertising',
+        body: 'VoiceForge uses essential browser storage (localStorage and IndexedDB) to save your language choice, offline takes, and studio drafts. When Google AdSense is active on voice-forge.in, Google and third-party vendors may use cookies (including Google advertising cookies) to serve ads based on a user’s prior visits to this site or other websites. You may opt out of personalized advertising at any time by visiting Google Ad Settings (https://adssettings.google.com) or AboutAds (https://www.aboutads.info/choices/). Personalized tracking and targeted advertising are strictly disabled for users under 18.',
+      },
     ],
   },
   terms: {
@@ -76,11 +80,19 @@ export const LEGAL_DOCUMENTS: Record<LegalSectionId, LegalDocument> = {
   about: {
     id: 'about',
     title: 'About VoiceForge',
-    updatedAt: 'December 11, 2026',
+    updatedAt: 'December 24, 2026',
     sections: [
       {
         heading: 'Our Mission',
-        body: 'VoiceForge (voice-forge.in) equips voice actors, dubbing artists, multilingual narrators, and content creators with a complete browser-native Voice-Over & Dubbing Practice workstation.',
+        body: 'VoiceForge (voice-forge.in) was built to give voice-over artists, Hindi and multilingual dubbing creators, narrators, and independent video editors a complete browser-native audio workstation—without subscriptions, watermarks, or bulky desktop installs.',
+      },
+      {
+        heading: 'What Creators Can Do Here',
+        body: 'Inside one unified studio, creators can rehearse timed scripts in 45 languages, clean up voice recordings with studio EQ, noise gating, compression, and pitch tools, separate vocals from background music stems, sync dubbed narration against video clips, and export broadcast-ready WAV, MP3, WebM, SRT, and WebVTT files.',
+      },
+      {
+        heading: 'Built for Privacy & Accessibility',
+        body: 'All audio DSP and video compositing execute on-device via Web Audio API, keeping your studio takes and optional Bring Your Own Key (BYOK) AI credentials under your direct control.',
       },
     ],
   },
@@ -120,8 +132,8 @@ const LEGAL_DOCUMENTS_HI: Record<LegalSectionId, LegalDocument> = {
         body: 'वॉइस-ओवर रिकॉर्डिंग, वेवफ़ॉर्म एडिटिंग, वोकल रिमूवर और आयातित ऑडियो/वीडियो प्लेबैक Web Audio API के माध्यम से सीधे आपके डिवाइस पर चलते हैं।',
       },
       {
-        heading: '5. व्यक्तिगत BYOK API कुंजी सुरक्षा',
-        body: 'VoiceForge में कोई भी हार्डकोडेड डेवलपर AI कुंजी नहीं है। आपकी व्यक्तिगत Gemini, Claude, OpenAI या कस्टम कुंजी केवल आपके ब्राउज़र में स्थानीय रूप से सुरक्षित रहती है।',
+        heading: '5. व्यक्तिगत BYOK API कुंजी सुरक्षा और Google AdSense कुकीज़',
+        body: 'VoiceForge में कोई भी हार्डकोडेड डेवलपर AI कुंजी नहीं है। आपकी व्यक्तिगत Gemini, Claude, OpenAI या कस्टम कुंजी केवल आपके ब्राउज़र में स्थानीय रूप से सुरक्षित रहती है। जब voice-forge.in पर Google AdSense सक्रिय होता है, तो Google और तृतीय-पक्ष विक्रेता आपकी पिछली वेबसाइट विज़िट के आधार पर विज्ञापन दिखाने के लिए कुकीज़ का उपयोग कर सकते हैं। आप https://adssettings.google.com पर जाकर व्यक्तिगत विज्ञापन (personalized ads) कभी भी बंद कर सकते हैं।',
       },
     ],
   },
@@ -210,8 +222,8 @@ const LEGAL_DOCUMENTS_HINGLISH: Record<LegalSectionId, LegalDocument> = {
         body: 'Voice-over recording, waveform editing, Vocal Remover aur media playback Web Audio API se seedhe aapke device par chalte hain.',
       },
       {
-        heading: '5. Personal BYOK API Keys Security',
-        body: 'VoiceForge mein koi hardcoded developer AI key nahi hai. Aapki personal Gemini, Claude, OpenAI ya custom key aapke browser mein hi locally save rehti hai.',
+        heading: '5. Personal BYOK API Keys Security & Google AdSense Cookies',
+        body: 'VoiceForge mein koi hardcoded developer AI key nahi hai. Aapki personal Gemini, Claude, OpenAI ya custom key aapke browser mein hi locally save rehti hai. Jab voice-forge.in par Google AdSense active hota hai, tab Google aur third-party vendors cookies use karke relevant ads dikha sakte hain. Aap https://adssettings.google.com par jaakar personalized ads kabhi bhi opt-out kar sakte hain.',
       },
     ],
   },

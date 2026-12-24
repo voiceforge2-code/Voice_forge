@@ -147,11 +147,58 @@ export async function fetchManifestLibraryItems(): Promise<MusicLibraryItem[]> {
   }
 }
 
-export function playSynthPreview(preset: SynthPreviewPreset = 'pop'): {stop: () => void} {
-  const AudioCtx = window.AudioContext || (window as unknown as {webkitAudioContext?: typeof AudioContext}).webkitAudioContext;
-  if (!AudioCtx) return {stop: () => {}};
-  const ctx = new AudioCtx();
-  const now = ctx.currentTime;
+export async function renderSynthPresetToWavBlob(preset: SynthPreviewPreset = 'pop'): Promise<Blob> {
+  const sampleRate = 44100;
+  const durMap: Record<SynthPreviewPreset, number> = {
+    whoosh: 0.75,
+    pop: 0.25,
+    bass_drop: 1.5,
+    chord: 1.9,
+    boing: 0.7,
+    pad: 2.5,
+  };
+  const dur = durMap[preset] || 1.0;
+  const length = Math.max(1, Math.ceil(sampleRate * dur));
+  const OfflineCtx =
+    window.OfflineAudioContext ||
+    (window as unknown as {webkitOfflineAudioContext?: typeof OfflineAudioContext})
+      .webkitOfflineAudioContext;
+  const ctx = new OfflineCtx(1, length, sampleRate);
+  scheduleSynthPreset(ctx, preset, 0);
+  const rendered = await ctx.startRendering();
+  const samples = rendered.getChannelData(0);
+  const dataBytes = samples.length * 2;
+  const buf = new ArrayBuffer(44 + dataBytes);
+  const view = new DataView(buf);
+  const writeStr = (off: number, s: string) => {
+    for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i));
+  };
+  writeStr(0, 'RIFF');
+  view.setUint32(4, 36 + dataBytes, true);
+  writeStr(8, 'WAVE');
+  writeStr(12, 'fmt ');
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, 1, true);
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, sampleRate * 2, true);
+  view.setUint16(32, 2, true);
+  view.setUint16(34, 16, true);
+  writeStr(36, 'data');
+  view.setUint32(40, dataBytes, true);
+  let pos = 44;
+  for (let i = 0; i < samples.length; i++, pos += 2) {
+    const cl = Math.max(-1, Math.min(1, samples[i]));
+    view.setInt16(pos, cl < 0 ? cl * 0x8000 : cl * 0x7fff, true);
+  }
+  return new Blob([buf], {type: 'audio/wav'});
+}
+
+function scheduleSynthPreset(
+  ctx: BaseAudioContext,
+  preset: SynthPreviewPreset,
+  now: number,
+): number {
   const master = ctx.createGain();
   master.gain.value = 0.25;
   master.connect(ctx.destination);
@@ -234,6 +281,15 @@ export function playSynthPreview(preset: SynthPreviewPreset = 'pop'): {stop: () 
     osc.stop(now + 0.2);
     stopTime = now + 0.2;
   }
+  return stopTime;
+}
+
+export function playSynthPreview(preset: SynthPreviewPreset = 'pop'): {stop: () => void} {
+  const AudioCtx = window.AudioContext || (window as unknown as {webkitAudioContext?: typeof AudioContext}).webkitAudioContext;
+  if (!AudioCtx) return {stop: () => {}};
+  const ctx = new AudioCtx();
+  const now = ctx.currentTime;
+  const stopTime = scheduleSynthPreset(ctx, preset, now);
 
   const timer = window.setTimeout(() => {
     void ctx.close().catch(() => {});

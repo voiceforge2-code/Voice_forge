@@ -173,6 +173,7 @@ export default function App() {
   const [uiLanguage, setUiLanguage] = useState<string>(() => loadUiLanguagePreference());
   const [dubLanguage, setDubLanguage] = useState<string>(() => loadDubLanguagePreference());
   const [legalSection, setLegalSection] = useState<LegalSectionId>('privacy');
+  const [pendingVideoProjectId, setPendingVideoProjectId] = useState<string | null>(null);
   const [activeScene, setActiveScene] = useState<DrillScene>(() => {
     const initialDubLang = loadDubLanguagePreference();
     return localizeDefaultSceneIfKnown(getTodaysPersonalizedChallenge(), initialDubLang).scene;
@@ -527,6 +528,25 @@ export default function App() {
     [handleSelectActiveTake, navigateTab],
   );
 
+  const handleOpenVideoProject = useCallback(
+    (projectId: string) => {
+      setPendingVideoProjectId(projectId);
+      navigateTab('video_editor');
+    },
+    [navigateTab],
+  );
+
+  const handleOpenVideoEditorBlank = useCallback(
+    (takeId?: string) => {
+      if (takeId) {
+        handleSendTakeToVideoEditor(takeId);
+      } else {
+        navigateTab('video_editor');
+      }
+    },
+    [handleSendTakeToVideoEditor, navigateTab],
+  );
+
   const handleOpenDubbingStudio = useCallback(() => {
     navigateTab('studio');
   }, [navigateTab]);
@@ -536,17 +556,24 @@ export default function App() {
     setIsByokModalOpen(false);
   }, [handleRefreshAiState]);
 
+  const isHeavyStudioTab =
+    renderedTab === 'video_editor' ||
+    renderedTab === 'voice_editor' ||
+    renderedTab === 'studio';
+
   return (
     <div
       dir={isRtlLanguage(uiLanguage) ? 'rtl' : 'ltr'}
-      className="relative min-h-screen flex flex-col bg-[#05070E] text-slate-100 overflow-x-clip"
+      className={`relative min-h-screen flex flex-col bg-[#05070E] text-slate-100 overflow-x-clip ${
+        isHeavyStudioTab ? 'vf-studio-active' : ''
+      }`}
     >
-      <CosmicSpaceBackdrop paused={isTransitioning} />
+      <CosmicSpaceBackdrop paused={isTransitioning} staticMode={isHeavyStudioTab} />
       <CosmicRouteTransitionLayer
         transitionSeq={navSeq}
         onComplete={handleTransitionComplete}
       />
-      <CosmicPointerVfxLayer paused={isTransitioning} />
+      <CosmicPointerVfxLayer paused={isTransitioning} studioMode={isHeavyStudioTab} />
 
       <Header
         activeTab={activeTab}
@@ -676,6 +703,11 @@ export default function App() {
             entries={progressEntries}
             recordings={recordings}
             bonusXp={bonusXp}
+            onDeleteRecording={handleDeleteRecording}
+            onOpenVoiceEditor={handleSendTakeToVoiceEditor}
+            onOpenVideoEditor={handleOpenVideoEditorBlank}
+            onOpenVideoProject={handleOpenVideoProject}
+            onOpenDubbing={handleOpenDubbingStudio}
           />
         )}
 
@@ -702,6 +734,8 @@ export default function App() {
             storedRecordings={recordings}
             selectedTakeId={activeTakeId}
             onSelectTakeId={handleSelectActiveTake}
+            selectedProjectId={pendingVideoProjectId}
+            onProjectLoadedFromExternal={() => setPendingVideoProjectId(null)}
             onOpenDubbing={handleOpenDubbingStudio}
             onSendToVoiceEditor={handleSendTakeToVoiceEditor}
             byokKey={byokKey}

@@ -19,6 +19,7 @@ import {
   loadUserLibraryTracks,
   MUSIC_LIBRARY_CATEGORIES,
   playSynthPreview,
+  renderSynthPresetToWavBlob,
   saveUserLibraryTrack,
   type MusicLibraryCategory,
   type MusicLibraryItem,
@@ -26,6 +27,7 @@ import {
 
 interface MusicEffectsViewProps {
   uiLanguage?: string;
+  onAttachAudioToVideo?: (payload: {title: string; blob: Blob; mimeType: string}) => void;
 }
 
 const ACCENT_BADGE: Record<string, string> = {
@@ -51,7 +53,9 @@ function loadFavoriteIds(): string[] {
   }
 }
 
-export const MusicEffectsView: React.FC<MusicEffectsViewProps> = () => {
+export const MusicEffectsView: React.FC<MusicEffectsViewProps> = ({
+  onAttachAudioToVideo,
+}) => {
   const [manifestItems, setManifestItems] = useState<MusicLibraryItem[]>([]);
   const [userItems, setUserItems] = useState<MusicLibraryItem[]>([]);
   const [favoriteIds, setFavoriteIds] = useState<string[]>(() => loadFavoriteIds());
@@ -303,6 +307,49 @@ export const MusicEffectsView: React.FC<MusicEffectsViewProps> = () => {
       a.href = item.url;
       a.download = item.url.split('/').pop() || `${item.title}.mp3`;
       a.click();
+    }
+  };
+
+  const [attachingId, setAttachingId] = useState<string | null>(null);
+
+  const handleUseInVideo = async (item: MusicLibraryItem) => {
+    if (!onAttachAudioToVideo) return;
+    setErrorMsg(null);
+    setNotice(null);
+    setAttachingId(item.id);
+    try {
+      if (item.source === 'user' && item.audioBlob) {
+        onAttachAudioToVideo({
+          title: item.title,
+          blob: item.audioBlob,
+          mimeType: item.mimeType || item.audioBlob.type || 'audio/wav',
+        });
+        setNotice(`Attached "${item.title}" to Video Editor audio mix.`);
+        return;
+      }
+      if (item.url && item.url.trim().length > 0) {
+        const res = await fetch(item.url);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const blob = await res.blob();
+        onAttachAudioToVideo({
+          title: item.title,
+          blob,
+          mimeType: blob.type || 'audio/mpeg',
+        });
+        setNotice(`Attached "${item.title}" to Video Editor audio mix.`);
+        return;
+      }
+      const wavBlob = await renderSynthPresetToWavBlob(item.synthPreset || 'pop');
+      onAttachAudioToVideo({
+        title: item.title,
+        blob: wavBlob,
+        mimeType: 'audio/wav',
+      });
+      setNotice(`Generated & attached "${item.title}" (.WAV) to Video Editor.`);
+    } catch {
+      setErrorMsg(`Could not load audio bytes for "${item.title}" (remote CORS or missing file).`);
+    } finally {
+      setAttachingId(null);
     }
   };
 
@@ -585,7 +632,7 @@ export const MusicEffectsView: React.FC<MusicEffectsViewProps> = () => {
                   )}
                 </div>
 
-                <div className="flex items-center gap-2 pt-1">
+                <div className="flex flex-wrap items-center gap-2 pt-1">
                   <button
                     type="button"
                     onClick={() => handleTogglePlay(item)}
@@ -598,6 +645,18 @@ export const MusicEffectsView: React.FC<MusicEffectsViewProps> = () => {
                     {isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
                     <span>{isPlaying ? 'Stop' : hasRealAudio ? 'Play' : 'Test Tone'}</span>
                   </button>
+
+                  {onAttachAudioToVideo && (
+                    <button
+                      type="button"
+                      disabled={attachingId === item.id}
+                      onClick={() => void handleUseInVideo(item)}
+                      className="inline-flex items-center gap-1 rounded-lg border border-cyan-400/45 bg-cyan-500/15 hover:bg-cyan-500/25 px-2.5 py-1.5 text-xs font-bold text-cyan-100 disabled:opacity-50"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>Use</span>
+                    </button>
+                  )}
 
                   {hasRealAudio && (
                     <button
