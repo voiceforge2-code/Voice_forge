@@ -43,7 +43,7 @@ export default async function handler(req: VercelLikeRequest, res: ServerRespons
 
   // Honest response: no transactional email provider / database is connected yet.
   const mailtoUrl = `mailto:support@voice-forge.in?subject=${encodeURIComponent(
-    `VoiceForge Support Inquiry from ${name}`,
+    `Voice & Dub Forge Support Inquiry from ${name}`,
   )}&body=${encodeURIComponent(`${message}\n\nReply to: ${email}`)}`;
 
   res.statusCode = 503;
