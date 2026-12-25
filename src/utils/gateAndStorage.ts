@@ -624,13 +624,40 @@ function sanitizeVerificationStatus(
   return hasKey ? 'saved_locally' : 'none';
 }
 
-function persistAiStudioConfig(config: StoredAiStudioConfig): void {
-  if (typeof window === 'undefined' || !window.localStorage) return;
+const readLs = (key: string): string | null => {
   try {
-    window.localStorage.setItem(AI_PROVIDERS_STORAGE_KEY, JSON.stringify(config));
+    return typeof window !== 'undefined' && window.localStorage ? window.localStorage.getItem(key) : null;
+  } catch {
+    return null;
+  }
+};
+const writeLs = (key: string, val: string): void => {
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) window.localStorage.setItem(key, val);
   } catch {
     // ignore storage write error
   }
+};
+const removeLs = (...keys: string[]): void => {
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      keys.forEach((k) => window.localStorage.removeItem(k));
+    }
+  } catch {
+    // ignore storage remove error
+  }
+};
+const readJsonLs = <T,>(key: string, fallback: T): T => {
+  try {
+    const raw = readLs(key);
+    return raw ? (JSON.parse(raw) as T) : fallback;
+  } catch {
+    return fallback;
+  }
+};
+
+function persistAiStudioConfig(config: StoredAiStudioConfig): void {
+  writeLs(AI_PROVIDERS_STORAGE_KEY, JSON.stringify(config));
 }
 
 export function getStoredAiStudioConfig(): StoredAiStudioConfig {
@@ -1032,70 +1059,37 @@ export function sanitizeProgressEntry(raw: ProgressEntry): ProgressEntry {
 }
 
 export function loadProgressEntries(): ProgressEntry[] {
-  if (typeof window === 'undefined' || !window.localStorage) return [];
-  try {
-    const raw = window.localStorage.getItem(PROGRESS_STORAGE_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return [];
-    return parsed
-      .filter((item): item is ProgressEntry => Boolean(item && typeof item === 'object'))
-      .map(sanitizeProgressEntry);
-  } catch {
-    return [];
-  }
+  const parsed = readJsonLs<unknown>(PROGRESS_STORAGE_KEY, []);
+  return Array.isArray(parsed)
+    ? parsed.filter((item): item is ProgressEntry => Boolean(item && typeof item === 'object')).map(sanitizeProgressEntry)
+    : [];
 }
 
 export function saveProgressEntries(entries: ProgressEntry[]): void {
-  if (typeof window === 'undefined' || !window.localStorage) return;
-  try {
-    const sanitized = entries.map(sanitizeProgressEntry);
-    window.localStorage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify(sanitized));
-  } catch {
-    // ignore lightweight stats write error
-  }
+  writeLs(PROGRESS_STORAGE_KEY, JSON.stringify(entries.map(sanitizeProgressEntry)));
 }
 
 export function loadFavoritePresetIds(): string[] {
-  if (typeof window === 'undefined' || !window.localStorage) return [];
-  try {
-    const raw = window.localStorage.getItem(FAVORITES_STORAGE_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === 'string') : [];
-  } catch {
-    return [];
-  }
+  const parsed = readJsonLs<unknown>(FAVORITES_STORAGE_KEY, []);
+  return Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === 'string') : [];
 }
 
 export function saveFavoritePresetIds(ids: string[]): void {
-  if (typeof window === 'undefined' || !window.localStorage) return;
-  window.localStorage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify(ids));
+  writeLs(FAVORITES_STORAGE_KEY, JSON.stringify(ids));
 }
 
 export function loadBonusXp(): number {
-  if (typeof window === 'undefined' || !window.localStorage) return 0;
-  try {
-    const raw = window.localStorage.getItem(BONUS_XP_STORAGE_KEY);
-    const num = Number(raw);
-    return Number.isFinite(num) && num >= 0 ? Math.min(100000, Math.round(num)) : 0;
-  } catch {
-    return 0;
-  }
+  const num = Number(readLs(BONUS_XP_STORAGE_KEY));
+  return Number.isFinite(num) && num >= 0 ? Math.min(100000, Math.round(num)) : 0;
 }
 
 export function saveBonusXp(xp: number): void {
-  if (typeof window === 'undefined' || !window.localStorage) return;
   const clamped = Number.isFinite(xp) ? Math.max(0, Math.min(100000, Math.round(xp))) : 0;
-  window.localStorage.setItem(BONUS_XP_STORAGE_KEY, String(clamped));
+  writeLs(BONUS_XP_STORAGE_KEY, String(clamped));
 }
 
 export function clearAllUserProgress(): void {
-  if (typeof window === 'undefined' || !window.localStorage) return;
-  window.localStorage.removeItem(PROGRESS_STORAGE_KEY);
-  window.localStorage.removeItem(LEGACY_RECORDINGS_STORAGE_KEY);
-  window.localStorage.removeItem(BONUS_XP_STORAGE_KEY);
-  window.localStorage.removeItem(ACTIVE_TAKE_STORAGE_KEY);
+  removeLs(PROGRESS_STORAGE_KEY, LEGACY_RECORDINGS_STORAGE_KEY, BONUS_XP_STORAGE_KEY, ACTIVE_TAKE_STORAGE_KEY);
 }
 
 export async function clearAllUserProgressAsync(): Promise<void> {

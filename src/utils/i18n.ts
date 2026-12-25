@@ -664,27 +664,6 @@ export function formatLocaleTime(
   }
 }
 
-export function createTranslator(languageName: string | undefined | null) {
-  return {
-    lang: languageName || 'English',
-    slug: resolveLocaleSlug(languageName),
-    bcp47: getLocaleBcp47(languageName),
-    isRtl: isRtlLanguage(languageName),
-    ui: getUiStrings(languageName || 'English'),
-    t: (keyPath: string, vars?: Record<string, string | number>, fallback = '') =>
-      tKey(languageName, keyPath, vars, fallback),
-    tp: (baseKeyPath: string, count: number, vars?: Record<string, string | number>) =>
-      tPlural(languageName, baseKeyPath, count, vars),
-    msg: (message: UiMessage) => resolveUiMessage(languageName, message),
-    num: (val: number, opts?: Intl.NumberFormatOptions) => formatLocaleNumber(languageName, val, opts),
-    pct: (val: number, dec = 0, sign = false) => formatLocalePercent(languageName, val, dec, sign),
-    sec: (val: number, dec = 1) => formatLocaleSeconds(languageName, val, dec),
-    ms: (val: number, sign = false) => formatLocaleMs(languageName, val, sign),
-    date: (d: Date | number | string, opts?: Intl.DateTimeFormatOptions) => formatLocaleDate(languageName, d, opts),
-    time: (d: Date | number | string, opts?: Intl.DateTimeFormatOptions) => formatLocaleTime(languageName, d, opts),
-  };
-}
-
 // ── Dynamic Guide Bundle Loader (splits 44 long-form guide locales into lazy Vite chunks) ──
 
 const GUIDE_CACHE = new Map<string, GuideLocaleBundle>([

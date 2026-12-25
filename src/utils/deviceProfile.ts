@@ -33,13 +33,3 @@ export function getDeviceProfile(): DeviceProfile {
     maxAnimatedCards: isLowEnd ? 3 : 15,
   };
 }
-
-export function downscaleImageUrl(url: string, isMobileOrLowEnd: boolean): string {
-  if (!url || !isMobileOrLowEnd) return url;
-  // If external Unsplash or asset URL, append mobile width parameter if applicable
-  if (url.includes('images.unsplash.com') && !url.includes('w=')) {
-    const separator = url.includes('?') ? '&' : '?';
-    return `${url}${separator}w=640&q=75&auto=format&fit=crop`;
-  }
-  return url;
-}
