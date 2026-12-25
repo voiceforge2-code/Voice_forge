@@ -1046,12 +1046,19 @@ const USER_STUDIO_LOCAL_KEYS = [
   'voiceforge_byok_key_v1',
   'voiceforge_ai_providers_v1',
   'voiceforge_api_config_v1',
+  'voiceforge_default_audio_fx_v1',
+  'voiceforge_user_audio_presets_v1',
+  'voiceforge_default_video_fx_v1',
+  'voiceforge_user_video_presets_v1',
+  'voiceforge_default_music_track_id_v1',
+  'voiceforge_music_favorites_v1',
 ];
 
 const USER_STUDIO_IDB_NAMES = [
   'voiceforge_idb',
   'voiceforge_db_v1',
   'voiceforge_arena_idb',
+  'voiceforge_music_library_idb',
 ];
 
 function deleteIndexedDbDatabase(dbName: string): Promise<void> {
@@ -1083,7 +1090,7 @@ export async function purgeLocalStudioData(): Promise<void> {
   await Promise.all(USER_STUDIO_IDB_NAMES.map((name) => deleteIndexedDbDatabase(name)));
 }
 
-export async function deleteUserAccount(_userId: string): Promise<void> {
+export async function deleteUserAccount(_userId: string): Promise<{ok: boolean; error?: string}> {
   if (isSupabaseConfigured()) {
     try {
       const {error} = await supabase.rpc('delete_user');
@@ -1092,13 +1099,22 @@ export async function deleteUserAccount(_userId: string): Promise<void> {
           '[VoiceForge Auth] Account delete RPC error (ensure supabase_delete_user.sql is applied):',
           error,
         );
-        return;
+        return {
+          ok: false,
+          error:
+            error.message ||
+            'Could not delete account on server. Ensure supabase_delete_user.sql is applied in Supabase SQL Editor.',
+        };
       }
     } catch (err) {
       console.error('[VoiceForge Auth] Account delete RPC exception:', err);
-      return;
+      return {
+        ok: false,
+        error: err instanceof Error && err.message ? err.message : 'Account deletion failed due to a network error.',
+      };
     }
     await supabase.auth.signOut().catch(() => null);
   }
   await purgeLocalStudioData();
+  return {ok: true};
 }

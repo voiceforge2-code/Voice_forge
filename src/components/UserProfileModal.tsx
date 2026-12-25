@@ -143,8 +143,13 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
       return;
     }
     setIsDeleting(true);
-    await deleteUserAccount(session.user.id);
+    setErrorMsg(null);
+    const res = await deleteUserAccount(session.user.id);
     setIsDeleting(false);
+    if (!res.ok) {
+      setErrorMsg(res.error || 'Could not delete account right now.');
+      return;
+    }
     onAccountDeleted();
     onClose();
   };
