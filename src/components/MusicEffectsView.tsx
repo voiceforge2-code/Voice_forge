@@ -1,7 +1,6 @@
 import React, {useEffect, useMemo, useRef, useState} from 'react';
 import {
   Download,
-  FolderOpen,
   Link2,
   Music,
   Pause,
@@ -16,6 +15,7 @@ import {
 import {
   deleteUserLibraryTrack,
   fetchManifestLibraryItems,
+  isEmptyStarterSlotItem,
   loadUserLibraryTracks,
   MUSIC_LIBRARY_CATEGORIES,
   playSynthPreview,
@@ -24,6 +24,11 @@ import {
   type MusicLibraryCategory,
   type MusicLibraryItem,
 } from '../data/musicLibrary';
+import {
+  downloadPresetJsonFile,
+  loadDefaultMusicTrackId,
+  saveDefaultMusicTrackId,
+} from '../utils/userPresets';
 
 interface MusicEffectsViewProps {
   uiLanguage?: string;
@@ -59,7 +64,8 @@ export const MusicEffectsView: React.FC<MusicEffectsViewProps> = ({
   const [manifestItems, setManifestItems] = useState<MusicLibraryItem[]>([]);
   const [userItems, setUserItems] = useState<MusicLibraryItem[]>([]);
   const [favoriteIds, setFavoriteIds] = useState<string[]>(() => loadFavoriteIds());
-  const [selectedCategory, setSelectedCategory] = useState<'all' | 'favorites' | MusicLibraryCategory>('all');
+  const [defaultTrackId, setDefaultTrackId] = useState<string | null>(() => loadDefaultMusicTrackId());
+  const [selectedCategory, setSelectedCategory] = useState<'all' | 'favorites' | 'library' | MusicLibraryCategory>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [playingId, setPlayingId] = useState<string | null>(null);
   const [uploadCategory, setUploadCategory] = useState<MusicLibraryCategory>('sfx');
@@ -67,7 +73,6 @@ export const MusicEffectsView: React.FC<MusicEffectsViewProps> = ({
   const [audioUrlInput, setAudioUrlInput] = useState('');
   const [notice, setNotice] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [showFolderGuide, setShowFolderGuide] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const audioElRef = useRef<HTMLAudioElement | null>(null);
@@ -121,13 +126,30 @@ export const MusicEffectsView: React.FC<MusicEffectsViewProps> = ({
     });
   };
 
+  const toggleDefaultTrack = (item: MusicLibraryItem) => {
+    const next = defaultTrackId === item.id ? null : item.id;
+    setDefaultTrackId(next);
+    saveDefaultMusicTrackId(next);
+    setNotice(
+      next
+        ? `"${item.title}" set as your Default SFX / BGM track.`
+        : `Cleared default pin for "${item.title}".`,
+    );
+  };
+
   const filteredItems = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     const list = allItems.filter((item) => {
-      if (selectedCategory === 'favorites' && !favoriteIds.includes(item.id)) return false;
+      if (selectedCategory === 'favorites' && !favoriteIds.includes(item.id) && item.id !== defaultTrackId) {
+        return false;
+      }
+      if (selectedCategory === 'library' && item.source !== 'user') {
+        return false;
+      }
       if (
         selectedCategory !== 'all' &&
         selectedCategory !== 'favorites' &&
+        selectedCategory !== 'library' &&
         item.category !== selectedCategory
       ) {
         return false;
@@ -138,11 +160,13 @@ export const MusicEffectsView: React.FC<MusicEffectsViewProps> = ({
       const inCat = item.category.toLowerCase().includes(q);
       return inTitle || inTags || inCat;
     });
-    // Float bookmarked / common favorites to the top
-    return [...list].sort(
-      (a, b) => Number(favoriteIds.includes(b.id)) - Number(favoriteIds.includes(a.id)),
-    );
-  }, [allItems, selectedCategory, searchQuery, favoriteIds]);
+    // Float user's Default track first, then Common favorites
+    return [...list].sort((a, b) => {
+      const defDiff = Number(b.id === defaultTrackId) - Number(a.id === defaultTrackId);
+      if (defDiff !== 0) return defDiff;
+      return Number(favoriteIds.includes(b.id)) - Number(favoriteIds.includes(a.id));
+    });
+  }, [allItems, selectedCategory, searchQuery, favoriteIds, defaultTrackId]);
 
   const handleTogglePlay = (item: MusicLibraryItem) => {
     if (playingId === item.id) {
@@ -176,21 +200,23 @@ export const MusicEffectsView: React.FC<MusicEffectsViewProps> = ({
       el.onended = () => stopAllPlayback();
       el.onerror = () => {
         stopAllPlayback();
-        setErrorMsg(`File not found yet: ${item.url}. Drop your audio into public/audio-library/.`);
+        setErrorMsg(`Could not load audio file (${item.title}). Upload a local track or paste a direct HTTPS link.`);
       };
       setPlayingId(item.id);
       void el.play().catch(() => {
         stopAllPlayback();
-        setErrorMsg('Audio playback failed. Check the file path in manifest.json.');
+        setErrorMsg('Audio playback failed. Check that the audio link is valid and playable.');
       });
       return;
     }
 
-    // Empty starter slot -> lightweight Web Audio preview tone so slot is responsive immediately
+    // Built-in quick synth preview for empty starter slots
     const synth = playSynthPreview(item.synthPreset || 'pop');
     synthStopRef.current = synth.stop;
     setPlayingId(item.id);
-    setNotice(`Demo tone playing for "${item.title}". Drop your real .mp3/.wav file into public/audio-library/${item.category}/ or upload it below.`);
+    setNotice(
+      `Playing basic synth preview tone for "${item.title}" (empty starter slot). Upload your own .mp3/.wav above to replace it.`,
+    );
     window.setTimeout(() => {
       setPlayingId((cur) => (cur === item.id ? null : cur));
     }, Math.max(400, Math.round((item.durationSec || 1.2) * 1000)));
@@ -360,57 +386,18 @@ export const MusicEffectsView: React.FC<MusicEffectsViewProps> = ({
     <div className="space-y-6 pb-8">
       {/* Header Banner */}
       <div className="vf-cosmic-glitter-card rounded-2xl border border-white/[0.1] bg-[#0B0F1A]/85 p-5 sm:p-6 space-y-3">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="space-y-1">
-            <div className="inline-flex items-center gap-1.5 rounded-full border border-cyan-400/35 bg-cyan-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-cyan-200">
-              <Sparkles className="w-3 h-3" />
-              <span>100% Offline Sound Bank</span>
-            </div>
-            <h1 className="vf-glitter-text text-2xl sm:text-3xl font-extrabold tracking-tight">
-              Music, SFX &amp; Meme Library
-            </h1>
-            <p className="text-xs sm:text-sm text-slate-300 max-w-2xl">
-              SFX, Background Music, Songs, Bass Drops, Memes, aur Ambience ek hi offline jagah par.
-              Apni files seedha neeche upload karke IndexedDB mein save karo ya{' '}
-              <code className="rounded bg-white/10 px-1.5 py-0.5 text-[11px] text-amber-200">
-                public/audio-library/
-              </code>{' '}
-              folder mein daal do.
-            </p>
+        <div className="space-y-1.5">
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-cyan-400/35 bg-cyan-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-cyan-200">
+            <Sparkles className="w-3 h-3" />
+            <span>Offline Favorites &amp; Sound Vault</span>
           </div>
-          <button
-            type="button"
-            onClick={() => setShowFolderGuide((v) => !v)}
-            className="vf-stardust-btn inline-flex items-center gap-1.5 rounded-lg border border-amber-400/40 bg-amber-500/10 hover:bg-amber-500/20 px-3 py-2 text-xs font-semibold text-amber-200"
-          >
-            <FolderOpen className="w-3.5 h-3.5" />
-            <span>{showFolderGuide ? 'Hide Folder Guide' : 'Folder Guide'}</span>
-          </button>
+          <h1 className="vf-glitter-text text-2xl sm:text-3xl font-extrabold tracking-tight">
+            Music, SFX &amp; Common Favorites
+          </h1>
+          <p className="text-xs sm:text-sm text-slate-300 max-w-2xl">
+            Upload your own sound effects, BGM, bass drops, songs, and memes or paste direct HTTPS audio links. Tap ★ on your go-to tracks to keep them at the top under Common Favorites — saved privately in your browser.
+          </p>
         </div>
-
-        {showFolderGuide && (
-          <div className="rounded-xl border border-amber-400/25 bg-black/40 p-3.5 text-xs text-slate-300 space-y-1.5">
-            <p className="font-semibold text-amber-200">
-              Kal bulk audio pack kaise add karein:
-            </p>
-            <p>
-              1. Apni `.mp3` / `.wav` / `.ogg` files{' '}
-              <code className="text-cyan-200">public/audio-library/&lt;category&gt;/</code>{' '}
-              (`sfx`, `music`, `songs`, `bass`, `memes`, `ambience`) mein copy karo.
-            </p>
-            <p>
-              2. Unka naam &amp; path{' '}
-              <code className="text-cyan-200">public/audio-library/manifest.json</code> mein add karo.
-            </p>
-            <p>
-              3. Full guide file:{' '}
-              <code className="text-emerald-200">public/audio-library/README.md</code>
-            </p>
-            <p className="text-slate-400">
-              Tip: Apne copyright-free audio files ke liye Google Drive direct link, Pexels, Pixabay, ya Wikimedia Commons ke HTTPS audio links neeche paste karke add kar sakte ho.
-            </p>
-          </div>
-        )}
       </div>
 
       {/* Status / Error Alerts */}
@@ -527,6 +514,40 @@ export const MusicEffectsView: React.FC<MusicEffectsViewProps> = ({
           </button>
           <button
             type="button"
+            onClick={() => setSelectedCategory('library')}
+            className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-full border text-xs font-semibold transition ${
+              selectedCategory === 'library'
+                ? 'border-cyan-400 bg-cyan-500/25 text-cyan-100'
+                : 'border-white/10 bg-[#0D121E] text-cyan-200/90 hover:bg-white/10'
+            }`}
+          >
+            <Music className="w-3 h-3" />
+            <span>My Library ({userItems.length})</span>
+          </button>
+          {userItems.length > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                const manifest = userItems.map((u) => ({
+                  id: u.id,
+                  title: u.title,
+                  category: u.category,
+                  url: u.url || '',
+                  fileName: u.fileName || '',
+                  isDefault: u.id === defaultTrackId,
+                  isFavorite: favoriteIds.includes(u.id),
+                }));
+                downloadPresetJsonFile('voice-dub-forge-sound-library.json', manifest);
+                setNotice('Downloaded your Personal Sound Library index (.json).');
+              }}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full border border-emerald-400/40 bg-emerald-500/15 hover:bg-emerald-500/25 text-xs font-semibold text-emerald-100"
+            >
+              <Download className="w-3 h-3" />
+              <span>Export Index</span>
+            </button>
+          )}
+          <button
+            type="button"
             onClick={() => setSelectedCategory('all')}
             className={`px-3 py-1.5 rounded-full border text-xs font-semibold transition ${
               selectedCategory === 'all'
@@ -582,6 +603,7 @@ export const MusicEffectsView: React.FC<MusicEffectsViewProps> = ({
           {filteredItems.map((item) => {
             const meta = getCategoryMeta(item.category);
             const isPlaying = playingId === item.id;
+            const isEmptySlot = isEmptyStarterSlotItem(item);
             const hasRealAudio =
               (item.source === 'user' && Boolean(item.audioBlob)) ||
               Boolean(item.url && item.url.trim().length > 0);
@@ -596,13 +618,26 @@ export const MusicEffectsView: React.FC<MusicEffectsViewProps> = ({
                       {meta.label}
                     </span>
                     <div className="flex items-center gap-1.5">
-                      <span className="text-[10px] font-medium text-slate-400">
-                        {item.source === 'user'
-                          ? 'Offline Saved'
-                          : hasRealAudio
-                            ? 'Library File'
-                            : 'Slot'}
+                      <span className={`text-[10px] font-medium ${isEmptySlot ? 'text-amber-300' : 'text-slate-400'}`}>
+                        {item.id === defaultTrackId
+                          ? 'Default'
+                          : item.source === 'user'
+                            ? 'Saved Track'
+                            : hasRealAudio
+                              ? 'Library Track'
+                              : 'Empty Starter Slot'}
                       </span>
+                      <button
+                        type="button"
+                        onClick={() => toggleDefaultTrack(item)}
+                        className={`rounded-md px-1.5 py-0.5 text-[10px] font-bold border transition ${
+                          item.id === defaultTrackId
+                            ? 'border-emerald-400 bg-emerald-500/25 text-emerald-100'
+                            : 'border-white/10 text-slate-400 hover:text-emerald-200 hover:border-emerald-400/40'
+                        }`}
+                      >
+                        {item.id === defaultTrackId ? 'DEFAULT' : 'Set Default'}
+                      </button>
                       <button
                         type="button"
                         onClick={() => toggleFavorite(item.id)}
@@ -621,6 +656,22 @@ export const MusicEffectsView: React.FC<MusicEffectsViewProps> = ({
                   <div className="text-sm font-bold text-slate-100 leading-snug">
                     {item.title}
                   </div>
+                  {isEmptySlot && (
+                    <div className="flex items-center justify-between gap-2 rounded-lg border border-dashed border-amber-400/40 bg-amber-500/10 px-2.5 py-1.5 text-[11px] text-amber-200">
+                      <span>{item.slotHint || 'Upload your own .mp3/.wav'}</span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setUploadCategory(item.category);
+                          setUploadTitle(item.title.replace(/^Starter Slot:\s*/i, ''));
+                          fileInputRef.current?.click();
+                        }}
+                        className="shrink-0 font-bold text-amber-100 underline hover:text-white"
+                      >
+                        Upload
+                      </button>
+                    </div>
+                  )}
                   {item.tags && item.tags.length > 0 && (
                     <div className="flex flex-wrap gap-1">
                       {item.tags.slice(0, 4).map((tag) => (
@@ -643,7 +694,7 @@ export const MusicEffectsView: React.FC<MusicEffectsViewProps> = ({
                     }`}
                   >
                     {isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
-                    <span>{isPlaying ? 'Stop' : hasRealAudio ? 'Play' : 'Test Tone'}</span>
+                    <span>{isPlaying ? 'Stop' : hasRealAudio ? 'Play' : 'Preview Synth'}</span>
                   </button>
 
                   {onAttachAudioToVideo && (
@@ -692,7 +743,7 @@ export const MusicEffectsView: React.FC<MusicEffectsViewProps> = ({
       <div className="text-[11px] text-slate-400 flex items-center gap-1.5">
         <Plus className="w-3 h-3 text-cyan-300" />
         <span>
-          Aap apne real sound effects aur songs kal <code className="text-slate-300">public/audio-library/</code> mein daal sakte ho — bina code change kiye app mein turant dikh jaayenge!
+          Upload your favorite SFX, songs, or BGM above — starred tracks stay pinned under Common for fast reuse across edits.
         </span>
       </div>
     </div>

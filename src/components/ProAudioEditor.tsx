@@ -1,5 +1,6 @@
 import React, {useEffect, useMemo, useRef, useState} from 'react';
 import {
+  Bookmark,
   Check,
   Clock,
   Download,
@@ -10,9 +11,12 @@ import {
   Redo2,
   Repeat,
   RotateCcw,
+  Save,
   Sliders,
   Sparkles,
   Square,
+  Star,
+  Trash2,
   Upload,
   Undo2,
   Volume2,
@@ -58,6 +62,17 @@ import {
   type StemSeparatorSettings,
   type VocalAcousticDiagnostics,
 } from '../utils/audioAnalysis';
+import {
+  clearDefaultAudioFx,
+  deleteUserAudioPreset,
+  downloadPresetJsonFile,
+  loadDefaultAudioFx,
+  loadUserAudioPresets,
+  parseImportedAudioPresets,
+  saveDefaultAudioFx,
+  saveUserAudioPreset,
+  type UserAudioPreset,
+} from '../utils/userPresets';
 import {
   formatLocaleMs,
   formatLocaleNumber,
@@ -213,7 +228,16 @@ export const ProAudioEditor: React.FC<ProAudioEditorProps> = React.memo(({
     }),
     [],
   );
-  const [fx, setFx] = useState<FxChainSettings>(() => buildFxChainSettings(defaultPresetId));
+  const [fx, setFx] = useState<FxChainSettings>(() => {
+    const savedDefault = loadDefaultAudioFx();
+    if (savedDefault) return savedDefault;
+    return defaultPresetId ? buildFxChainSettings(defaultPresetId) : buildFxChainSettings('natural_clean');
+  });
+  const [hasDefaultAudioFx, setHasDefaultAudioFx] = useState<boolean>(() => Boolean(loadDefaultAudioFx()));
+  const [userAudioPresets, setUserAudioPresets] = useState<UserAudioPreset[]>(() => loadUserAudioPresets());
+  const [audioPresetName, setAudioPresetName] = useState('');
+  const [audioPresetNotice, setAudioPresetNotice] = useState('');
+  const audioPresetImportRef = useRef<HTMLInputElement | null>(null);
   const [aiFxRationale, setAiFxRationale] = useState('');
   const [trimStartRatio, setTrimStartRatio] = useState(0);
   const [trimEndRatio, setTrimEndRatio] = useState(1);
@@ -2092,6 +2116,186 @@ export const ProAudioEditor: React.FC<ProAudioEditorProps> = React.memo(({
                 </Tactile3DButton>
               ))}
             </div>
+          </div>
+
+          {/* Personal Default Audio FX & Custom Preset Library */}
+          <div className="rounded-xl border border-white/[0.08] bg-[#090D18]/85 p-3.5 space-y-3 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="inline-flex items-center gap-2 font-semibold text-slate-200">
+                <Bookmark className="w-3.5 h-3.5 text-cyan-300" />
+                <span>My Default FX &amp; Preset Library ({userAudioPresets.length})</span>
+                {hasDefaultAudioFx && (
+                  <span className="rounded-full border border-emerald-400/40 bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-200">
+                    Default Active
+                  </span>
+                )}
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    saveDefaultAudioFx(fx);
+                    setHasDefaultAudioFx(true);
+                    setAudioPresetNotice('Saved current audio settings as your Default.');
+                  }}
+                  className="inline-flex items-center gap-1 rounded-md border border-amber-400/50 bg-amber-500/15 hover:bg-amber-500/25 px-2.5 py-1 text-[11px] font-bold text-amber-200"
+                >
+                  <Star className="w-3 h-3" />
+                  <span>Set as Default</span>
+                </button>
+                {hasDefaultAudioFx && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const def = loadDefaultAudioFx();
+                        if (def) {
+                          setFx(def);
+                          setAudioPresetNotice('Loaded your Default audio FX.');
+                        }
+                      }}
+                      className="rounded-md border border-sky-400/40 bg-sky-500/15 hover:bg-sky-500/25 px-2.5 py-1 text-[11px] font-semibold text-sky-100"
+                    >
+                      Apply Default
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        clearDefaultAudioFx();
+                        setHasDefaultAudioFx(false);
+                        setAudioPresetNotice('Cleared default audio FX.');
+                      }}
+                      className="rounded-md border border-slate-700 bg-slate-800 hover:bg-slate-700 px-2 py-1 text-[11px] text-slate-300"
+                    >
+                      Clear Default
+                    </button>
+                  </>
+                )}
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                type="text"
+                value={audioPresetName}
+                onChange={(e) => setAudioPresetName(e.target.value)}
+                placeholder="Preset name (e.g., My Podcast Warmth)"
+                aria-label="Custom audio preset name"
+                className="flex-1 min-w-[160px] rounded-lg border border-slate-700 bg-[#05070E] px-2.5 py-1.5 text-xs text-white placeholder:text-slate-500 focus:border-cyan-400 focus:outline-none"
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  const next = saveUserAudioPreset(audioPresetName, fx);
+                  setUserAudioPresets(next);
+                  setAudioPresetName('');
+                  setAudioPresetNotice(`Saved "${next[0]?.name || 'Preset'}" to your Audio Preset Library.`);
+                }}
+                className="inline-flex items-center gap-1 rounded-lg bg-cyan-500 hover:bg-cyan-400 px-3 py-1.5 text-xs font-extrabold text-slate-950"
+              >
+                <Save className="w-3.5 h-3.5" />
+                <span>Save Preset</span>
+              </button>
+              <input
+                ref={audioPresetImportRef}
+                type="file"
+                accept=".json,application/json"
+                className="hidden"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  e.target.value = '';
+                  if (!file) return;
+                  void file.text().then((txt) => {
+                    try {
+                      const next = parseImportedAudioPresets(txt);
+                      setUserAudioPresets(next);
+                      setAudioPresetNotice(`Imported presets into your library (${next.length} total).`);
+                    } catch (err) {
+                      setAudioPresetNotice(err instanceof Error ? err.message : 'Invalid preset JSON file.');
+                    }
+                  });
+                }}
+              />
+              <button
+                type="button"
+                onClick={() => audioPresetImportRef.current?.click()}
+                className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-800 hover:bg-slate-700 px-2.5 py-1.5 text-xs font-semibold text-slate-100"
+              >
+                <Upload className="w-3.5 h-3.5" />
+                <span>Import</span>
+              </button>
+              {userAudioPresets.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    downloadPresetJsonFile('voice-dub-forge-audio-presets.json', userAudioPresets);
+                    setAudioPresetNotice('Downloaded your Audio Preset Library (.json).');
+                  }}
+                  className="inline-flex items-center gap-1 rounded-lg border border-emerald-400/40 bg-emerald-500/15 hover:bg-emerald-500/25 px-2.5 py-1.5 text-xs font-semibold text-emerald-100"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>Download All</span>
+                </button>
+              )}
+            </div>
+
+            {audioPresetNotice && (
+              <p className="text-[11px] text-cyan-200">{audioPresetNotice}</p>
+            )}
+
+            {userAudioPresets.length > 0 && (
+              <div className="flex flex-wrap gap-2 pt-1">
+                {userAudioPresets.map((item) => (
+                  <div
+                    key={item.id}
+                    className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-[#101626] px-2 py-1"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setFx({...item.fx});
+                        setAiFxRationale('');
+                        setAudioPresetNotice(`Applied "${item.name}".`);
+                      }}
+                      className="text-xs font-semibold text-slate-100 hover:text-amber-300 px-1"
+                    >
+                      {item.name}
+                    </button>
+                    <button
+                      type="button"
+                      title="Set as Default"
+                      aria-label={`Set ${item.name} as default`}
+                      onClick={() => {
+                        saveDefaultAudioFx(item.fx);
+                        setHasDefaultAudioFx(true);
+                        setAudioPresetNotice(`"${item.name}" is now your Default Audio FX.`);
+                      }}
+                      className="p-0.5 text-amber-300 hover:text-amber-200"
+                    >
+                      <Star className="w-3 h-3" />
+                    </button>
+                    <button
+                      type="button"
+                      title="Download preset JSON"
+                      aria-label={`Download ${item.name}`}
+                      onClick={() => downloadPresetJsonFile(item.name, item)}
+                      className="p-0.5 text-emerald-300 hover:text-emerald-200"
+                    >
+                      <Download className="w-3 h-3" />
+                    </button>
+                    <button
+                      type="button"
+                      title="Delete preset"
+                      aria-label={`Delete ${item.name}`}
+                      onClick={() => setUserAudioPresets(deleteUserAudioPreset(item.id))}
+                      className="p-0.5 text-rose-300 hover:text-rose-200"
+                    >
+                      <Trash2 className="w-3 h-3" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
 
           {aiFxRationale && (

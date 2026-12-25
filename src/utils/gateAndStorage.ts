@@ -423,7 +423,6 @@ export interface StoredVideoProject {
     shakeEnabled: boolean;
     shakeIntensity: number;
     shakeFrequency: number;
-    dialoguePunch: boolean;
     vignette: number;
     blur: number;
     sharpness: number;

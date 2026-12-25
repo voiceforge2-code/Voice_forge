@@ -40,6 +40,7 @@ import {useOnlineStatus} from './hooks/usePWAInstall';
 import {Header, type AppTab} from './components/Header';
 import {Footer} from './components/Footer';
 import {HomeDashboard} from './components/HomeDashboard';
+import {LevelUpCelebration, type LevelUpEvent} from './components/LevelUpCelebration';
 import {CosmicSpaceBackdrop} from './components/CosmicSpaceBackdrop';
 import {AuthModal} from './components/AuthModal';
 import {UserProfileModal} from './components/UserProfileModal';
@@ -481,6 +482,29 @@ export default function App() {
     [progressEntries, recordings, bonusXp],
   );
 
+  const [levelUpEvent, setLevelUpEvent] = useState<LevelUpEvent | null>(null);
+  const prevLevelRankRef = useRef<{level: number; rank: string} | null>(null);
+
+  useEffect(() => {
+    if (recordingsLoading) return;
+    const prev = prevLevelRankRef.current;
+    if (!prev) {
+      prevLevelRankRef.current = {level: summary.xpLevel, rank: summary.rankTitle};
+      return;
+    }
+    if (summary.xpLevel > prev.level || summary.rankTitle !== prev.rank) {
+      setLevelUpEvent({
+        prevLevel: prev.level,
+        newLevel: summary.xpLevel,
+        prevRank: prev.rank,
+        newRank: summary.rankTitle,
+        totalXp: summary.totalXp,
+        isRankUp: summary.rankTitle !== prev.rank,
+      });
+    }
+    prevLevelRankRef.current = {level: summary.xpLevel, rank: summary.rankTitle};
+  }, [recordingsLoading, summary.xpLevel, summary.rankTitle, summary.totalXp]);
+
   const userSummary = useMemo(
     () => ({
       totalXp: summary.totalXp,
@@ -579,6 +603,8 @@ export default function App() {
         onComplete={handleTransitionComplete}
       />
       <CosmicPointerVfxLayer paused={isTransitioning} studioMode={isHeavyStudioTab} />
+
+      <LevelUpCelebration event={levelUpEvent} onDismiss={() => setLevelUpEvent(null)} />
 
       <Header
         activeTab={activeTab}

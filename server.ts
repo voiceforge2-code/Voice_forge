@@ -5,6 +5,7 @@ import fs from 'fs';
 import http from 'http';
 import path from 'path';
 import {fileURLToPath} from 'url';
+import {deliverContactInquiry} from './api/contact';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -113,7 +114,7 @@ export function createApp() {
 </html>`);
   });
 
-  app.post('/api/contact', (req, res) => {
+  app.post('/api/contact', async (req, res) => {
     const ip = req.ip || req.socket.remoteAddress || 'unknown';
     const now = Date.now();
     const bucket = contactRateMap.get(ip);
@@ -125,36 +126,11 @@ export function createApp() {
     } else {
       bucket.count += 1;
     }
-    const body = (req.body || {}) as {name?: unknown; email?: unknown; message?: unknown};
-    const name = typeof body.name === 'string' ? body.name.trim() : '';
-    const email = typeof body.email === 'string' ? body.email.trim() : '';
-    const message = typeof body.message === 'string' ? body.message.trim() : '';
-
-    if (name.length < 2 || name.length > 100) {
-      res.status(400).json({ok: false, error: 'Please provide your name (2–100 characters).'});
-      return;
+    const result = await deliverContactInquiry(req.body);
+    if (!result.body.ok && result.status >= 500) {
+      logEvent(result.body.emailServiceConfigured ? 'warn' : 'info', 'contact_delivery_fallback', {status: result.status});
     }
-    if (!EMAIL_REGEX.test(email) || email.length > 160) {
-      res.status(400).json({ok: false, error: 'Please provide a valid email address.'});
-      return;
-    }
-    if (message.length < 10 || message.length > 2500) {
-      res.status(400).json({ok: false, error: 'Message must be between 10 and 2500 characters.'});
-      return;
-    }
-
-    const mailtoUrl = `mailto:support@voice-forge.in?subject=${encodeURIComponent(
-      `Voice & Dub Forge Support Inquiry from ${name}`,
-    )}&body=${encodeURIComponent(`${message}\n\nReply to: ${email}`)}`;
-    logEvent('warn', 'contact_email_unconfigured', {msgLength: message.length});
-
-    res.status(503).json({
-      ok: false,
-      emailServiceConfigured: false,
-      mailtoUrl,
-      error:
-        'Automated contact email delivery is not configured yet. Please email support@voice-forge.in directly.',
-    });
+    res.status(result.status).json(result.body);
   });
 
   app.post('/api/gemini/generate', (_req, res) => {

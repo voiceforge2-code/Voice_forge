@@ -80,6 +80,9 @@ export const LegalView: React.FC<LegalViewProps> = ({
       setEmail('');
       setMessage('');
     } catch (err) {
+      const fallbackSubject = encodeURIComponent(`Voice & Dub Forge Support Inquiry from ${name.trim()}`);
+      const fallbackBody = encodeURIComponent(`${message.trim()}\n\nReply to: ${email.trim()}`);
+      setSubmitMailtoUrl(`mailto:support@voice-forge.in?subject=${fallbackSubject}&body=${fallbackBody}`);
       setSubmitError(
         err instanceof Error && err.message
           ? err.message

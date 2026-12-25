@@ -29,9 +29,11 @@ import {
   Sliders,
   SlidersHorizontal,
   Square,
+  Star,
   Subtitles,
   Trash2,
   Undo2,
+  Upload,
   Video,
   Volume2,
   VolumeX,
@@ -97,6 +99,17 @@ import {
 } from '../utils/i18n';
 import {getCardTypography, getPageTypography} from '../utils/cosmicTypography';
 import {MusicEffectsView} from './MusicEffectsView';
+import {
+  clearDefaultVideoFx,
+  deleteUserVideoPreset,
+  downloadPresetJsonFile,
+  loadDefaultVideoFx,
+  loadUserVideoPresets,
+  parseImportedVideoPresets,
+  saveDefaultVideoFx,
+  saveUserVideoPreset,
+  type UserVideoPreset,
+} from '../utils/userPresets';
 
 export type TransitionType =
   | 'crossfade'
@@ -240,7 +253,6 @@ export interface VideoEffects {
   shakeEnabled: boolean;
   shakeIntensity: number; // 0 to 40 (px)
   shakeFrequency: number; // 2 to 20 (Hz)
-  dialoguePunch: boolean;
 
   // 4. Vignette / Blur / Sharpness / Chromatic Flash
   vignette: number; // 0 to 100 (%)
@@ -480,29 +492,37 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
   const [historyStack, setHistoryStack] = useState<VideoSegment[][]>([]);
   const [futureStack, setFutureStack] = useState<VideoSegment[][]>([]);
 
-  // Stackable Effects State (4 distinct effect categories layered together)
-  const [effects, setEffects] = useState<VideoEffects>({
-    colorEnabled: true,
-    contrast: 105,
-    saturation: 115,
-    brightness: 100,
-    warmth: 8,
-    tealOrange: false,
+  // Stackable Effects State (restores user's personal default Video FX if saved)
+  const [effects, setEffects] = useState<VideoEffects>(() => {
+    const savedDefault = loadDefaultVideoFx();
+    if (savedDefault) return savedDefault;
+    return {
+      colorEnabled: true,
+      contrast: 105,
+      saturation: 115,
+      brightness: 100,
+      warmth: 8,
+      tealOrange: false,
 
-    glowEnabled: false,
-    glowIntensity: 35,
-    glowRadius: 18,
+      glowEnabled: false,
+      glowIntensity: 35,
+      glowRadius: 18,
 
-    shakeEnabled: false,
-    shakeIntensity: 12,
-    shakeFrequency: 8,
-    dialoguePunch: true,
+      shakeEnabled: false,
+      shakeIntensity: 12,
+      shakeFrequency: 8,
 
-    vignette: 20,
-    blur: 0,
-    sharpness: 15,
-    chromaticFlash: false,
+      vignette: 20,
+      blur: 0,
+      sharpness: 15,
+      chromaticFlash: false,
+    };
   });
+  const [hasDefaultVideoFx, setHasDefaultVideoFx] = useState<boolean>(() => Boolean(loadDefaultVideoFx()));
+  const [userVideoPresets, setUserVideoPresets] = useState<UserVideoPreset[]>(() => loadUserVideoPresets());
+  const [videoPresetName, setVideoPresetName] = useState('');
+  const [videoPresetNotice, setVideoPresetNotice] = useState('');
+  const videoPresetImportRef = useRef<HTMLInputElement | null>(null);
 
   // Voiceover & AI Dialogue-to-Lip Timing Sync
   const [selectedVoiceTakeId, setSelectedVoiceTakeId] = useState<string>(() => selectedTakeId || '');
@@ -1555,12 +1575,12 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
         setSubtlePaceStretch(alignment.recommendedPace);
         setLipSyncConfidence(alignment.confidence);
         setInfoMsg(
-          `Lip Sync matched (${candidateReport.overlapPct}% window overlap): Offset ${alignment.offsetMs > 0 ? `+${alignment.offsetMs}` : alignment.offsetMs}ms · Pacing ${alignment.recommendedPace.toFixed(2)}x.`,
+          `Auto Voice Sync (Timing) matched (${candidateReport.overlapPct}% window overlap): Offset ${alignment.offsetMs > 0 ? `+${alignment.offsetMs}` : alignment.offsetMs}ms · Pacing ${alignment.recommendedPace.toFixed(2)}x.`,
         );
       }
       onAwardXp?.(25);
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Lip sync analysis failed.');
+      setErrorMsg(err instanceof Error ? err.message : 'Auto Voice Sync (Timing) analysis failed.');
     } finally {
       setIsAnalyzingLipSync(false);
     }
@@ -3634,6 +3654,185 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
                     );
                   })}
                 </div>
+              </div>
+
+              {/* Personal Default Video FX & Downloaded Preset Library */}
+              <div className="rounded-lg border border-white/[0.08] bg-[#090D18]/85 p-3 space-y-2.5 text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="inline-flex items-center gap-1.5 font-semibold text-slate-200">
+                    <Bookmark className="w-3.5 h-3.5 text-amber-300" />
+                    <span>My Default FX &amp; Library ({userVideoPresets.length})</span>
+                    {hasDefaultVideoFx && (
+                      <span className="rounded-full border border-emerald-400/40 bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-200">
+                        Default Active
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        saveDefaultVideoFx(effects);
+                        setHasDefaultVideoFx(true);
+                        setVideoPresetNotice('Saved current video effects as your Default.');
+                      }}
+                      className="inline-flex items-center gap-1 rounded border border-amber-400/50 bg-amber-500/15 hover:bg-amber-500/25 px-2 py-1 text-[11px] font-bold text-amber-200"
+                    >
+                      <Star className="w-3 h-3" />
+                      <span>Set as Default</span>
+                    </button>
+                    {hasDefaultVideoFx && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const def = loadDefaultVideoFx();
+                            if (def) {
+                              setEffects(def);
+                              setVideoPresetNotice('Applied your Default video effects.');
+                            }
+                          }}
+                          className="rounded border border-sky-400/40 bg-sky-500/15 hover:bg-sky-500/25 px-2 py-1 text-[11px] font-semibold text-sky-100"
+                        >
+                          Apply Default
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            clearDefaultVideoFx();
+                            setHasDefaultVideoFx(false);
+                            setVideoPresetNotice('Cleared default video effects.');
+                          }}
+                          className="rounded border border-slate-700 bg-slate-800 hover:bg-slate-700 px-2 py-1 text-[11px] text-slate-300"
+                        >
+                          Clear Default
+                        </button>
+                      </>
+                    )}
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <input
+                    type="text"
+                    value={videoPresetName}
+                    onChange={(e) => setVideoPresetName(e.target.value)}
+                    placeholder="Preset name (e.g., My Reel Grade)"
+                    aria-label="Custom video preset name"
+                    className="flex-1 min-w-[140px] rounded-md border border-slate-700 bg-[#05070E] px-2.5 py-1 text-xs text-white placeholder:text-slate-500 focus:border-amber-400 focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const next = saveUserVideoPreset(videoPresetName, effects);
+                      setUserVideoPresets(next);
+                      setVideoPresetName('');
+                      setVideoPresetNotice(`Saved "${next[0]?.name || 'Preset'}" to your Video Preset Library.`);
+                    }}
+                    className="inline-flex items-center gap-1 rounded-md bg-amber-500 hover:bg-amber-400 px-2.5 py-1 text-xs font-extrabold text-slate-950"
+                  >
+                    <Save className="w-3 h-3" />
+                    <span>Save</span>
+                  </button>
+                  <input
+                    ref={videoPresetImportRef}
+                    type="file"
+                    accept=".json,application/json"
+                    className="hidden"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      e.target.value = '';
+                      if (!file) return;
+                      void file.text().then((txt) => {
+                        try {
+                          const next = parseImportedVideoPresets(txt);
+                          setUserVideoPresets(next);
+                          setVideoPresetNotice(`Imported video presets (${next.length} total).`);
+                        } catch (err) {
+                          setVideoPresetNotice(err instanceof Error ? err.message : 'Invalid video preset JSON.');
+                        }
+                      });
+                    }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => videoPresetImportRef.current?.click()}
+                    className="inline-flex items-center gap-1 rounded-md border border-slate-700 bg-slate-800 hover:bg-slate-700 px-2 py-1 text-xs font-semibold text-slate-100"
+                  >
+                    <Upload className="w-3 h-3" />
+                    <span>Import</span>
+                  </button>
+                  {userVideoPresets.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        downloadPresetJsonFile('voice-dub-forge-video-presets.json', userVideoPresets);
+                        setVideoPresetNotice('Downloaded Video Preset Library (.json).');
+                      }}
+                      className="inline-flex items-center gap-1 rounded-md border border-emerald-400/40 bg-emerald-500/15 hover:bg-emerald-500/25 px-2 py-1 text-xs font-semibold text-emerald-100"
+                    >
+                      <Download className="w-3 h-3" />
+                      <span>Export</span>
+                    </button>
+                  )}
+                </div>
+
+                {videoPresetNotice && (
+                  <p className="text-[11px] text-amber-200">{videoPresetNotice}</p>
+                )}
+
+                {userVideoPresets.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5 pt-0.5">
+                    {userVideoPresets.map((item) => (
+                      <div
+                        key={item.id}
+                        className="inline-flex items-center gap-1 rounded-md border border-white/10 bg-[#111728] px-2 py-1"
+                      >
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEffects({...item.effects});
+                            setVideoPresetNotice(`Applied "${item.name}".`);
+                          }}
+                          className="text-[11px] font-semibold text-slate-100 hover:text-amber-300 px-0.5"
+                        >
+                          {item.name}
+                        </button>
+                        <button
+                          type="button"
+                          title="Set as Default"
+                          aria-label={`Set ${item.name} as default`}
+                          onClick={() => {
+                            saveDefaultVideoFx(item.effects);
+                            setHasDefaultVideoFx(true);
+                            setVideoPresetNotice(`"${item.name}" is now your Default Video FX.`);
+                          }}
+                          className="p-0.5 text-amber-300 hover:text-amber-200"
+                        >
+                          <Star className="w-3 h-3" />
+                        </button>
+                        <button
+                          type="button"
+                          title="Download preset JSON"
+                          aria-label={`Download ${item.name}`}
+                          onClick={() => downloadPresetJsonFile(item.name, item)}
+                          className="p-0.5 text-emerald-300 hover:text-emerald-200"
+                        >
+                          <Download className="w-3 h-3" />
+                        </button>
+                        <button
+                          type="button"
+                          title="Delete preset"
+                          aria-label={`Delete ${item.name}`}
+                          onClick={() => setUserVideoPresets(deleteUserVideoPreset(item.id))}
+                          className="p-0.5 text-rose-300 hover:text-rose-200"
+                        >
+                          <Trash2 className="w-3 h-3" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
 
               {VIDEO_FX_GROUPS.map((group, fxIdx) => {

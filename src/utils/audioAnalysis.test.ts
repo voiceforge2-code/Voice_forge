@@ -56,6 +56,26 @@ import {
   prepareAudioElementForPlayback,
 } from './audioAnalysis';
 import {
+  clearDefaultAudioFx,
+  clearDefaultVideoFx,
+  deleteUserAudioPreset,
+  deleteUserVideoPreset,
+  loadDefaultAudioFx,
+  loadDefaultMusicTrackId,
+  loadDefaultVideoFx,
+  loadUserAudioPresets,
+  loadUserVideoPresets,
+  parseImportedAudioPresets,
+  parseImportedVideoPresets,
+  sanitizeAudioFx,
+  sanitizeVideoFx,
+  saveDefaultAudioFx,
+  saveDefaultMusicTrackId,
+  saveDefaultVideoFx,
+  saveUserAudioPreset,
+  saveUserVideoPreset,
+} from './userPresets';
+import {
   IDB_NAME,
   calculateDailyStreak,
   clearStoredRecordingsFromIdb,
@@ -146,6 +166,7 @@ import {
 import {formatCalmVerificationError, formatProviderError} from '../services/aiProviderEngine';
 import {
   ARENA_FORMAT_META,
+  ARENA_REWARD_CLAIMS_ENABLED,
   buildArenaLeaderboard,
   castArenaVote,
   computeHybridTeamScore,
@@ -159,6 +180,8 @@ import {
   submitPlayerPerformance,
   swapPlayerTeam,
 } from '../services/arenaService';
+import {isEmptyStarterSlotItem} from '../data/musicLibrary';
+import contactHandler from '../../api/contact';
 import {
   ALLOWED_FONT_DISPLAY_NAMES,
   ALLOWED_FONT_IDS,
@@ -1824,6 +1847,129 @@ test('Mic stream verification, open-gate bypass, live input meter, and unmuted r
   assert.match(hi.micCheckHeading, /[\u0900-\u097F]/);
   assert.match(hi.micNoSpeechWarning, /[\u0900-\u097F]/);
   assert.match(hing.micNoSpeechWarning, /mic/i);
+});
+
+test('Personal audio/video defaults, preset libraries, JSON import, and default SFX track persist cleanly', () => {
+  const store = new Map<string, string>();
+  const prevWin = (globalThis as {window?: unknown}).window;
+  (globalThis as {window?: unknown}).window = {
+    localStorage: {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => {
+        store.set(k, String(v));
+      },
+      removeItem: (k: string) => {
+        store.delete(k);
+      },
+    },
+  };
+
+  try {
+    // 1. Default Audio FX save/load/clear + bounds clamping
+    const fx = sanitizeAudioFx({pitchSemitones: 99, reverbMix: 42, eqClarityDb: 5});
+    assert.equal(fx.pitchSemitones, 12);
+    assert.equal(fx.reverbMix, 42);
+    assert.equal(saveDefaultAudioFx(fx), true);
+    assert.equal(loadDefaultAudioFx()?.reverbMix, 42);
+
+    // 2. Audio preset library save, import, delete
+    const savedAudio = saveUserAudioPreset('Studio Podcast', fx);
+    assert.equal(savedAudio.length, 1);
+    assert.equal(savedAudio[0].name, 'Studio Podcast');
+    const importedAudio = parseImportedAudioPresets(
+      JSON.stringify([{name: 'Imported Villain', fx: {pitchSemitones: -4, eqBassDb: 8}}]),
+    );
+    assert.equal(importedAudio.length, 2);
+    assert.equal(importedAudio[0].fx.pitchSemitones, -4);
+    assert.equal(deleteUserAudioPreset(importedAudio[0].id).length, 1);
+    assert.equal(loadUserAudioPresets().length, 1);
+    clearDefaultAudioFx();
+    assert.equal(loadDefaultAudioFx(), null);
+
+    // 3. Default Video FX + preset library + import
+    const vfx = sanitizeVideoFx({contrast: 145, tealOrange: true, blur: 99});
+    assert.equal(vfx.blur, 15);
+    assert.equal(vfx.tealOrange, true);
+    assert.equal(saveDefaultVideoFx(vfx), true);
+    assert.equal(loadDefaultVideoFx()?.contrast, 145);
+
+    const savedVid = saveUserVideoPreset('Cinema Look', vfx);
+    assert.equal(savedVid.length, 1);
+    const importedVid = parseImportedVideoPresets(
+      JSON.stringify({name: 'Noir Night', effects: {contrast: 160, saturation: 20}}),
+    );
+    assert.equal(importedVid.length, 2);
+    assert.equal(importedVid[0].effects.saturation, 20);
+    assert.equal(deleteUserVideoPreset(importedVid[0].id).length, 1);
+    assert.equal(loadUserVideoPresets().length, 1);
+    clearDefaultVideoFx();
+    assert.equal(loadDefaultVideoFx(), null);
+
+    // 4. Default SFX / BGM track persistence
+    saveDefaultMusicTrackId('slot-sfx-whoosh');
+    assert.equal(loadDefaultMusicTrackId(), 'slot-sfx-whoosh');
+    saveDefaultMusicTrackId(null);
+    assert.equal(loadDefaultMusicTrackId(), null);
+
+    // 5. dialoguePunch removed cleanly from Video FX defaults
+    assert.equal('dialoguePunch' in vfx, false);
+  } finally {
+    (globalThis as {window?: unknown}).window = prevWin;
+  }
+});
+
+test('Launch readiness: Contact fallback, Practice Arena honesty, and empty SFX starter slot detection', async () => {
+  // 1. Arena disables cash/gift claims and uses practice milestone badges
+  assert.equal(ARENA_REWARD_CLAIMS_ENABLED, false);
+  const state = createInitialArenaState();
+  const lb = buildArenaLeaderboard(state, {totalXp: 0, avgScore: 80, totalRecordings: 0});
+  assert.ok(lb.entries.every((e) => !/Cash Tier|Cash Bubble/i.test(e.seasonBadge)));
+
+  // 2. Music library manifest slot detection
+  assert.equal(
+    isEmptyStarterSlotItem({id: 'slot-1', title: 'Slot', category: 'sfx', source: 'manifest', url: ''} as any),
+    true,
+  );
+  assert.equal(
+    isEmptyStarterSlotItem({id: 'track-1', title: 'Real', category: 'sfx', source: 'manifest', url: '/audio-library/sfx/hit.wav'} as any),
+    false,
+  );
+
+  // 3. Contact handler returns honest 503 + mailto fallback when RESEND_API_KEY is unset
+  const prevKey = process.env.RESEND_API_KEY;
+  delete process.env.RESEND_API_KEY;
+  try {
+    let statusCode = 0;
+    let payload = '';
+    const mockReq = {
+      method: 'POST',
+      body: {
+        name: 'Test Creator',
+        email: 'creator@example.com',
+        message: 'Testing the VoiceForge contact form fallback.',
+      },
+    } as any;
+    const mockRes = {
+      setHeader: () => {},
+      get statusCode() {
+        return statusCode;
+      },
+      set statusCode(v: number) {
+        statusCode = v;
+      },
+      end: (chunk?: string) => {
+        payload = chunk || '';
+      },
+    } as any;
+    await contactHandler(mockReq, mockRes);
+    assert.equal(statusCode, 503);
+    const parsed = JSON.parse(payload) as {ok: boolean; emailServiceConfigured: boolean; mailtoUrl: string};
+    assert.equal(parsed.ok, false);
+    assert.equal(parsed.emailServiceConfigured, false);
+    assert.match(parsed.mailtoUrl, /^mailto:support@voice-forge\.in\?/);
+  } finally {
+    if (prevKey !== undefined) process.env.RESEND_API_KEY = prevKey;
+  }
 });
 
 

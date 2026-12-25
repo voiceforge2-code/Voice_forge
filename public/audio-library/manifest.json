@@ -1,69 +1,83 @@
 {
   "version": 1,
-  "note": "Drop your .mp3/.wav/.ogg files into public/audio-library/<category>/ and add matching entries here.",
+  "note": "Empty starter slots for your Sound Vault. No preloaded studio audio files are bundled — upload your own .mp3/.wav directly in the app.",
   "items": [
     {
       "id": "slot-sfx-whoosh",
-      "title": "Fast Transition Whoosh (Slot)",
+      "title": "Starter Slot: Whoosh / Transition",
       "category": "sfx",
       "url": "",
       "durationSec": 0.9,
       "tags": ["whoosh", "transition", "edit"],
-      "synthPreset": "whoosh"
+      "synthPreset": "whoosh",
+      "isPlaceholderSlot": true,
+      "slotHint": "Upload your own .mp3/.wav"
     },
     {
       "id": "slot-sfx-pop",
-      "title": "UI Pop / Click (Slot)",
+      "title": "Starter Slot: UI Pop / Click",
       "category": "sfx",
       "url": "",
       "durationSec": 0.25,
       "tags": ["pop", "click", "ui"],
-      "synthPreset": "pop"
+      "synthPreset": "pop",
+      "isPlaceholderSlot": true,
+      "slotHint": "Upload your own .mp3/.wav"
     },
     {
       "id": "slot-bass-drop",
-      "title": "Cinematic Sub Bass Drop (Slot)",
+      "title": "Starter Slot: Sub Bass Drop",
       "category": "bass",
       "url": "",
       "durationSec": 1.8,
       "tags": ["bass", "drop", "boom", "808"],
-      "synthPreset": "bass_drop"
+      "synthPreset": "bass_drop",
+      "isPlaceholderSlot": true,
+      "slotHint": "Upload your own .mp3/.wav"
     },
     {
       "id": "slot-music-lofi",
-      "title": "Lo-Fi Chill Background (Slot)",
+      "title": "Starter Slot: Background Music (BGM)",
       "category": "music",
       "url": "",
       "durationSec": 4.0,
       "tags": ["music", "bgm", "lofi", "chill"],
-      "synthPreset": "chord"
+      "synthPreset": "chord",
+      "isPlaceholderSlot": true,
+      "slotHint": "Upload your own .mp3/.wav"
     },
     {
       "id": "slot-songs-intro",
-      "title": "Your Song / Vocal Track (Slot)",
+      "title": "Starter Slot: Intro / Song Track",
       "category": "songs",
       "url": "",
       "durationSec": 3.0,
       "tags": ["song", "track", "vocal"],
-      "synthPreset": "chord"
+      "synthPreset": "chord",
+      "isPlaceholderSlot": true,
+      "slotHint": "Upload your own .mp3/.wav"
     },
     {
       "id": "slot-meme-boing",
-      "title": "Meme Reaction / Boing (Slot)",
+      "title": "Starter Slot: Meme Reaction SFX",
       "category": "memes",
       "url": "",
       "durationSec": 0.7,
       "tags": ["meme", "funny", "viral"],
-      "synthPreset": "boing"
+      "synthPreset": "boing",
+      "isPlaceholderSlot": true,
+      "slotHint": "Upload your own .mp3/.wav"
     },
     {
       "id": "slot-ambience-space",
-      "title": "Cosmic Space Ambience (Slot)",
+      "title": "Starter Slot: Room / Space Ambience",
       "category": "ambience",
       "url": "",
       "durationSec": 3.5,
       "tags": ["ambience", "space", "pad", "background"],
-      "synthPreset": "pad"
+      "synthPreset": "pad",
+      "isPlaceholderSlot": true,
+      "slotHint": "Upload your own .mp3/.wav"
     }
   ]
 }

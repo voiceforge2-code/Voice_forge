@@ -234,6 +234,8 @@ export function createLocalBroadcastTransport(): ArenaRealtimeTransport {
   };
 }
 
+export const ARENA_REWARD_CLAIMS_ENABLED = false;
+
 export const REWARD_TIER_SPECS: Array<{
   tier: ArenaRewardTier;
   rankRange: string;
@@ -245,38 +247,38 @@ export const REWARD_TIER_SPECS: Array<{
   {
     tier: 'physical_gifts',
     rankRange: 'Top 1 – 10',
-    title: 'Mythic Voice Tier (Demo Badge)',
-    rewardSummary: 'Local Practice Rank Badge — No Real Prizes',
+    title: 'Mythic Voice Tier (Practice Badge)',
+    rewardSummary: 'Local Practice Milestone — No Real Prizes',
     items: [
       'Mythic Performer Profile Badge (local browser only)',
-      'Custom Arena Practice Highlight Tag',
+      'Practice Arena Highlight Tag',
       'Bonus Local XP Milestone Recognition',
     ],
-    eligibilityRule: 'Offline/local practice preview only. No physical prizes or payouts are active.',
+    eligibilityRule: 'Local practice preview only. Physical gift claims are disabled until a verified backend launches.',
   },
   {
     tier: 'cash_prize',
     rankRange: 'Top 11 – 100',
-    title: 'Master Voice Tier (Demo Badge)',
-    rewardSummary: 'Local Practice Rank Badge — No Cash Payouts',
+    title: 'Master Voice Tier (Practice Badge)',
+    rewardSummary: 'Local Practice Milestone — No Cash Payouts',
     items: [
       'Master Performer Profile Badge (local browser only)',
       'Practice Streak Recognition',
       'Bonus Local XP Milestone Recognition',
     ],
-    eligibilityRule: 'Offline/local practice preview only. No cash payouts or KYC are collected.',
+    eligibilityRule: 'Local practice preview only. Cash payouts and prize claims are disabled until a verified backend launches.',
   },
   {
     tier: 'gift_voucher',
     rankRange: 'Top 101 – 1000',
-    title: 'Pro Contender Tier (Demo Badge)',
-    rewardSummary: 'Local Practice Rank Badge — No Vouchers',
+    title: 'Pro Contender Tier (Practice Badge)',
+    rewardSummary: 'Local Practice Milestone — No Vouchers',
     items: [
       'Contender Profile Badge (local browser only)',
       'Match Practice Completion History',
       'Local XP Progress Tracking',
     ],
-    eligibilityRule: 'Offline/local practice preview only. No vouchers or coupons are issued.',
+    eligibilityRule: 'Local practice preview only. Voucher claims are disabled until a verified backend launches.',
   },
 ];
 
@@ -291,11 +293,11 @@ export function getRewardTierForRank(rank: number): ArenaRewardTier {
 export function getRewardTierLabel(tier: ArenaRewardTier): string {
   switch (tier) {
     case 'physical_gifts':
-      return 'Mythic Demo Badge (Top 1–10)';
+      return 'Mythic Practice Badge (Top 1–10)';
     case 'cash_prize':
-      return 'Master Demo Badge (Top 11–100)';
+      return 'Master Practice Badge (Top 11–100)';
     case 'gift_voucher':
-      return 'Pro Contender Badge (Top 101–1000)';
+      return 'Pro Practice Badge (Top 101–1000)';
     default:
       return 'Contender Tier (Local Practice)';
   }
@@ -1037,16 +1039,16 @@ const SEEDED_RANK_TEMPLATES: Array<
   {baseRankHint: 1, userId: 'u-top-1', handle: 'KaitoVA', region: 'JP / Global', squadTag: 'KuroAudio', arenaPoints: 3420, xp: 8900, wins: 48, matches: 56, winRate: 86, bestFormat: '1v1', avgAiScore: 95, avgBreakFreeRate: 97, seasonBadge: 'Apex Sovereign'},
   {baseRankHint: 2, userId: 'u-top-2', handle: 'ElenaResonance', region: 'EU', squadTag: 'VelvetVox', arenaPoints: 3290, xp: 8410, wins: 44, matches: 54, winRate: 81, bestFormat: '8v8', avgAiScore: 94, avgBreakFreeRate: 96, seasonBadge: 'Grand Cast Captain'},
   {baseRankHint: 3, userId: 'u-top-3', handle: 'RohanDubs', region: 'IN', squadTag: 'MumbaiADR', arenaPoints: 3180, xp: 7920, wins: 41, matches: 52, winRate: 79, bestFormat: '4v4', avgAiScore: 93, avgBreakFreeRate: 95, seasonBadge: 'Director Elite'},
-  {baseRankHint: 5, userId: 'u-top-5', handle: 'MinaEcho', region: 'KR', squadTag: 'SeoulPulse', arenaPoints: 2940, xp: 7100, wins: 36, matches: 49, winRate: 73, bestFormat: '2v2', avgAiScore: 91, avgBreakFreeRate: 93, seasonBadge: 'Top 10 Gift Qualifier'},
-  {baseRankHint: 8, userId: 'u-top-8', handle: 'MarcusSubBass', region: 'US', squadTag: 'TitanRack', arenaPoints: 2760, xp: 6450, wins: 33, matches: 47, winRate: 70, bestFormat: '1v1', avgAiScore: 90, avgBreakFreeRate: 92, seasonBadge: 'Top 10 Gift Qualifier'},
-  {baseRankHint: 14, userId: 'u-cash-14', handle: 'AriaAnime', region: 'SG', squadTag: 'SoraClan', arenaPoints: 2540, xp: 5800, wins: 29, matches: 44, winRate: 66, bestFormat: '2v2', avgAiScore: 89, avgBreakFreeRate: 90, seasonBadge: 'Cash Tier Pro'},
-  {baseRankHint: 28, userId: 'u-cash-28', handle: 'DevCrimson', region: 'IN', squadTag: 'DelhiStage', arenaPoints: 2380, xp: 5120, wins: 25, matches: 39, winRate: 64, bestFormat: '4v4', avgAiScore: 88, avgBreakFreeRate: 89, seasonBadge: 'Cash Tier Pro'},
-  {baseRankHint: 62, userId: 'u-cash-62', handle: 'YukiFoley', region: 'JP', squadTag: 'OsakaWave', arenaPoints: 2150, xp: 4590, wins: 22, matches: 36, winRate: 61, bestFormat: '8v8', avgAiScore: 86, avgBreakFreeRate: 88, seasonBadge: 'Cash Tier Pro'},
-  {baseRankHint: 96, userId: 'u-cash-96', handle: 'NoahADR', region: 'UK', squadTag: 'ThamesDub', arenaPoints: 1990, xp: 4100, wins: 19, matches: 33, winRate: 58, bestFormat: '1v1', avgAiScore: 85, avgBreakFreeRate: 86, seasonBadge: 'Cash Bubble'},
-  {baseRankHint: 140, userId: 'u-vouch-140', handle: 'TaraVibe', region: 'CA', squadTag: 'MapleMic', arenaPoints: 1840, xp: 3650, wins: 16, matches: 29, winRate: 55, bestFormat: '2v2', avgAiScore: 84, avgBreakFreeRate: 85, seasonBadge: 'Voucher Contender'},
-  {baseRankHint: 310, userId: 'u-vouch-310', handle: 'KenjiThunder', region: 'JP', squadTag: 'KuroAudio', arenaPoints: 1680, xp: 3180, wins: 14, matches: 27, winRate: 52, bestFormat: '4v4', avgAiScore: 82, avgBreakFreeRate: 84, seasonBadge: 'Voucher Contender'},
-  {baseRankHint: 640, userId: 'u-vouch-640', handle: 'NiaWhisper', region: 'BR', squadTag: 'RioStudio', arenaPoints: 1510, xp: 2620, wins: 11, matches: 24, winRate: 46, bestFormat: '1v1', avgAiScore: 80, avgBreakFreeRate: 82, seasonBadge: 'Voucher Contender'},
-  {baseRankHint: 920, userId: 'u-vouch-920', handle: 'LeoTenor', region: 'DE', squadTag: 'BerlinBooth', arenaPoints: 1360, xp: 2140, wins: 9, matches: 21, winRate: 43, bestFormat: '8v8', avgAiScore: 79, avgBreakFreeRate: 80, seasonBadge: 'Top 1000 Qualifier'},
+  {baseRankHint: 5, userId: 'u-top-5', handle: 'MinaEcho', region: 'KR', squadTag: 'SeoulPulse', arenaPoints: 2940, xp: 7100, wins: 36, matches: 49, winRate: 73, bestFormat: '2v2', avgAiScore: 91, avgBreakFreeRate: 93, seasonBadge: 'Mythic Practice Tier'},
+  {baseRankHint: 8, userId: 'u-top-8', handle: 'MarcusSubBass', region: 'US', squadTag: 'TitanRack', arenaPoints: 2760, xp: 6450, wins: 33, matches: 47, winRate: 70, bestFormat: '1v1', avgAiScore: 90, avgBreakFreeRate: 92, seasonBadge: 'Mythic Practice Tier'},
+  {baseRankHint: 14, userId: 'u-cash-14', handle: 'AriaAnime', region: 'SG', squadTag: 'SoraClan', arenaPoints: 2540, xp: 5800, wins: 29, matches: 44, winRate: 66, bestFormat: '2v2', avgAiScore: 89, avgBreakFreeRate: 90, seasonBadge: 'Master Practice Tier'},
+  {baseRankHint: 28, userId: 'u-cash-28', handle: 'DevCrimson', region: 'IN', squadTag: 'DelhiStage', arenaPoints: 2380, xp: 5120, wins: 25, matches: 39, winRate: 64, bestFormat: '4v4', avgAiScore: 88, avgBreakFreeRate: 89, seasonBadge: 'Master Practice Tier'},
+  {baseRankHint: 62, userId: 'u-cash-62', handle: 'YukiFoley', region: 'JP', squadTag: 'OsakaWave', arenaPoints: 2150, xp: 4590, wins: 22, matches: 36, winRate: 61, bestFormat: '8v8', avgAiScore: 86, avgBreakFreeRate: 88, seasonBadge: 'Master Practice Tier'},
+  {baseRankHint: 96, userId: 'u-cash-96', handle: 'NoahADR', region: 'UK', squadTag: 'ThamesDub', arenaPoints: 1990, xp: 4100, wins: 19, matches: 33, winRate: 58, bestFormat: '1v1', avgAiScore: 85, avgBreakFreeRate: 86, seasonBadge: 'Master Practice Tier'},
+  {baseRankHint: 140, userId: 'u-vouch-140', handle: 'TaraVibe', region: 'CA', squadTag: 'MapleMic', arenaPoints: 1840, xp: 3650, wins: 16, matches: 29, winRate: 55, bestFormat: '2v2', avgAiScore: 84, avgBreakFreeRate: 85, seasonBadge: 'Pro Practice Tier'},
+  {baseRankHint: 310, userId: 'u-vouch-310', handle: 'KenjiThunder', region: 'JP', squadTag: 'KuroAudio', arenaPoints: 1680, xp: 3180, wins: 14, matches: 27, winRate: 52, bestFormat: '4v4', avgAiScore: 82, avgBreakFreeRate: 84, seasonBadge: 'Pro Practice Tier'},
+  {baseRankHint: 640, userId: 'u-vouch-640', handle: 'NiaWhisper', region: 'BR', squadTag: 'RioStudio', arenaPoints: 1510, xp: 2620, wins: 11, matches: 24, winRate: 46, bestFormat: '1v1', avgAiScore: 80, avgBreakFreeRate: 82, seasonBadge: 'Pro Practice Tier'},
+  {baseRankHint: 920, userId: 'u-vouch-920', handle: 'LeoTenor', region: 'DE', squadTag: 'BerlinBooth', arenaPoints: 1360, xp: 2140, wins: 9, matches: 21, winRate: 43, bestFormat: '8v8', avgAiScore: 79, avgBreakFreeRate: 80, seasonBadge: 'Contender Practice Tier'},
 ];
 
 /**

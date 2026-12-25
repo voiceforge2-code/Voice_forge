@@ -47,7 +47,6 @@ export const Header: React.FC<HeaderProps> = React.memo(({
     () => [
       {id: 'home', label: t.navHome, icon: 'home', tone: 'ice'},
       {id: 'video_editor', label: t.navVideoEditor || tKey(uiLanguage, 'header.tabVideoEditorLabel'), icon: 'video', tone: 'amber'},
-      {id: 'drill', label: t.navDrill, icon: 'drill', tone: 'amber'},
       {id: 'progress', label: t.navProgress, icon: 'progress', tone: 'emerald'},
       {id: 'guides', label: t.navGuides, icon: 'guides', tone: 'ice'},
     ],
@@ -223,7 +222,7 @@ export const Header: React.FC<HeaderProps> = React.memo(({
         aria-label={tKey(uiLanguage, 'header.mobileNav')}
         className="md:hidden fixed bottom-0 left-0 right-0 z-40 border-t border-sky-300/15 bg-[#060913]/96 px-1 py-1"
       >
-        <div className="grid grid-cols-6 gap-1">
+        <div className="grid grid-cols-5 gap-1">
           {mobileTabs.map((item) => {
             const isActive = activeTab === item.id;
             return (

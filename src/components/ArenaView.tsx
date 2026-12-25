@@ -45,6 +45,7 @@ import {cosmicAudio} from '../utils/cosmicAudioEngine';
 import {getCardTypography, getPageTypography} from '../utils/cosmicTypography';
 import {
   ARENA_FORMAT_META,
+  ARENA_REWARD_CLAIMS_ENABLED,
   REWARD_TIER_SPECS,
   buildArenaLeaderboard,
   castArenaVote,
@@ -58,12 +59,10 @@ import {
   loadArenaStateFromIdb,
   saveArenaState,
   scoreUserTakeForArena,
-  submitArenaRewardClaim,
   submitPlayerPerformance,
   swapPlayerTeam,
   type ArenaFormat,
   type ArenaMatch,
-  type ArenaRewardTier,
   type ArenaState,
   type ArenaTeamId,
 } from '../services/arenaService';
@@ -156,14 +155,10 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
   const [stageProgressSec, setStageProgressSec] = useState(0);
   const [copiedCode, setCopiedCode] = useState(false);
 
-  // Leaderboard Filters & Claim Modal
+  // Leaderboard Filters
   const [lbScope, setLbScope] = useState<'global' | 'seasonal' | 'solo_1v1' | 'squads'>('global');
   const [lbSearch, setLbSearch] = useState('');
   const deferredLbSearch = useDeferredValue(lbSearch);
-  const [claimTierModal, setClaimTierModal] = useState<ArenaRewardTier | null>(null);
-  const [claimName, setClaimName] = useState('');
-  const [claimEmail, setClaimEmail] = useState('');
-  const [claimDetail, setClaimDetail] = useState('');
 
   // Refs
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
@@ -872,40 +867,14 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
     onAwardXp?.(10);
   };
 
-  // Reward Claim Submit
-  const handleSubmitClaim = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!claimTierModal) return;
-    const res = submitArenaRewardClaim(arenaState, {
-      tier: claimTierModal,
-      rankAtClaim: currentUserEntry.rank,
-      recipientName: claimName,
-      contactEmail: claimEmail,
-      deliveryDetail: claimDetail,
-    });
-    if (!res.ok) {
-      setStatusBanner({type: 'err', text: res.reason || 'Could not submit reward claim.'});
-      return;
-    }
-    commitState(res.state);
-    setClaimTierModal(null);
-    setClaimName('');
-    setClaimEmail('');
-    setClaimDetail('');
-    setStatusBanner({
-      type: 'ok',
-      text: 'Season reward claim submitted for fair-play audit & verification!',
-    });
-  };
-
   const userVoteReceipt = activeMatch ? arenaState.votedMatchMap[activeMatch.id] : undefined;
 
   return (
     <div className="space-y-6 w-full max-w-7xl mx-auto pb-16 overflow-x-hidden">
-      {/* Honest Local Demo Mode Disclosure */}
+      {/* Honest Local Practice Arena Disclosure */}
       <div className="rounded-xl border border-amber-400/30 bg-amber-500/10 px-4 py-2.5 text-xs text-amber-100">
-        <strong className="font-bold text-amber-200">Local Demo Mode:</strong>{' '}
-        Matches, votes, and rankings currently sync locally in your browser (BroadcastChannel + IndexedDB). Tier rewards shown below are preview XP tiers — no real cash payouts or physical prizes are active yet.
+        <strong className="font-bold text-amber-200">Practice Arena (Local / Sparring Bots):</strong>{' '}
+        Matches, AI sparring bots, votes, and rankings currently run locally in your browser (BroadcastChannel + IndexedDB). Tier badges shown below are practice milestones — Cash, Voucher, and Physical Gift claims are disabled until a verified live backend is added.
       </div>
 
       {/* Top Arena Header */}
@@ -914,18 +883,18 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
           <div className="flex flex-wrap items-center gap-2 text-[11px]">
             <span className={`${pageTypo.kickerClass} font-bold`}>{arenaState.seasonTitle}</span>
             <span aria-hidden="true" className="vf-ink-light">·</span>
-            <span className="vf-font-raleway vf-ink-light">{arenaState.seasonEndsLabel}</span>
+            <span className="vf-font-raleway vf-ink-light">Local / Sparring Bots</span>
             <span aria-hidden="true" className="vf-ink-light">·</span>
             <span className={`${pageTypo.statClass} vf-ink-emerald font-bold`}>
               Your Rank #{currentUserEntry.rank} ({currentUserEntry.arenaPoints} pts)
             </span>
           </div>
           <h1 className={`${pageTypo.pageHeroClass} text-3xl sm:text-4xl font-bold`}>
-            {t.arenaTitle || 'Voice & Dub Forge Competitive Arena'}
+            Practice Arena (Local / Sparring Bots)
           </h1>
           <p className={`${pageTypo.bodyClass} text-xs sm:text-sm leading-relaxed max-w-3xl`}>
             {t.arenaSubtitle ||
-              '1v1 to 8v8 squad battles · Hybrid AI + Community Voting · Ranked Season Rewards'}
+              'Local 1v1 to 8v8 sparring battles · AI vocal scoring & offline practice leaderboard'}
           </p>
         </div>
 
@@ -2045,17 +2014,16 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
               </div>
             </div>
 
-            <button
-              type="button"
-              onClick={() => setClaimTierModal(currentUserEntry.rewardTier)}
-              className="min-h-[42px] inline-flex items-center justify-center gap-2 rounded-lg bg-amber-500 hover:bg-amber-400 px-4 py-2 text-xs sm:text-sm vf-font-montserrat font-extrabold vf-ink-dark whitespace-nowrap shrink-0"
+            <div
+              title="Prize claims are disabled in Practice Arena until live backend verification launches."
+              className="min-h-[42px] inline-flex items-center justify-center gap-2 rounded-lg border border-amber-400/35 bg-amber-500/15 px-4 py-2 text-xs vf-font-montserrat font-bold text-amber-200 whitespace-nowrap shrink-0"
             >
               <Gift className="w-4 h-4" />
-              <span>Check Tier &amp; Claim Reward</span>
-            </button>
+              <span>Practice Milestones Only ({ARENA_REWARD_CLAIMS_ENABLED ? 'Claims Open' : 'Claims Disabled'})</span>
+            </div>
           </div>
 
-          {/* 3-Tier Reward System Breakdown */}
+          {/* 3-Tier Practice Milestone Breakdown (No Real Cash / Gift Claims Active) */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {REWARD_TIER_SPECS.map((spec, tierIdx) => {
               const isUserTier = currentUserEntry.rewardTier === spec.tier;
@@ -2111,116 +2079,16 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
                     <p className="vf-text-plate-compact text-[11px] vf-ink-light">{spec.eligibilityRule}</p>
                     <button
                       type="button"
-                      onClick={() => setClaimTierModal(spec.tier)}
-                      className="w-full min-h-[36px] rounded-lg border border-slate-700 bg-[#090C12] hover:bg-slate-800 text-xs vf-font-montserrat font-bold vf-ink-white"
+                      disabled
+                      className="w-full min-h-[36px] rounded-lg border border-slate-700/80 bg-[#090C12]/70 text-xs vf-font-montserrat font-bold text-slate-400 cursor-not-allowed opacity-75"
                     >
-                      {isUserTier ? 'Open My Reward Claim' : 'View Eligibility & Claim'}
+                      {isUserTier ? 'Current Practice Badge (Claims Disabled)' : 'Practice Preview Only (Claims Disabled)'}
                     </button>
                   </div>
                 </div>
               );
             })}
           </div>
-
-          {/* Claim Reward Modal / Drawer */}
-          {claimTierModal && (
-            <div className="vf-cosmic-surface rounded-xl border border-amber-500/45 p-5 space-y-4">
-              <CosmicSceneBackdrop variant="arena_claim_drawer" />
-              <div className="flex items-center justify-between">
-                <h3 className="font-display text-base font-bold text-slate-100">
-                  Season Reward Eligibility &amp; Claim ({getRewardTierLabel(claimTierModal)})
-                </h3>
-                <button
-                  type="button"
-                  onClick={() => setClaimTierModal(null)}
-                  className="p-1 text-slate-400 hover:text-slate-100"
-                  aria-label="Close reward claim panel"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-
-              {claimTierModal === 'contender' ? (
-                <p className="text-xs text-slate-300">
-                  Climb local practice ranks via 1v1–8v8 demo matches to preview XP badge tiers (no real cash or prizes).
-                </p>
-              ) : (
-                <form onSubmit={handleSubmitClaim} className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <div>
-                    <label htmlFor="arena-claim-name" className="block text-[11px] text-slate-400 mb-1">
-                      Full Name (for verification)
-                    </label>
-                    <input
-                      id="arena-claim-name"
-                      name="claimRecipientName"
-                      type="text"
-                      required
-                      value={claimName}
-                      onChange={(e) => setClaimName(e.target.value)}
-                      className="w-full rounded-lg border border-slate-700 bg-[#090C12] px-3 py-2 text-xs text-slate-100"
-                    />
-                  </div>
-                  <div>
-                    <label htmlFor="arena-claim-email" className="block text-[11px] text-slate-400 mb-1">
-                      Verified Contact Email
-                    </label>
-                    <input
-                      id="arena-claim-email"
-                      name="claimEmail"
-                      type="email"
-                      required
-                      value={claimEmail}
-                      onChange={(e) => setClaimEmail(e.target.value)}
-                      className="w-full rounded-lg border border-slate-700 bg-[#090C12] px-3 py-2 text-xs text-slate-100"
-                    />
-                  </div>
-                  <div>
-                    <label htmlFor="arena-claim-detail" className="block text-[11px] text-slate-400 mb-1">
-                      {claimTierModal === 'physical_gifts'
-                        ? 'Favorite Voice Style (Demo Note)'
-                        : claimTierModal === 'cash_prize'
-                          ? 'Preferred Badge Theme (Demo Note)'
-                          : 'Practice Goal Note (Demo Only)'}
-                    </label>
-                    <input
-                      id="arena-claim-detail"
-                      name="claimDeliveryDetail"
-                      type="text"
-                      required
-                      value={claimDetail}
-                      onChange={(e) => setClaimDetail(e.target.value)}
-                      className="w-full rounded-lg border border-slate-700 bg-[#090C12] px-3 py-2 text-xs text-slate-100"
-                    />
-                  </div>
-                  <div className="sm:col-span-3 flex items-center justify-between pt-1">
-                    <span className="text-[11px] text-slate-400">
-                      Current Rank #{currentUserEntry.rank} · Claims undergo Season Lock &amp; Anti-Cheat verification before dispatch.
-                    </span>
-                    <button
-                      type="submit"
-                      className="min-h-[38px] px-4 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-xs font-bold text-slate-950"
-                    >
-                      Submit Reward Claim
-                    </button>
-                  </div>
-                </form>
-              )}
-
-              {arenaState.rewardClaims.length > 0 && (
-                <div className="pt-3 border-t border-white/[0.07] space-y-1.5 text-xs">
-                  <div className="font-semibold text-slate-200">Submitted Reward Claims</div>
-                  {arenaState.rewardClaims.map((c) => (
-                    <div key={c.id} className="flex items-center justify-between text-slate-400 font-mono tabular-nums">
-                      <span>
-                        {c.recipientName} · {getRewardTierLabel(c.tier)} (Rank #{c.rankAtClaim})
-                      </span>
-                      <span className="text-amber-300">Pending Season Audit</span>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
 
           {/* Ranked Leaderboard Table */}
           <div

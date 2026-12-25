@@ -12,10 +12,19 @@ export interface MusicLibraryItem {
   tags?: string[];
   synthPreset?: SynthPreviewPreset;
   source: 'manifest' | 'user';
+  isEmptyStarterSlot?: boolean;
+  slotHint?: string;
   mimeType?: string;
   fileName?: string;
   createdAt?: number;
   audioBlob?: Blob;
+}
+
+export function isEmptyStarterSlotItem(
+  item: Pick<MusicLibraryItem, 'source' | 'url' | 'audioBlob'>,
+): boolean {
+  if (item.source === 'user' && item.audioBlob) return false;
+  return item.source === 'manifest' && !(item.url && item.url.trim().length > 0);
 }
 
 export const MUSIC_LIBRARY_CATEGORIES: Array<{
@@ -128,20 +137,32 @@ export async function fetchManifestLibraryItems(): Promise<MusicLibraryItem[]> {
   try {
     const res = await fetch('/audio-library/manifest.json', {cache: 'no-store'});
     if (!res.ok) return [];
-    const data = (await res.json()) as {items?: Array<Partial<MusicLibraryItem>>};
+    const data = (await res.json()) as {
+      items?: Array<Partial<MusicLibraryItem> & {isPlaceholderSlot?: boolean; slotHint?: string}>;
+    };
     if (!Array.isArray(data.items)) return [];
     return data.items
       .filter((x) => x && typeof x.id === 'string' && typeof x.title === 'string' && typeof x.category === 'string')
-      .map((x) => ({
-        id: x.id!,
-        title: x.title!,
-        category: x.category as MusicLibraryCategory,
-        url: typeof x.url === 'string' ? x.url : '',
-        durationSec: typeof x.durationSec === 'number' ? x.durationSec : undefined,
-        tags: Array.isArray(x.tags) ? x.tags : [],
-        synthPreset: x.synthPreset,
-        source: 'manifest' as const,
-      }));
+      .map((x) => {
+        const cleanUrl = typeof x.url === 'string' ? x.url.trim() : '';
+        const isEmptySlot = !cleanUrl;
+        return {
+          id: x.id!,
+          title: x.title!,
+          category: x.category as MusicLibraryCategory,
+          url: cleanUrl,
+          durationSec: typeof x.durationSec === 'number' ? x.durationSec : undefined,
+          tags: Array.isArray(x.tags) ? x.tags : [],
+          synthPreset: x.synthPreset,
+          source: 'manifest' as const,
+          isEmptyStarterSlot: isEmptySlot,
+          slotHint: isEmptySlot
+            ? (typeof x.slotHint === 'string' && x.slotHint.trim()
+                ? x.slotHint.trim()
+                : 'Upload your own .mp3/.wav')
+            : undefined,
+        };
+      });
   } catch {
     return [];
   }
