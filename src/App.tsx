@@ -13,6 +13,7 @@ import {getHtmlLangTag, getUiStrings, isRtlLanguage, tKey} from './utils/i18n';
 import {
   clearAllUserProgressAsync,
   computeProgressSummary,
+  dismissOnboardingGuidePermanently,
   deleteStoredRecordingFromIdb,
   getStoredByokKey,
   hasAnyAiProviderConfigured,
@@ -23,6 +24,8 @@ import {
   loadStoredRecordingsFromIdb,
   loadDubLanguagePreference,
   loadUiLanguagePreference,
+  loadWorkspaceMode,
+  recordOnboardingVisit,
   resolveNextActiveTakeId,
   sanitizeProgressEntry,
   saveActiveTakeId,
@@ -33,14 +36,17 @@ import {
   saveStoredRecordingItemToIdb,
   saveDubLanguagePreference,
   saveUiLanguagePreference,
+  saveWorkspaceMode,
   updateStoredRecordingAudioInIdb,
   type StoredRecordingEntry,
+  type WorkspaceMode,
 } from './utils/gateAndStorage';
 import {useOnlineStatus} from './hooks/usePWAInstall';
 import {Header, type AppTab} from './components/Header';
 import {Footer} from './components/Footer';
 import {HomeDashboard} from './components/HomeDashboard';
 import {LevelUpCelebration, type LevelUpEvent} from './components/LevelUpCelebration';
+import {GuidedOnboardingTour} from './components/GuidedOnboardingTour';
 import {CosmicSpaceBackdrop} from './components/CosmicSpaceBackdrop';
 import {AuthModal} from './components/AuthModal';
 import {UserProfileModal} from './components/UserProfileModal';
@@ -171,6 +177,11 @@ export default function App() {
 
   const [uiLanguage, setUiLanguage] = useState<string>(() => loadUiLanguagePreference());
   const [dubLanguage, setDubLanguage] = useState<string>(() => loadDubLanguagePreference());
+  const [workspaceMode, setWorkspaceMode] = useState<WorkspaceMode | null>(() => loadWorkspaceMode());
+  const [onboardingState] = useState<{visitCount: number; showGuide: boolean}>(() =>
+    recordOnboardingVisit(),
+  );
+  const [isTourOpen, setIsTourOpen] = useState<boolean>(() => onboardingState.showGuide);
   const [legalSection, setLegalSection] = useState<LegalSectionId>('privacy');
   const [pendingVideoProjectId, setPendingVideoProjectId] = useState<string | null>(null);
   const [activeScene, setActiveScene] = useState<DrillScene>(() => {
@@ -515,6 +526,23 @@ export default function App() {
   );
 
   const handleDismissStorageWarning = useCallback(() => setStorageWarning(''), []);
+  const handleChangeWorkspaceMode = useCallback(
+    (mode: WorkspaceMode) => {
+      setWorkspaceMode(mode);
+      saveWorkspaceMode(mode);
+      if (
+        mode === 'pro' &&
+        (activeTabRef.current === 'drill' ||
+          activeTabRef.current === 'arena' ||
+          activeTabRef.current === 'progress' ||
+          activeTabRef.current === 'guides')
+      ) {
+        navigateTab('home');
+      }
+    },
+    [navigateTab],
+  );
+
   const handleOpenSettings = useCallback(() => setIsByokModalOpen(true), []);
   const handleOpenNewDrill = useCallback(() => navigateTab('drill'), [navigateTab]);
   const handleBackHome = useCallback(() => navigateTab('home'), [navigateTab]);
@@ -605,10 +633,22 @@ export default function App() {
       <CosmicPointerVfxLayer paused={isTransitioning} studioMode={isHeavyStudioTab} />
 
       <LevelUpCelebration event={levelUpEvent} onDismiss={() => setLevelUpEvent(null)} />
+      <GuidedOnboardingTour
+        visitCount={onboardingState.visitCount}
+        isOpen={isTourOpen}
+        onNavigate={navigateTab}
+        onClose={() => setIsTourOpen(false)}
+        onSkipForever={() => {
+          dismissOnboardingGuidePermanently();
+          setIsTourOpen(false);
+        }}
+      />
 
       <Header
         activeTab={activeTab}
         onNavigate={navigateTab}
+        workspaceMode={workspaceMode}
+        onChangeWorkspaceMode={handleChangeWorkspaceMode}
         uiLanguage={uiLanguage}
         onChangeUiLanguage={handleChangeUiLanguage}
         dubLanguage={dubLanguage}
@@ -657,6 +697,10 @@ export default function App() {
         {renderedTab === 'home' && (
           <HomeDashboard
             uiLanguage={uiLanguage}
+            dubLanguage={dubLanguage}
+            workspaceMode={workspaceMode}
+            onSelectWorkspaceMode={handleChangeWorkspaceMode}
+            hasByokKey={hasAiConfigured}
             streakDays={summary.streakDays}
             totalRecordings={summary.totalRecordings}
             avgScore={summary.avgScore}
@@ -708,7 +752,7 @@ export default function App() {
           />
         )}
 
-        {renderedTab === 'drill' && (
+        {renderedTab === 'drill' && workspaceMode !== 'pro' && (
           <NewDrillView
             uiLanguage={uiLanguage}
             hasByokKey={hasAiConfigured}
@@ -718,7 +762,7 @@ export default function App() {
           />
         )}
 
-        {renderedTab === 'arena' && (
+        {renderedTab === 'arena' && workspaceMode !== 'pro' && (
           <ArenaView
             uiLanguage={uiLanguage}
             storedRecordings={recordings}
@@ -728,7 +772,7 @@ export default function App() {
           />
         )}
 
-        {renderedTab === 'progress' && (
+        {renderedTab === 'progress' && workspaceMode !== 'pro' && (
           <ProgressView
             uiLanguage={uiLanguage}
             entries={progressEntries}
@@ -742,7 +786,7 @@ export default function App() {
           />
         )}
 
-        {renderedTab === 'guides' && <GuidesView uiLanguage={uiLanguage} />}
+        {renderedTab === 'guides' && workspaceMode !== 'pro' && <GuidesView uiLanguage={uiLanguage} />}
 
         {renderedTab === 'voice_editor' && (
           <VoiceEditorView

@@ -66,6 +66,36 @@ const BONUS_XP_STORAGE_KEY = 'voiceforge_bonus_xp_v1';
 const UI_LANG_STORAGE_KEY = 'voiceforge_ui_lang_v1';
 const DUB_LANG_STORAGE_KEY = 'voiceforge_dub_lang_v1';
 const ACTIVE_TAKE_STORAGE_KEY = 'voiceforge_active_take_v1';
+const WORKSPACE_MODE_STORAGE_KEY = 'voiceforge_workspace_mode_v1';
+
+export type WorkspaceMode = 'pro' | 'practice';
+
+export const loadWorkspaceMode = (): WorkspaceMode | null => {
+  const val = readLs(WORKSPACE_MODE_STORAGE_KEY);
+  return val === 'pro' || val === 'practice' ? val : null;
+};
+
+export const saveWorkspaceMode = (mode: WorkspaceMode): void => {
+  writeLs(WORKSPACE_MODE_STORAGE_KEY, mode);
+};
+
+const ONBOARDING_OPENS_KEY = 'voiceforge_onboarding_opens_v1';
+const ONBOARDING_DISMISSED_KEY = 'voiceforge_onboarding_dismissed_v1';
+export const MAX_ONBOARDING_OPENS = 5;
+
+export function recordOnboardingVisit(): {visitCount: number; showGuide: boolean} {
+  if (readLs(ONBOARDING_DISMISSED_KEY) === '1') {
+    return {visitCount: MAX_ONBOARDING_OPENS, showGuide: false};
+  }
+  const prev = Number(readLs(ONBOARDING_OPENS_KEY) || '0');
+  const next = Number.isFinite(prev) && prev >= 0 ? Math.min(999, Math.floor(prev) + 1) : 1;
+  writeLs(ONBOARDING_OPENS_KEY, String(next));
+  return {visitCount: next, showGuide: next <= MAX_ONBOARDING_OPENS};
+}
+
+export function dismissOnboardingGuidePermanently(): void {
+  writeLs(ONBOARDING_DISMISSED_KEY, '1');
+}
 
 export const IDB_NAME = 'voiceforge_idb';
 const LEGACY_IDB_NAME = 'voiceforge_db_v1';

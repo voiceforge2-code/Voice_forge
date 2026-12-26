@@ -1,5 +1,5 @@
 import React, {useMemo, useState} from 'react';
-import {ArrowRight, Mic2, Play, Star, Trophy} from 'lucide-react';
+import {ArrowRight, Briefcase, GraduationCap, Mic2, Play, Star, Trophy} from 'lucide-react';
 import {
   ARCHETYPE_PRESETS,
   getGenreById,
@@ -19,7 +19,8 @@ import {
   tKey,
   tPlural,
 } from '../utils/i18n';
-import {getXpRankTitle} from '../utils/gateAndStorage';
+import {getXpRankTitle, type WorkspaceMode} from '../utils/gateAndStorage';
+import {BeginnerPracticePlanner} from './BeginnerPracticePlanner';
 import {getCardTypography, getPageTypography, type CardTypographyTokens} from '../utils/cosmicTypography';
 import type {AppTab} from './Header';
 import {
@@ -40,6 +41,10 @@ import {
 
 interface HomeDashboardProps {
   uiLanguage: string;
+  dubLanguage?: string;
+  workspaceMode: WorkspaceMode | null;
+  onSelectWorkspaceMode: (mode: WorkspaceMode) => void;
+  hasByokKey?: boolean;
   streakDays: number;
   totalRecordings: number;
   avgScore: number;
@@ -180,6 +185,10 @@ const ArchetypePresetCard: React.FC<{
 
 export const HomeDashboard: React.FC<HomeDashboardProps> = React.memo(({
   uiLanguage,
+  dubLanguage = 'English',
+  workspaceMode,
+  onSelectWorkspaceMode,
+  hasByokKey = false,
   streakDays,
   totalRecordings,
   avgScore,
@@ -287,8 +296,78 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = React.memo(({
     [presetFilter, favoritePresetIds, localizedPresets],
   );
 
+  const activePortals = useMemo(
+    () =>
+      workspaceMode === 'pro'
+        ? portals.filter((p) => p.id === 'studio' || p.id === 'voice_editor' || p.id === 'video_editor')
+        : portals,
+    [portals, workspaceMode],
+  );
+
   return (
     <div className="space-y-8">
+      {/* First-Visit 2-Option Workspace Chooser (Pro Studio vs Practice & Learn) */}
+      {workspaceMode === null && (
+        <section
+          aria-label="Choose your workspace mode"
+          className="rounded-2xl border border-amber-400/35 bg-[#090F1D]/95 p-5 sm:p-7 space-y-5"
+        >
+          <div className="space-y-1">
+            <span className="inline-block rounded-full bg-amber-400/20 border border-amber-400/40 px-3 py-0.5 text-[11px] font-bold uppercase tracking-wider text-amber-300">
+              Choose Your Workspace Flow
+            </span>
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-white">
+              How do you want to use Voice &amp; Dub Forge today?
+            </h1>
+            <p className="text-xs sm:text-sm text-slate-300">
+              Saved takes, video projects, and SFX libraries stay shared across both modes — switch anytime from the top bar.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <button
+              type="button"
+              onClick={() => onSelectWorkspaceMode('pro')}
+              className="group rounded-xl border border-amber-400/45 bg-gradient-to-br from-amber-500/15 via-[#0B1120] to-[#070B14] p-5 text-left hover:border-amber-300 transition space-y-3"
+            >
+              <div className="flex items-center justify-between">
+                <span className="inline-flex items-center gap-2 rounded-lg bg-amber-400 px-3 py-1 text-xs font-extrabold text-[#05070E]">
+                  <Briefcase className="w-4 h-4" />
+                  <span>1. Professional Studio</span>
+                </span>
+                <ArrowRight className="w-4 h-4 text-amber-300 group-hover:translate-x-1 transition" />
+              </div>
+              <div className="text-base font-bold text-white">
+                Pure Dubbing, Voice Editor &amp; Video Editor
+              </div>
+              <p className="text-xs text-slate-300 leading-relaxed">
+                Fast, distraction-free workspace for creators who already know their workflow. Zero drills, zero arena, zero guides.
+              </p>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onSelectWorkspaceMode('practice')}
+              className="group rounded-xl border border-cyan-400/45 bg-gradient-to-br from-cyan-500/15 via-[#0B1120] to-[#070B14] p-5 text-left hover:border-cyan-300 transition space-y-3"
+            >
+              <div className="flex items-center justify-between">
+                <span className="inline-flex items-center gap-2 rounded-lg bg-cyan-400 px-3 py-1 text-xs font-extrabold text-[#05070E]">
+                  <GraduationCap className="w-4 h-4" />
+                  <span>2. Practice &amp; Learn + Studio</span>
+                </span>
+                <ArrowRight className="w-4 h-4 text-cyan-300 group-hover:translate-x-1 transition" />
+              </div>
+              <div className="text-base font-bold text-white">
+                AI Exercise Planner, Drills, Practice Arena &amp; Guides
+              </div>
+              <p className="text-xs text-slate-300 leading-relaxed">
+                For beginners &amp; learners: get a guided AI exercise plan, vocal drills, sparring arena, XP levels, plus studio tools.
+              </p>
+            </button>
+          </div>
+        </section>
+      )}
+
       {/* Personal Creator Greeting / Name Prompt (asks the user for their own name) */}
       <div className="rounded-xl border border-white/[0.08] bg-[#0B101C]/90 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
         {creatorName && !editingCreatorName ? (
@@ -354,19 +433,60 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = React.memo(({
         )}
       </div>
 
-      {/* Tactile 3D Studio Launchpad (4 Core Workspaces with Distinct Fonts & Living Celestial Interiors) */}
-      {onNavigate && (
-        <section aria-label={tKey(uiLanguage, 'home.workspacesAria')} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-          {portals.map((portal, idx) => (
+      {/* Tactile 3D Studio Launchpad — strictly filtered by Pro vs Practice mode */}
+      {onNavigate && workspaceMode !== null && (
+        <section
+          aria-label={tKey(uiLanguage, 'home.workspacesAria')}
+          className={`grid grid-cols-1 sm:grid-cols-2 ${
+            workspaceMode === 'pro' ? 'lg:grid-cols-3' : 'lg:grid-cols-5'
+          } gap-4`}
+        >
+          {activePortals.map((portal, idx) => (
             <WorkspacePortalCard
               key={portal.id}
               portal={portal}
-              typo={portalTypos[idx]}
+              typo={portalTypos[idx % portalTypos.length]}
               onOpen={onNavigate}
             />
           ))}
         </section>
       )}
+
+      {/* Pro Mode Shared Saved-Work Quick Strip (zero practice/guide clutter) */}
+      {workspaceMode === 'pro' && onNavigate && (
+        <section className="rounded-xl border border-amber-400/25 bg-[#0A101D]/90 px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
+          <div className="text-xs sm:text-sm text-slate-200">
+            <strong className="text-amber-300">Pro Studio Active:</strong>{' '}
+            <span>{totalRecordings} shared saved audio take(s) &amp; saved video projects ready across Dubbing, Voice Editor, and Video Editor.</span>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => onNavigate('studio')}
+              className="rounded-lg bg-amber-400 hover:bg-amber-300 px-3 py-1.5 text-xs font-extrabold text-[#05070E]"
+            >
+              Open Dubbing
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate('video_editor')}
+              className="rounded-lg border border-white/15 bg-[#111625] hover:bg-white/10 px-3 py-1.5 text-xs font-bold text-white"
+            >
+              Open Video Editor
+            </button>
+          </div>
+        </section>
+      )}
+
+      {/* Practice Mode: AI Beginner Exercise Planner + Hero Challenge + Stats + Presets */}
+      {workspaceMode === 'practice' && (
+        <>
+          <BeginnerPracticePlanner
+            uiLanguage={uiLanguage}
+            dubLanguage={dubLanguage}
+            hasByokKey={hasByokKey}
+            onLaunchExercise={onLaunchChallenge}
+          />
 
       {/* Hero Banner: Today's Personalized Challenge */}
       <section aria-labelledby="home-hero-heading" className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
@@ -605,6 +725,8 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = React.memo(({
           </div>
         )}
       </section>
+        </>
+      )}
 
       {/* Reserved Future AdSense Slot Spacer (prevents any overlap with interactive studio buttons) */}
       {ENABLE_ADSENSE_SLOTS && (

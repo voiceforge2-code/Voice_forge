@@ -1,8 +1,9 @@
 import React, {useEffect, useState} from 'react';
-import {Globe, Mic, Volume2, VolumeX} from 'lucide-react';
+import {Briefcase, Globe, GraduationCap, Mic, Volume2, VolumeX} from 'lucide-react';
 import {SUPPORTED_LANGUAGES} from '../data/voiceCatalog';
 import {getUiStrings, tKey} from '../utils/i18n';
 import {cosmicAudio} from '../utils/cosmicAudioEngine';
+import type {WorkspaceMode} from '../utils/gateAndStorage';
 import {PWAInstallButton} from './PWAInstallButton';
 import {Tactile3DButton, type OrbitalIconId} from './Studio3DControls';
 import {BrandLockup} from './BrandLogo';
@@ -12,6 +13,8 @@ export type AppTab = 'home' | 'studio' | 'voice_editor' | 'video_editor' | 'dril
 interface HeaderProps {
   activeTab: AppTab;
   onNavigate: (tab: AppTab) => void;
+  workspaceMode: WorkspaceMode | null;
+  onChangeWorkspaceMode: (mode: WorkspaceMode) => void;
   uiLanguage: string;
   onChangeUiLanguage: (lang: string) => void;
   dubLanguage?: string;
@@ -25,6 +28,8 @@ interface HeaderProps {
 export const Header: React.FC<HeaderProps> = React.memo(({
   activeTab,
   onNavigate,
+  workspaceMode,
+  onChangeWorkspaceMode,
   uiLanguage,
   onChangeUiLanguage,
   dubLanguage,
@@ -41,16 +46,25 @@ export const Header: React.FC<HeaderProps> = React.memo(({
     return cosmicAudio.subscribe(setCosmicMuted);
   }, []);
 
+  const effectiveMode: WorkspaceMode = workspaceMode || 'practice';
   const navItems = React.useMemo<
     Array<{id: AppTab; label: string; icon: OrbitalIconId; tone: 'ice' | 'amber' | 'cyan' | 'emerald'}>
   >(
-    () => [
-      {id: 'home', label: t.navHome, icon: 'home', tone: 'ice'},
-      {id: 'video_editor', label: t.navVideoEditor || tKey(uiLanguage, 'header.tabVideoEditorLabel'), icon: 'video', tone: 'amber'},
-      {id: 'progress', label: t.navProgress, icon: 'progress', tone: 'emerald'},
-      {id: 'guides', label: t.navGuides, icon: 'guides', tone: 'ice'},
-    ],
-    [t, uiLanguage],
+    () =>
+      effectiveMode === 'pro'
+        ? [
+            {id: 'home', label: t.navHome, icon: 'home', tone: 'ice'},
+            {id: 'studio', label: t.navDubbing, icon: 'studio', tone: 'cyan'},
+            {id: 'voice_editor', label: t.navVoiceEditor, icon: 'voice', tone: 'ice'},
+            {id: 'video_editor', label: t.navVideoEditor || tKey(uiLanguage, 'header.tabVideoEditorLabel'), icon: 'video', tone: 'amber'},
+          ]
+        : [
+            {id: 'home', label: t.navHome, icon: 'home', tone: 'ice'},
+            {id: 'video_editor', label: t.navVideoEditor || tKey(uiLanguage, 'header.tabVideoEditorLabel'), icon: 'video', tone: 'amber'},
+            {id: 'progress', label: t.navProgress, icon: 'progress', tone: 'emerald'},
+            {id: 'guides', label: t.navGuides, icon: 'guides', tone: 'ice'},
+          ],
+    [effectiveMode, t, uiLanguage],
   );
 
   const mobileTabs = React.useMemo<
@@ -99,8 +113,39 @@ export const Header: React.FC<HeaderProps> = React.memo(({
             })}
           </nav>
 
-          {/* Zone 3: Language selector + Cosmic Audio Mute/Unmute + Install + Settings */}
+          {/* Zone 3: Mode Switcher + Language selector + Cosmic Audio Mute/Unmute + Install + Settings */}
           <div className="order-2 xl:order-3 flex flex-wrap items-center justify-end gap-1.5 sm:gap-2 shrink-0 max-w-full">
+            <div
+              role="group"
+              aria-label="Workspace mode"
+              className="inline-flex items-center rounded-md border border-white/15 bg-[#0C1222]/90 p-0.5 min-h-[32px]"
+            >
+              <button
+                type="button"
+                onClick={() => onChangeWorkspaceMode('pro')}
+                className={`inline-flex items-center gap-1 rounded px-2 py-1 text-[11px] font-bold transition ${
+                  effectiveMode === 'pro'
+                    ? 'bg-amber-400 text-[#05070E]'
+                    : 'text-slate-300 hover:text-white'
+                }`}
+              >
+                <Briefcase className="w-3 h-3" />
+                <span>Pro</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => onChangeWorkspaceMode('practice')}
+                className={`inline-flex items-center gap-1 rounded px-2 py-1 text-[11px] font-bold transition ${
+                  effectiveMode === 'practice'
+                    ? 'bg-cyan-400 text-[#05070E]'
+                    : 'text-slate-300 hover:text-white'
+                }`}
+              >
+                <GraduationCap className="w-3 h-3" />
+                <span>Practice</span>
+              </button>
+            </div>
+
             <div
               className="inline-flex items-center gap-1 rounded-md border border-sky-300/20 bg-[#0C1222]/90 px-1.5 min-h-[32px]"
               title={t.uiLanguageLabel}

@@ -195,6 +195,12 @@ import {
   getRouteStageClass,
 } from '../components/CosmicSpatialTransition';
 import {getHomeKpiPhotos, getHomePortalPhotos} from './cosmicAssetRegistry';
+import {
+  dismissOnboardingGuidePermanently,
+  loadWorkspaceMode,
+  recordOnboardingVisit,
+  saveWorkspaceMode,
+} from './gateAndStorage';
 
 test('catalog exposes 40+ global and Indian languages, 8 vocal genres, and 10+ archetype presets', () => {
   assert.ok(SUPPORTED_LANGUAGES.length >= 40, `Expected >=40 languages, got ${SUPPORTED_LANGUAGES.length}`);
@@ -1969,6 +1975,39 @@ test('Launch readiness: Contact fallback, Practice Arena honesty, and empty SFX 
     assert.match(parsed.mailtoUrl, /^mailto:support@voice-forge\.in\?/);
   } finally {
     if (prevKey !== undefined) process.env.RESEND_API_KEY = prevKey;
+  }
+});
+
+test('Workspace mode persistence and 5-open guided onboarding cap behave strictly', () => {
+  const store = new Map<string, string>();
+  const prevWin = (globalThis as {window?: unknown}).window;
+  (globalThis as {window?: unknown}).window = {
+    localStorage: {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => store.set(k, String(v)),
+      removeItem: (k: string) => store.delete(k),
+    },
+  };
+  try {
+    assert.equal(loadWorkspaceMode(), null);
+    saveWorkspaceMode('pro');
+    assert.equal(loadWorkspaceMode(), 'pro');
+    saveWorkspaceMode('practice');
+    assert.equal(loadWorkspaceMode(), 'practice');
+
+    for (let i = 1; i <= 5; i++) {
+      const res = recordOnboardingVisit();
+      assert.equal(res.visitCount, i);
+      assert.equal(res.showGuide, true);
+    }
+    const sixth = recordOnboardingVisit();
+    assert.equal(sixth.visitCount, 6);
+    assert.equal(sixth.showGuide, false);
+
+    dismissOnboardingGuidePermanently();
+    assert.equal(recordOnboardingVisit().showGuide, false);
+  } finally {
+    (globalThis as {window?: unknown}).window = prevWin;
   }
 });
 
