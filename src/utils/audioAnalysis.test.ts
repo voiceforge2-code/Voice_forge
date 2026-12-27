@@ -201,6 +201,13 @@ import {
   recordOnboardingVisit,
   saveWorkspaceMode,
 } from './gateAndStorage';
+import {
+  COUNTRY_VOICE_MODELS,
+  clearUserVoiceProfile,
+  loadUserVoiceProfile,
+  saveUserVoiceProfile,
+} from '../data/countryVoiceModels';
+import {SCENE_BEAT_PRESETS, suggestBeatPatternFromPrompt} from './beatMakerEngine';
 
 test('catalog exposes 40+ global and Indian languages, 8 vocal genres, and 10+ archetype presets', () => {
   assert.ok(SUPPORTED_LANGUAGES.length >= 40, `Expected >=40 languages, got ${SUPPORTED_LANGUAGES.length}`);
@@ -1285,8 +1292,8 @@ test('10-font typography registry enforces strict zero-repeat per page and page-
   );
 });
 
-test('4000ms Black Hole transition constants and home non-repeating cosmic image registry remain intact', () => {
-  assert.equal(BLACK_HOLE_TRANSITION_MS, 4000);
+test('1500ms lightweight transition constants and home non-repeating cosmic image registry remain intact', () => {
+  assert.equal(BLACK_HOLE_TRANSITION_MS, 1500);
   assert.ok(BLACK_HOLE_SWAP_DELAY_MS >= 240 && BLACK_HOLE_SWAP_DELAY_MS < 400);
   assert.equal(getRouteStageClass(false), '');
   assert.equal(getRouteStageClass(true), 'vf-blackhole-stage');
@@ -2006,6 +2013,30 @@ test('Workspace mode persistence and 5-open guided onboarding cap behave strictl
 
     dismissOnboardingGuidePermanently();
     assert.equal(recordOnboardingVisit().showGuide, false);
+
+    // 15 global country voice models: 7 male, 7 female, 1 universal
+    assert.equal(COUNTRY_VOICE_MODELS.length, 15);
+    assert.equal(COUNTRY_VOICE_MODELS.filter((m) => m.gender === 'male').length, 7);
+    assert.equal(COUNTRY_VOICE_MODELS.filter((m) => m.gender === 'female').length, 7);
+    assert.equal(COUNTRY_VOICE_MODELS.filter((m) => m.gender === 'neutral').length, 1);
+
+    saveUserVoiceProfile({
+      name: 'My Sample',
+      avgPitchHz: 148,
+      stabilityScore: 86,
+      preferredLanguage: 'Hindi',
+      sampleDurationSec: 4.5,
+      updatedAt: '2026-12-26T00:00:00Z',
+    });
+    assert.equal(loadUserVoiceProfile()?.avgPitchHz, 148);
+    clearUserVoiceProfile();
+    assert.equal(loadUserVoiceProfile(), null);
+
+    // BandLab-style scene beat presets and prompt composer
+    assert.ok(SCENE_BEAT_PRESETS.length >= 4);
+    const horrorBeat = suggestBeatPatternFromPrompt('dark horror suspense chase');
+    assert.equal(horrorBeat.scaleKey, 'Cm');
+    assert.equal(horrorBeat.kick.length, 8);
   } finally {
     (globalThis as {window?: unknown}).window = prevWin;
   }

@@ -1,17 +1,16 @@
-import React, {useCallback, useEffect, useRef, useState} from 'react';
-import {cosmicAudio, type CosmicAudioSignature} from '../utils/cosmicAudioEngine';
+import React, {useEffect, useRef, useState} from 'react';
 
-export type CosmicSignature = CosmicAudioSignature;
-
-export const BLACK_HOLE_TRANSITION_POSTER = '/assets/blackhole-frame0.jpg';
-
-export const BLACK_HOLE_TRANSITION_MS = 4000;
+export const BLACK_HOLE_TRANSITION_MS = 1500;
 export const BLACK_HOLE_SWAP_DELAY_MS = 280;
 
 export function getRouteStageClass(hasRevealed: boolean): string {
   return hasRevealed ? 'vf-blackhole-stage' : '';
 }
 
+/**
+ * Lightweight 1.5-second (0.75s White + 0.75s Black) fullscreen route transition.
+ * Zero heavy images, zero scale transforms, and zero audio decoding lag.
+ */
 export const CosmicRouteTransitionLayer: React.FC<{
   transitionSeq: number;
   onComplete?: () => void;
@@ -22,18 +21,14 @@ export const CosmicRouteTransitionLayer: React.FC<{
   const onCompleteRef = useRef(onComplete);
   onCompleteRef.current = onComplete;
 
-  const clearPendingTransition = useCallback((immediateAudioStop: boolean) => {
+  useEffect(() => {
+    if (transitionSeq <= 0) return;
+
     if (timerRef.current !== null) {
       window.clearTimeout(timerRef.current);
       timerRef.current = null;
     }
-    cosmicAudio.stopTransitionCue(immediateAudioStop);
-  }, []);
 
-  useEffect(() => {
-    if (transitionSeq <= 0) return;
-
-    clearPendingTransition(true);
     const reduced =
       typeof window !== 'undefined' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -45,21 +40,22 @@ export const CosmicRouteTransitionLayer: React.FC<{
 
     const id = ++seqRef.current;
     setActivePulseId(id);
-    cosmicAudio.playTransitionCue('singularity');
 
     timerRef.current = window.setTimeout(() => {
       timerRef.current = null;
       if (seqRef.current === id) {
-        cosmicAudio.stopTransitionCue(false);
         setActivePulseId(null);
         onCompleteRef.current?.();
       }
     }, BLACK_HOLE_TRANSITION_MS);
 
     return () => {
-      clearPendingTransition(true);
+      if (timerRef.current !== null) {
+        window.clearTimeout(timerRef.current);
+        timerRef.current = null;
+      }
     };
-  }, [transitionSeq, clearPendingTransition]);
+  }, [transitionSeq]);
 
   const animClass =
     activePulseId === null
@@ -68,16 +64,5 @@ export const CosmicRouteTransitionLayer: React.FC<{
         ? 'vf-blackhole-overlay--run-a'
         : 'vf-blackhole-overlay--run-b';
 
-  return (
-    <div aria-hidden="true" className={`vf-blackhole-overlay ${animClass}`}>
-      <img
-        src={BLACK_HOLE_TRANSITION_POSTER}
-        alt=""
-        decoding="async"
-        loading="eager"
-        className="vf-blackhole-video"
-      />
-    </div>
-  );
+  return <div aria-hidden="true" className={`vf-blackhole-overlay ${animClass}`} />;
 });
-

@@ -268,6 +268,15 @@ export interface VideoCaption {
   text: string;
 }
 
+export interface DialogueSegmentClip {
+  id: string;
+  label: string;
+  startSec: number;
+  takeId: string;
+  volumePct: number;
+  muted: boolean;
+}
+
 interface VideoEditorViewProps {
   uiLanguage: string;
   storedRecordings?: StoredRecordingEntry[];
@@ -275,6 +284,8 @@ interface VideoEditorViewProps {
   onSelectTakeId?: (takeId: string | null) => void;
   selectedProjectId?: string | null;
   onProjectLoadedFromExternal?: () => void;
+  pendingVideoFile?: File | null;
+  onPendingVideoConsumed?: () => void;
   onOpenDubbing?: () => void;
   onSendToVoiceEditor?: (takeId: string) => void;
   byokKey?: string;
@@ -428,6 +439,8 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
   onSelectTakeId,
   selectedProjectId = null,
   onProjectLoadedFromExternal,
+  pendingVideoFile = null,
+  onPendingVideoConsumed,
   onOpenDubbing,
   onSendToVoiceEditor,
   byokKey,
@@ -572,6 +585,9 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
   const [dubbedVoiceMuted, setDubbedVoiceMuted] = useState(false);
   const [originalVocalsMuted, setOriginalVocalsMuted] = useState(false);
   const [backgroundMusicMuted, setBackgroundMusicMuted] = useState(false);
+  const [dialogueSegments, setDialogueSegments] = useState<DialogueSegmentClip[]>([]);
+  const [bgmPreserved, setBgmPreserved] = useState(false);
+  const segmentBufferCacheRef = useRef<Map<string, AudioBuffer>>(new Map());
 
   // Subtitles / Captions
   const [captions, setCaptions] = useState<VideoCaption[]>([]);
@@ -1094,10 +1110,7 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
   };
 
   // Video Import Handler
-  const handleVideoFileSelected = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = '';
-    if (!file) return;
+  const importVideoFile = async (file: File) => {
     setErrorMsg('');
     setInfoMsg('');
 
@@ -1158,6 +1171,21 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
       setVideoLipWindows([]);
       setInfoMsg('Clip exceeds 60 MB audio-decode limit; Stem Separation and original audio export are disabled for this file.');
     }
+  };
+
+  useEffect(() => {
+    if (!pendingVideoFile) return;
+    void importVideoFile(pendingVideoFile).finally(() => {
+      onPendingVideoConsumed?.();
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pendingVideoFile]);
+
+  const handleVideoFileSelected = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    await importVideoFile(file);
   };
 
   // Upload Custom Voiceover File (.wav / .mp3)
@@ -1575,12 +1603,12 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
         setSubtlePaceStretch(alignment.recommendedPace);
         setLipSyncConfidence(alignment.confidence);
         setInfoMsg(
-          `Auto Voice Sync (Timing) matched (${candidateReport.overlapPct}% window overlap): Offset ${alignment.offsetMs > 0 ? `+${alignment.offsetMs}` : alignment.offsetMs}ms · Pacing ${alignment.recommendedPace.toFixed(2)}x.`,
+          `Auto Voice Timing / Audio Sync matched (${candidateReport.overlapPct}% window overlap): Offset ${alignment.offsetMs > 0 ? `+${alignment.offsetMs}` : alignment.offsetMs}ms · Pacing ${alignment.recommendedPace.toFixed(2)}x.`,
         );
       }
       onAwardXp?.(25);
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Auto Voice Sync (Timing) analysis failed.');
+      setErrorMsg(err instanceof Error ? err.message : 'Auto Voice Timing / Audio Sync analysis failed.');
     } finally {
       setIsAnalyzingLipSync(false);
     }
@@ -1989,11 +2017,102 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
     drawVideoFrameToCanvas(canvas, vid, playheadTimeSec, true);
   }, [isPlaying, playheadTimeSec, drawVideoFrameToCanvas]);
 
+  const decodeAndCacheTakeBuffer = async (takeId: string): Promise<AudioBuffer | null> => {
+    const cached = segmentBufferCacheRef.current.get(takeId);
+    if (cached) return cached;
+    const rec = storedRecordings.find((r) => r.id === takeId);
+    if (!rec) return null;
+    const ctx = new AudioContext();
+    try {
+      let ab: ArrayBuffer | null = null;
+      if (rec.audioBlob) ab = await rec.audioBlob.arrayBuffer();
+      else if (rec.audioBase64) {
+        ab = Uint8Array.from(atob(rec.audioBase64), (c) => c.charCodeAt(0)).buffer;
+      }
+      if (!ab) return null;
+      const decoded = await ctx.decodeAudioData(ab.slice(0));
+      segmentBufferCacheRef.current.set(takeId, decoded);
+      return decoded;
+    } catch {
+      return null;
+    } finally {
+      void ctx.close();
+    }
+  };
+
+  const handleAddDialogueSegment = async () => {
+    const fallbackTakeId = selectedVoiceTakeId || storedRecordings[0]?.id || '';
+    if (!fallbackTakeId) {
+      setErrorMsg('Record or upload at least one voice take before adding a dialogue segment.');
+      return;
+    }
+    await decodeAndCacheTakeBuffer(fallbackTakeId);
+    const nextIdx = dialogueSegments.length + 1;
+    setDialogueSegments((prev) => [
+      ...prev,
+      {
+        id: `dseg-${Date.now()}-${nextIdx}`,
+        label: `Line ${nextIdx}`,
+        startSec: Number(playheadTimeSec.toFixed(2)),
+        takeId: fallbackTakeId,
+        volumePct: 100,
+        muted: false,
+      },
+    ]);
+    setInfoMsg(`Added dialogue segment Line ${nextIdx} at ${playheadTimeSec.toFixed(2)}s.`);
+  };
+
+  const handlePreserveOriginalBgm = async () => {
+    if (!backingAudioBuffer) {
+      setErrorMsg('Import a video clip with audio first to preserve its BGM & ambience.');
+      return;
+    }
+    if (!separatedStems) {
+      await handleRunStemSeparation();
+    }
+    setStemEnabled(true);
+    setVoiceTrackMode('layer');
+    setOriginalVocalsMuted(true);
+    setOriginalVocalsVolume(0);
+    setBackgroundMusicMuted(false);
+    setBackgroundMusicVolume(75);
+    setAutoDuckBgm(true);
+    setBgmPreserved(true);
+    setInfoMsg('Original BGM & ambience preserved — original vocals muted automatically under your dubbing.');
+  };
+
   const connectScheduledVoiceover = (
-    ctx: AudioContext,
+    ctx: BaseAudioContext,
     destination: AudioNode,
     startAtVideoSec = 0,
   ): AudioBufferSourceNode | null => {
+    if (dialogueSegments.length > 0) {
+      let firstNode: AudioBufferSourceNode | null = null;
+      for (const seg of dialogueSegments) {
+        if (seg.muted) continue;
+        const buf =
+          segmentBufferCacheRef.current.get(seg.takeId) ||
+          (seg.takeId === selectedVoiceTakeId ? voiceoverAudioBuffer : null);
+        if (!buf) continue;
+        const segSrc = ctx.createBufferSource();
+        segSrc.buffer = buf;
+        const segSchedule = computeVoiceoverScheduleTiming(
+          startAtVideoSec,
+          Math.round(seg.startSec * 1000),
+          buf.duration,
+        );
+        if (!segSchedule.shouldPlay) continue;
+        const gain = ctx.createGain();
+        gain.gain.value = dubbedVoiceMuted
+          ? 0
+          : Math.max(0, (dubbedVoiceVolume / 100) * (seg.volumePct / 100));
+        segSrc.connect(gain);
+        gain.connect(destination);
+        segSrc.start(ctx.currentTime + segSchedule.startDelaySec, segSchedule.offsetIntoAudioSec);
+        if (!firstNode) firstNode = segSrc;
+      }
+      return firstNode;
+    }
     if (!voiceoverAudioBuffer) return null;
     const vSrc = ctx.createBufferSource();
     if (Math.abs(subtlePaceStretch - 1.0) > 0.02) {
@@ -2029,7 +2148,7 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
   };
 
   const connectBackingAudioForMix = (
-    ctx: AudioContext,
+    ctx: BaseAudioContext,
     destination: AudioNode,
     startAtVideoSec = 0,
   ): AudioBufferSourceNode | null => {
@@ -2173,8 +2292,40 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
     }
   };
 
-  // Full-Duration WebM Export with Canvas + WebAudio
-  const handleExportFullVideo = async () => {
+  // Export Dubbed Audio Mix (.WAV)
+  const handleExportMasterWav = async () => {
+    if (!voiceoverAudioBuffer && dialogueSegments.length === 0 && !backingAudioBuffer) {
+      setErrorMsg('Load a video or dubbed voiceover before exporting .WAV audio.');
+      return;
+    }
+    setErrorMsg('');
+    setInfoMsg('Rendering master dubbed .WAV mix...');
+    try {
+      const sampleRate = 44100;
+      const dur = Math.max(1, totalTimelineDuration || voiceoverAudioBuffer?.duration || 5);
+      const OfflineCtx =
+        window.OfflineAudioContext ||
+        (window as unknown as {webkitOfflineAudioContext?: typeof OfflineAudioContext})
+          .webkitOfflineAudioContext;
+      const offCtx = new OfflineCtx(2, Math.ceil(sampleRate * dur), sampleRate);
+      connectBackingAudioForMix(offCtx, offCtx.destination, 0);
+      connectScheduledVoiceover(offCtx, offCtx.destination, 0);
+      const rendered = await offCtx.startRendering();
+      const chs = Array.from({length: rendered.numberOfChannels}, (_, i) => rendered.getChannelData(i));
+      const wavBytes = encodeWavFromChannels(chs, rendered.sampleRate);
+      const wavBlob = new Blob([wavBytes.buffer as ArrayBuffer], {type: 'audio/wav'});
+      triggerBlobDownload(
+        wavBlob,
+        `${videoFileName.replace(/\.[^/.]+$/, '') || 'voiceforge'}-dubbed-mix-${Date.now()}.wav`,
+      );
+      setInfoMsg('Exported master dubbed audio mix as .WAV.');
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'WAV mix export failed.');
+    }
+  };
+
+  // Full-Duration Video Export (MP4 when supported by browser, WebM fallback)
+  const handleExportFullVideo = async (preferredFormat: 'auto' | 'mp4' | 'webm' = 'auto') => {
     const vid = videoRef.current;
     if (!vid || !videoUrl) {
       setErrorMsg('Import a video clip first before exporting.');
@@ -2217,9 +2368,16 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
           ...dest.stream.getAudioTracks(),
         ]);
 
-        const recorderMime = MediaRecorder.isTypeSupported('video/webm;codecs=vp8,opus')
-          ? 'video/webm;codecs=vp8,opus'
-          : 'video/webm';
+        const mp4Mime = ['video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4'].find((m) =>
+          MediaRecorder.isTypeSupported(m),
+        );
+        const wantMp4 = preferredFormat === 'mp4' && Boolean(mp4Mime);
+        const recorderMime = wantMp4
+          ? mp4Mime!
+          : MediaRecorder.isTypeSupported('video/webm;codecs=vp8,opus')
+            ? 'video/webm;codecs=vp8,opus'
+            : 'video/webm';
+        const outExt = wantMp4 ? 'mp4' : 'webm';
         const recorder = new MediaRecorder(combinedStream, {mimeType: recorderMime});
         const chunks: BlobPart[] = [];
         recorder.ondataavailable = (ev) => {
@@ -2242,12 +2400,12 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
 
           recorder.onstop = () => {
             cancelAnimationFrame(rafId);
-            const webmBlob = new Blob(chunks, {type: 'video/webm'});
+            const outBlob = new Blob(chunks, {type: wantMp4 ? 'video/mp4' : 'video/webm'});
             triggerBlobDownload(
-              webmBlob,
-              `${videoFileName.replace(/\.[^/.]+$/, '') || 'voiceforge'}-master-dub-${Date.now()}.webm`,
+              outBlob,
+              `${videoFileName.replace(/\.[^/.]+$/, '') || 'voiceforge'}-master-dub-${Date.now()}.${outExt}`,
             );
-            resolve(webmBlob);
+            resolve(outBlob);
           };
 
           recorder.onerror = (e) => {
@@ -2709,8 +2867,8 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
             variant="dark"
             vfxTone="emerald"
             disabled={isExporting || !videoUrl}
-            onClick={() => void handleExportFullVideo()}
-            className="min-h-[40px] inline-flex items-center gap-2 rounded-lg !border-emerald-500/55 !text-emerald-200 hover:!border-emerald-400 px-4 py-2 text-xs sm:text-sm font-semibold disabled:opacity-40 whitespace-nowrap"
+            onClick={() => void handleExportFullVideo('mp4')}
+            className="min-h-[40px] inline-flex items-center gap-2 rounded-lg !border-emerald-500/55 !text-emerald-200 hover:!border-emerald-400 px-3.5 py-2 text-xs sm:text-sm font-semibold disabled:opacity-40 whitespace-nowrap"
           >
             {isExporting ? (
               <>
@@ -2722,9 +2880,25 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
                 </span>
               </>
             ) : (
-              <span>{tKey(uiLanguage, 'videoEditor.exportVideoBtn')}</span>
+              <span>Export Video (MP4 / WebM)</span>
             )}
           </Tactile3DButton>
+          <button
+            type="button"
+            disabled={isExporting || (!videoUrl && !voiceoverAudioBuffer && dialogueSegments.length === 0)}
+            onClick={() => void handleExportMasterWav()}
+            className="min-h-[40px] rounded-lg border border-cyan-400/45 bg-cyan-500/15 hover:bg-cyan-500/25 px-3 py-2 text-xs font-bold text-cyan-100 disabled:opacity-40 whitespace-nowrap"
+          >
+            Export .WAV
+          </button>
+          <button
+            type="button"
+            disabled={captions.length === 0}
+            onClick={handleExportSrt}
+            className="min-h-[40px] rounded-lg border border-amber-400/45 bg-amber-500/15 hover:bg-amber-500/25 px-3 py-2 text-xs font-bold text-amber-100 disabled:opacity-40 whitespace-nowrap"
+          >
+            Export .SRT
+          </button>
         </div>
       </div>
 
@@ -4322,27 +4496,140 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
                 className="rounded-lg border border-white/[0.08] vf-cosmic-subcard p-3.5 space-y-3"
               >
                 <CosmicSceneBackdrop variant="video_mixer_stem" />
-                <div className="vf-text-plate-compact flex items-center justify-between gap-2">
+                <div className="vf-text-plate-compact flex flex-wrap items-center justify-between gap-2">
                   <span className={`${stemSplitTypo.titleClass} text-sm font-bold`}>
                     {tKey(uiLanguage, 'videoEditor.stemSplitterHeading')}
                   </span>
-                  <Tactile3DButton
-                    type="button"
-                    icon={isSeparatingStems ? undefined : 'stems'}
-                    iconSize="xs"
-                    variant="amber"
-                    vfxTone="emerald"
-                    disabled={!backingAudioBuffer || isSeparatingStems}
-                    onClick={() => void handleRunStemSeparation()}
-                    className="min-h-[36px] inline-flex items-center gap-1.5 rounded-lg px-3 text-xs font-bold disabled:opacity-40"
-                  >
-                    {isSeparatingStems && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                    <span>
-                      {separatedStems
-                        ? tKey(uiLanguage, 'videoEditor.reSeparateStemsBtn')
-                        : tKey(uiLanguage, 'videoEditor.separateStemsBtn')}
+                  <div className="flex flex-wrap gap-1.5">
+                    <button
+                      type="button"
+                      disabled={!backingAudioBuffer || isSeparatingStems}
+                      onClick={() => void handlePreserveOriginalBgm()}
+                      className={`min-h-[36px] rounded-lg border px-2.5 text-[11px] font-bold disabled:opacity-40 ${
+                        bgmPreserved
+                          ? 'border-emerald-400 bg-emerald-500/25 text-emerald-100'
+                          : 'border-cyan-400/45 bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-100'
+                      }`}
+                    >
+                      {bgmPreserved ? 'BGM Preserved ✓' : 'Preserve Original BGM'}
+                    </button>
+                    <Tactile3DButton
+                      type="button"
+                      icon={isSeparatingStems ? undefined : 'stems'}
+                      iconSize="xs"
+                      variant="amber"
+                      vfxTone="emerald"
+                      disabled={!backingAudioBuffer || isSeparatingStems}
+                      onClick={() => void handleRunStemSeparation()}
+                      className="min-h-[36px] inline-flex items-center gap-1.5 rounded-lg px-3 text-xs font-bold disabled:opacity-40"
+                    >
+                      {isSeparatingStems && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                      <span>
+                        {separatedStems
+                          ? tKey(uiLanguage, 'videoEditor.reSeparateStemsBtn')
+                          : tKey(uiLanguage, 'videoEditor.separateStemsBtn')}
+                      </span>
+                    </Tactile3DButton>
+                  </div>
+                </div>
+
+                {/* Segment-by-Segment Dialogue Clips */}
+                <div className="rounded-lg border border-white/10 bg-[#070B14]/85 p-3 space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold text-amber-300">
+                      Segment-by-Segment Dialogue ({dialogueSegments.length})
                     </span>
-                  </Tactile3DButton>
+                    <button
+                      type="button"
+                      onClick={() => void handleAddDialogueSegment()}
+                      className="rounded-md bg-amber-400 hover:bg-amber-300 px-2.5 py-1 text-[11px] font-extrabold text-[#05070E]"
+                    >
+                      + Add Line at {playheadTimeSec.toFixed(1)}s
+                    </button>
+                  </div>
+                  {dialogueSegments.length === 0 ? (
+                    <p className="text-[11px] text-slate-400">
+                      Add individual dialogue segments to edit, replace, mute, or re-time a single line without re-recording the whole video.
+                    </p>
+                  ) : (
+                    <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
+                      {dialogueSegments.map((seg) => (
+                        <div
+                          key={seg.id}
+                          className="rounded-lg border border-white/10 bg-[#0D1322] p-2 space-y-1.5 text-[11px]"
+                        >
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <input
+                              type="text"
+                              value={seg.label}
+                              onChange={(e) =>
+                                setDialogueSegments((prev) =>
+                                  prev.map((x) => (x.id === seg.id ? {...x, label: e.target.value} : x)),
+                                )
+                              }
+                              className="w-24 rounded border border-white/15 bg-[#070A12] px-1.5 py-0.5 text-white font-semibold"
+                            />
+                            <input
+                              type="number"
+                              step={0.1}
+                              min={0}
+                              value={seg.startSec}
+                              onChange={(e) =>
+                                setDialogueSegments((prev) =>
+                                  prev.map((x) =>
+                                    x.id === seg.id
+                                      ? {...x, startSec: Math.max(0, Number(e.target.value) || 0)}
+                                      : x,
+                                  ),
+                                )
+                              }
+                              className="w-16 rounded border border-white/15 bg-[#070A12] px-1.5 py-0.5 text-amber-300 font-mono"
+                              title="Start time (seconds)"
+                            />
+                            <select
+                              value={seg.takeId}
+                              onChange={(e) => {
+                                const nextId = e.target.value;
+                                void decodeAndCacheTakeBuffer(nextId);
+                                setDialogueSegments((prev) =>
+                                  prev.map((x) => (x.id === seg.id ? {...x, takeId: nextId} : x)),
+                                );
+                              }}
+                              className="flex-1 min-w-[110px] rounded border border-white/15 bg-[#070A12] px-1.5 py-0.5 text-slate-200"
+                            >
+                              {storedRecordings.map((r) => (
+                                <option key={r.id} value={r.id}>
+                                  {r.title}
+                                </option>
+                              ))}
+                            </select>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setDialogueSegments((prev) =>
+                                  prev.map((x) => (x.id === seg.id ? {...x, muted: !x.muted} : x)),
+                                )
+                              }
+                              className={`rounded px-1.5 py-0.5 font-bold ${
+                                seg.muted ? 'bg-rose-500/25 text-rose-200' : 'bg-white/10 text-slate-200'
+                              }`}
+                            >
+                              {seg.muted ? 'Muted' : 'Active'}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setDialogueSegments((prev) => prev.filter((x) => x.id !== seg.id))
+                              }
+                              className="rounded px-1.5 py-0.5 text-rose-300 hover:bg-rose-500/20"
+                            >
+                              ×
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
 
                 {separatedStems && (

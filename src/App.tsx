@@ -184,6 +184,7 @@ export default function App() {
   const [isTourOpen, setIsTourOpen] = useState<boolean>(() => onboardingState.showGuide);
   const [legalSection, setLegalSection] = useState<LegalSectionId>('privacy');
   const [pendingVideoProjectId, setPendingVideoProjectId] = useState<string | null>(null);
+  const [pendingAutoDubVideo, setPendingAutoDubVideo] = useState<File | null>(null);
   const [activeScene, setActiveScene] = useState<DrillScene>(() => {
     const initialDubLang = loadDubLanguagePreference();
     return localizeDefaultSceneIfKnown(getTodaysPersonalizedChallenge(), initialDubLang).scene;
@@ -715,6 +716,14 @@ export default function App() {
             onSelectArchetype={handleSelectArchetype}
             onOpenNewDrill={handleOpenNewDrill}
             onNavigate={navigateTab}
+            onSaveRecording={handleSaveRecording}
+            onAutoDubVideoReady={(takeId, videoFile) => {
+              if (videoFile) setPendingAutoDubVideo(videoFile);
+              handleSendTakeToVideoEditor(takeId);
+            }}
+            onOpenSettings={handleOpenSettings}
+            recordings={recordings}
+            onOpenVideoEditor={handleOpenVideoEditorBlank}
           />
         )}
 
@@ -811,6 +820,8 @@ export default function App() {
             onSelectTakeId={handleSelectActiveTake}
             selectedProjectId={pendingVideoProjectId}
             onProjectLoadedFromExternal={() => setPendingVideoProjectId(null)}
+            pendingVideoFile={pendingAutoDubVideo}
+            onPendingVideoConsumed={() => setPendingAutoDubVideo(null)}
             onOpenDubbing={handleOpenDubbingStudio}
             onSendToVoiceEditor={handleSendTakeToVoiceEditor}
             byokKey={byokKey}

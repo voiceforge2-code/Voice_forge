@@ -29,6 +29,7 @@ import {
   loadDefaultMusicTrackId,
   saveDefaultMusicTrackId,
 } from '../utils/userPresets';
+import {SceneBeatMakerPanel} from './SceneBeatMakerPanel';
 
 interface MusicEffectsViewProps {
   uiLanguage?: string;
@@ -425,6 +426,19 @@ export const MusicEffectsView: React.FC<MusicEffectsViewProps> = ({
           </button>
         </div>
       )}
+
+      {/* BandLab-style Scene Beat, Music & SFX Maker */}
+      <SceneBeatMakerPanel
+        onSaveTrackToVault={async (item) => {
+          const ok = await saveUserLibraryTrack(item);
+          if (ok) {
+            setUserItems((prev) => [item, ...prev]);
+          } else {
+            setErrorMsg('Could not save generated beat to IndexedDB storage.');
+          }
+        }}
+        onAttachToVideo={onAttachAudioToVideo}
+      />
 
       {/* Manual Upload Bar (Save real audio directly into offline IndexedDB) */}
       <div className="rounded-xl border border-white/[0.08] bg-[#0D121E]/85 p-4 flex flex-wrap items-end gap-3">

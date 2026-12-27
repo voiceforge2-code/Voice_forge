@@ -19,7 +19,7 @@ const TOUR_STEPS: Array<{
 }> = [
   {
     title: 'Step 1 · Pick Your Flow',
-    desc: 'Choose Pro Studio if you only want Dubbing & Editing, or Practice & Learn for AI Drills, Arena & Exercises.',
+    desc: 'Choose Creator Studio if you only want Dubbing & Editing, or Practice & Learn for AI Drills, Arena & Exercises.',
     targetTab: 'home',
     actionLabel: 'Stay on Home',
   },
@@ -37,7 +37,7 @@ const TOUR_STEPS: Array<{
   },
   {
     title: 'Step 4 · Mix & Export Video',
-    desc: 'Open Video Editor to align timing with Auto Voice Sync, add SFX/BGM, and export .WebM.',
+    desc: 'Open Video Editor to align timing with Auto Voice Timing / Audio Sync, add SFX/BGM, and export .WebM.',
     targetTab: 'video_editor',
     actionLabel: 'Go to Video Editor',
   },

@@ -1,10 +1,6 @@
 import React, {useMemo, useState} from 'react';
-import {ArrowRight, Briefcase, GraduationCap, Mic2, Play, Star, Trophy} from 'lucide-react';
+import {ArrowRight, Briefcase, GraduationCap, Mic2, Play, Trophy} from 'lucide-react';
 import {
-  ARCHETYPE_PRESETS,
-  getGenreById,
-  getLocalizedArchetypePresets,
-  getLocalizedGenreById,
   getTodaysPersonalizedChallenge,
   type ArchetypePreset,
   type DrillScene,
@@ -19,8 +15,10 @@ import {
   tKey,
   tPlural,
 } from '../utils/i18n';
-import {getXpRankTitle, type WorkspaceMode} from '../utils/gateAndStorage';
+import {getXpRankTitle, type StoredRecordingEntry, type WorkspaceMode} from '../utils/gateAndStorage';
 import {BeginnerPracticePlanner} from './BeginnerPracticePlanner';
+import {PracticeVoiceCloneStudio} from './PracticeVoiceCloneStudio';
+import {BeginnerExportStudio} from './BeginnerExportStudio';
 import {getCardTypography, getPageTypography, type CardTypographyTokens} from '../utils/cosmicTypography';
 import type {AppTab} from './Header';
 import {
@@ -35,7 +33,6 @@ import {
 import {
   CosmicSceneBackdrop,
   PortalCosmicStage,
-  getPresetCosmicTheme,
   type CosmicThemeName,
 } from './CosmicFeatureScenes';
 
@@ -59,9 +56,12 @@ interface HomeDashboardProps {
   onSelectArchetype: (preset: ArchetypePreset) => void;
   onOpenNewDrill: () => void;
   onNavigate?: (tab: AppTab) => void;
+  onSaveRecording?: (rec: StoredRecordingEntry) => void;
+  onAutoDubVideoReady?: (takeId: string, videoFile?: File | null) => void;
+  onOpenSettings?: () => void;
+  recordings?: StoredRecordingEntry[];
+  onOpenVideoEditor?: (takeId?: string) => void;
 }
-
-type PresetFilter = 'all' | 'favorites' | 'Character & Dub' | 'Broadcast & Narration' | 'Gaming & Social';
 
 interface PortalItem {
   id: AppTab;
@@ -112,77 +112,6 @@ const WorkspacePortalCard: React.FC<{
   );
 });
 
-const ArchetypePresetCard: React.FC<{
-  uiLanguage: string;
-  preset: ArchetypePreset;
-  genreShortName: string;
-  isFavorite: boolean;
-  typo: CardTypographyTokens;
-  loadPresetLabel: string;
-  targetLabel: string;
-  onToggleFavorite: (presetId: string) => void;
-  onSelectArchetype: (preset: ArchetypePreset) => void;
-}> = React.memo(({uiLanguage, preset, genreShortName, isFavorite, typo, loadPresetLabel, targetLabel, onToggleFavorite, onSelectArchetype}) => {
-  const cosmic = getPresetCosmicTheme(preset.id);
-  return (
-    <div
-      data-cosmic-theme={cosmic.theme}
-      className="vf-cosmic-surface rounded-xl p-5 flex flex-col justify-between gap-4"
-    >
-      <CosmicSceneBackdrop variant={cosmic.scene} />
-      <div className="vf-text-plate space-y-2.5">
-        <div className="flex items-center justify-between gap-2">
-          <div className="text-xs flex items-center gap-1.5 flex-wrap">
-            <span className="vf-badge-light rounded px-2 py-0.5 text-[11px] font-bold">{genreShortName}</span>
-            <span className={`${typo.kickerClass} text-[11px] font-semibold`}>{preset.language}</span>
-          </div>
-          <Tactile3DButton
-            type="button"
-            variant={isFavorite ? 'active' : 'dark'}
-            vfxTone="amber"
-            onClick={() => onToggleFavorite(preset.id)}
-            aria-label={
-              isFavorite
-                ? tKey(uiLanguage, 'home.favRemoveAria', {title: preset.title})
-                : tKey(uiLanguage, 'home.favAddAria', {title: preset.title})
-            }
-            aria-pressed={isFavorite}
-            className="min-h-[34px] min-w-[34px] inline-flex items-center justify-center rounded-md px-2"
-          >
-            <Star className={`w-4 h-4 ${isFavorite ? 'fill-current' : ''}`} />
-          </Tactile3DButton>
-        </div>
-        <h3 className={`${typo.titleClass} text-xl sm:text-[22px] font-bold`}>{preset.title}</h3>
-        <p className={`${typo.kickerClass} text-[11px]`}>{targetLabel}: {preset.mimicTarget}</p>
-        <p className={`${typo.bodyClass} text-sm leading-relaxed`}>{preset.summary}</p>
-        <p className={`${typo.subtitleClass} text-xs italic pt-2 border-t border-white/[0.1] leading-relaxed vf-ink-warm`}>
-          &ldquo;{preset.sampleLine}&rdquo;
-        </p>
-      </div>
-
-      <div className="flex flex-wrap items-center justify-between gap-2.5 pt-1">
-        <span className="vf-text-plate-compact inline-block">
-          <span className={`${typo.valueClass} text-xs font-bold`}>
-            {preset.targetPitchHz} Hz · {preset.targetWpm} WPM
-          </span>
-        </span>
-        <Tactile3DButton
-          type="button"
-          icon="studio"
-          iconSize="xs"
-          variant="dark"
-          vfxTone="ice"
-          onClick={() => onSelectArchetype(preset)}
-          className="min-h-[40px] inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold whitespace-nowrap shrink-0"
-        >
-          <span>{loadPresetLabel}</span>
-          <ArrowRight className="w-3.5 h-3.5 text-amber-400" />
-        </Tactile3DButton>
-      </div>
-    </div>
-  );
-});
-
 export const HomeDashboard: React.FC<HomeDashboardProps> = React.memo(({
   uiLanguage,
   dubLanguage = 'English',
@@ -203,6 +132,11 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = React.memo(({
   onSelectArchetype,
   onOpenNewDrill,
   onNavigate,
+  onSaveRecording,
+  onAutoDubVideoReady,
+  onOpenSettings,
+  recordings = [],
+  onOpenVideoEditor,
 }) => {
   const t = useMemo(() => getUiStrings(uiLanguage), [uiLanguage]);
   const pageTypo = useMemo(() => getPageTypography('home'), []);
@@ -210,7 +144,6 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = React.memo(({
     () => localizeDefaultSceneIfKnown(getTodaysPersonalizedChallenge(), uiLanguage).scene,
     [uiLanguage],
   );
-  const [presetFilter, setPresetFilter] = useState<PresetFilter>('all');
   const [creatorName, setCreatorName] = useState<string>(() => {
     try {
       return typeof window !== 'undefined' ? (window.localStorage.getItem('voiceforge_creator_name_v1') || '').trim() : '';
@@ -284,18 +217,6 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = React.memo(({
     [t, uiLanguage],
   );
 
-  const localizedPresets = useMemo(() => getLocalizedArchetypePresets(uiLanguage), [uiLanguage]);
-
-  const filteredPresets = useMemo(
-    () =>
-      localizedPresets.filter((preset) => {
-        if (presetFilter === 'all') return true;
-        if (presetFilter === 'favorites') return favoritePresetIds.includes(preset.id);
-        return preset.category === presetFilter;
-      }),
-    [presetFilter, favoritePresetIds, localizedPresets],
-  );
-
   const activePortals = useMemo(
     () =>
       workspaceMode === 'pro'
@@ -333,7 +254,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = React.memo(({
               <div className="flex items-center justify-between">
                 <span className="inline-flex items-center gap-2 rounded-lg bg-amber-400 px-3 py-1 text-xs font-extrabold text-[#05070E]">
                   <Briefcase className="w-4 h-4" />
-                  <span>1. Professional Studio</span>
+                  <span>1. Creator Studio (Free)</span>
                 </span>
                 <ArrowRight className="w-4 h-4 text-amber-300 group-hover:translate-x-1 transition" />
               </div>
@@ -456,7 +377,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = React.memo(({
       {workspaceMode === 'pro' && onNavigate && (
         <section className="rounded-xl border border-amber-400/25 bg-[#0A101D]/90 px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
           <div className="text-xs sm:text-sm text-slate-200">
-            <strong className="text-amber-300">Pro Studio Active:</strong>{' '}
+            <strong className="text-amber-300">Creator Studio Active:</strong>{' '}
             <span>{totalRecordings} shared saved audio take(s) &amp; saved video projects ready across Dubbing, Voice Editor, and Video Editor.</span>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -478,7 +399,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = React.memo(({
         </section>
       )}
 
-      {/* Practice Mode: AI Beginner Exercise Planner + Hero Challenge + Stats + Presets */}
+      {/* Practice Mode: AI Beginner Exercise Planner + AI Voice Clone + Hero Challenge + Stats + Presets */}
       {workspaceMode === 'practice' && (
         <>
           <BeginnerPracticePlanner
@@ -487,6 +408,25 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = React.memo(({
             hasByokKey={hasByokKey}
             onLaunchExercise={onLaunchChallenge}
           />
+
+          {onSaveRecording && onAutoDubVideoReady && onOpenSettings && (
+            <PracticeVoiceCloneStudio
+              dubLanguage={dubLanguage}
+              hasByokKey={hasByokKey}
+              onSaveRecording={onSaveRecording}
+              onAutoDubVideoReady={onAutoDubVideoReady}
+              onOpenSettings={onOpenSettings}
+            />
+          )}
+
+          {onOpenVideoEditor && (
+            <BeginnerExportStudio
+              recordings={recordings}
+              dubLanguage={dubLanguage}
+              hasByokKey={hasByokKey}
+              onOpenVideoEditor={onOpenVideoEditor}
+            />
+          )}
 
       {/* Hero Banner: Today's Personalized Challenge */}
       <section aria-labelledby="home-hero-heading" className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
@@ -648,82 +588,6 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = React.memo(({
             </div>
           </div>
         </div>
-      </section>
-
-      {/* Rich Archetype & Character Preset Library (10 cards = all 10 unique fonts!) */}
-      <section aria-labelledby="archetypes-heading" className="space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-          <div>
-            <h2 id="archetypes-heading" className={`${pageTypo.sectionHeaderClass} text-2xl sm:text-3xl font-bold`}>
-              {t.presetsHeading}
-            </h2>
-            <p className={`${pageTypo.bodyClass} text-sm mt-1`}>
-              {t.presetsSubheading}
-            </p>
-          </div>
-        </div>
-
-        {/* Category & Favorites Filter */}
-        <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label={tKey(uiLanguage, 'home.filterPresetsAria')}>
-          {(
-            [
-              {
-                id: 'all',
-                label: tKey(uiLanguage, 'home.presetsCount', {
-                  label: t.allPresetsTab,
-                  count: formatLocaleNumber(uiLanguage, localizedPresets.length),
-                }),
-              },
-              {
-                id: 'favorites',
-                label: tKey(uiLanguage, 'home.presetsCount', {
-                  label: t.favoritesTab,
-                  count: formatLocaleNumber(uiLanguage, favoritePresetIds.length),
-                }),
-              },
-              {id: 'Character & Dub', label: t.categoryCharDub},
-              {id: 'Broadcast & Narration', label: t.categoryBroadcast},
-              {id: 'Gaming & Social', label: t.categoryGaming},
-            ] as const
-          ).map((tab) => (
-            <Tactile3DButton
-              key={tab.id}
-              type="button"
-              role="tab"
-              aria-selected={presetFilter === tab.id}
-              variant={presetFilter === tab.id ? 'amber' : 'dark'}
-              vfxTone="amber"
-              onClick={() => setPresetFilter(tab.id)}
-              className="min-h-[38px] rounded-lg px-3.5 py-1.5 text-xs whitespace-nowrap"
-            >
-              {tab.label}
-            </Tactile3DButton>
-          ))}
-        </div>
-
-        {filteredPresets.length === 0 ? (
-          <div data-cosmic-theme="indigo-warp" className="vf-cosmic-surface rounded-xl border-dashed p-8 text-center text-sm vf-ink-white">
-            <CosmicSceneBackdrop variant="preset_empty_vault" />
-            <span className="relative z-10 vf-text-plate-compact">{t.noFavoritesYet}</span>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {filteredPresets.map((preset, idx) => (
-              <ArchetypePresetCard
-                key={preset.id}
-                uiLanguage={uiLanguage}
-                preset={preset}
-                genreShortName={getLocalizedGenreById(preset.genreId, uiLanguage).shortName}
-                isFavorite={favoritePresetIds.includes(preset.id)}
-                typo={cardTypos[idx % cardTypos.length]}
-                loadPresetLabel={t.loadPreset}
-                targetLabel={t.targetPrefix}
-                onToggleFavorite={onToggleFavorite}
-                onSelectArchetype={onSelectArchetype}
-              />
-            ))}
-          </div>
-        )}
       </section>
         </>
       )}

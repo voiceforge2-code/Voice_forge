@@ -716,42 +716,34 @@ button:hover > .vf-icon-living {
   contain: layout style;
 }
 
-/* Single Unified 4.0-Second (4000ms) Black Hole 2D-to-3D Fullscreen Overlay (Pure GPU-only transform + opacity) */
-@keyframes vf-blackhole-overlay-life-a {
-  0% {
-    opacity: 0;
-    transform: translate3d(0, 0, 0) scale(0.96);
-  }
-  6% {
+/* Lightweight 1.5-Second (0.75s White + 0.75s Black) Fullscreen Route Transition */
+@keyframes vf-bw-flash-a {
+  0%, 49% {
     opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
+    background-color: #ffffff;
   }
-  84% {
+  50%, 95% {
     opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
+    background-color: #000000;
   }
   100% {
     opacity: 0;
-    transform: translate3d(0, 0, 0) scale(1.045);
+    background-color: #000000;
   }
 }
 
-@keyframes vf-blackhole-overlay-life-b {
-  0% {
-    opacity: 0;
-    transform: translate3d(0, 0, 0) scale(0.96);
-  }
-  6% {
+@keyframes vf-bw-flash-b {
+  0%, 49% {
     opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
+    background-color: #ffffff;
   }
-  84% {
+  50%, 95% {
     opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
+    background-color: #000000;
   }
   100% {
     opacity: 0;
-    transform: translate3d(0, 0, 0) scale(1.045);
+    background-color: #000000;
   }
 }
 
@@ -762,38 +754,22 @@ button:hover > .vf-icon-living {
   height: 100vh;
   z-index: 99999;
   pointer-events: none;
-  overflow: hidden;
   contain: strict;
-  backface-visibility: hidden;
-  background-color: #05070E;
-  will-change: transform, opacity;
 }
 
 .vf-blackhole-overlay--idle {
   opacity: 0;
   visibility: hidden;
-  transform: translate3d(0, 0, 0) scale(0.96);
 }
 
 .vf-blackhole-overlay--run-a {
   visibility: visible;
-  animation: vf-blackhole-overlay-life-a 4000ms linear forwards;
+  animation: vf-bw-flash-a 1500ms linear forwards;
 }
 
 .vf-blackhole-overlay--run-b {
   visibility: visible;
-  animation: vf-blackhole-overlay-life-b 4000ms linear forwards;
-}
-
-.vf-blackhole-video {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  pointer-events: none;
-  backface-visibility: hidden;
-  transform: translate3d(0, 0, 0);
+  animation: vf-bw-flash-b 1500ms linear forwards;
 }
 
 /* Pause ALL non-essential card animations, conic-gradient rim repaints, icon orbits, and hover transitions during 4000ms Black Hole transition */
