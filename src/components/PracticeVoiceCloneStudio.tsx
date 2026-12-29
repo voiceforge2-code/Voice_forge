@@ -34,6 +34,9 @@ import {
   type StoredRecordingEntry,
 } from '../utils/gateAndStorage';
 import {generateAiDrill, generateAiVoiceDemo} from '../services/geminiClient';
+import {useAiEngineProgress} from '../hooks/useAiEngineProgress';
+import {processVoiceViaRest} from '../services/aiEngineWs';
+import {AiEngineProgressBar} from './AiEngineProgressBar';
 
 interface PracticeVoiceCloneStudioProps {
   dubLanguage: string;
@@ -73,6 +76,7 @@ export const PracticeVoiceCloneStudio: React.FC<PracticeVoiceCloneStudioProps> =
   const streamRef = useRef<MediaStream | null>(null);
   const sampleUploadRef = useRef<HTMLInputElement | null>(null);
   const videoUploadRef = useRef<HTMLInputElement | null>(null);
+  const aiEngineWs = useAiEngineProgress();
 
   const selectedModel: CountryVoiceModel = useMemo(
     () => COUNTRY_VOICE_MODELS.find((m) => m.id === selectedModelId) || COUNTRY_VOICE_MODELS[0],
@@ -150,6 +154,34 @@ export const PracticeVoiceCloneStudio: React.FC<PracticeVoiceCloneStudioProps> =
     }
   };
 
+  const handleRunAiEngineSampleTest = async () => {
+    setErrorMsg('');
+    setStatusMsg('');
+    setIsWorking(true);
+    const jobId = `e2e_${Date.now().toString(36)}`;
+    aiEngineWs.connectAndSubscribe(jobId);
+    try {
+      const sr = 16000;
+      const samples = new Float32Array(sr * 2);
+      for (let i = 0; i < samples.length; i += 1) {
+        samples[i] = 0.25 * Math.sin((2 * Math.PI * 220 * i) / sr);
+      }
+      const wavBytes = encodeWavFromChannels([samples], sr);
+      const wavBlob = new Blob([wavBytes.buffer as ArrayBuffer], {type: 'audio/wav'});
+      const res = await processVoiceViaRest({
+        file: wavBlob,
+        filename: 'sample_test.wav',
+        model: 'auto',
+        jobId,
+      });
+      setStatusMsg(`AI Engine complete (${res.intent}) — 48kHz audio ready for playback.`);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'AI Engine REST/WS request failed.');
+    } finally {
+      setIsWorking(false);
+    }
+  };
+
   const handleGeneratePromptVoice = async (autoSendToVideo: boolean) => {
     setErrorMsg('');
     setStatusMsg('');
@@ -164,6 +196,8 @@ export const PracticeVoiceCloneStudio: React.FC<PracticeVoiceCloneStudioProps> =
     }
 
     setIsWorking(true);
+    const jobId = `clone_${Date.now().toString(36)}`;
+    aiEngineWs.connectAndSubscribe(jobId, voiceProfile?.name);
     try {
       let spokenLine = cleanPrompt;
       const targetLanguage = usePersonalClone
@@ -500,6 +534,15 @@ export const PracticeVoiceCloneStudio: React.FC<PracticeVoiceCloneStudioProps> =
               <Wand2 className="w-3.5 h-3.5" />
               <span>Auto-Dub into Video</span>
             </button>
+            <button
+              type="button"
+              disabled={isWorking}
+              onClick={() => void handleRunAiEngineSampleTest()}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-400/45 bg-cyan-500/15 hover:bg-cyan-500/25 px-3.5 py-2 text-xs font-bold text-cyan-200 disabled:opacity-50"
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>Test AI Engine (REST + WS)</span>
+            </button>
           </div>
         </div>
 
@@ -508,6 +551,7 @@ export const PracticeVoiceCloneStudio: React.FC<PracticeVoiceCloneStudioProps> =
             <strong className="text-violet-300">Generated Script:</strong> {generatedScript}
           </div>
         )}
+        <AiEngineProgressBar state={aiEngineWs} onDismiss={aiEngineWs.reset} />
         {statusMsg && <p className="text-xs text-emerald-300">{statusMsg}</p>}
         {errorMsg && <p className="text-xs text-rose-300">{errorMsg}</p>}
       </div>

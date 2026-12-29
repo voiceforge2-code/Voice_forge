@@ -21,6 +21,8 @@ import {
 } from 'lucide-react';
 import {Tactile3DButton} from './Studio3DControls';
 import {CosmicProcessSimulation, useCosmicSimulation} from './CosmicProcessSimulation';
+import {useAiEngineProgress} from '../hooks/useAiEngineProgress';
+import {AiEngineProgressBar} from './AiEngineProgressBar';
 import {cosmicAudio} from '../utils/cosmicAudioEngine';
 import {CosmicSceneBackdrop} from './CosmicFeatureScenes';
 import {GOOGLE_AI_STUDIO_KEY_URL} from './ByokSettingsModal';
@@ -231,6 +233,7 @@ export const DubStudio: React.FC<DubStudioProps> = React.memo(({
     true,
     Boolean(sceneError),
   );
+  const aiEngineWs = useAiEngineProgress();
   const audioImportRef = useRef<HTMLInputElement | null>(null);
 
   // Storyboard playback & cue cursor
@@ -1054,6 +1057,7 @@ export const DubStudio: React.FC<DubStudioProps> = React.memo(({
       return;
     }
     setIsDetectingCues(true);
+    aiEngineWs.connectAndSubscribe(`dub_${Date.now().toString(36)}`);
     try {
       const compactAudio = backingAudioBuffer
         ? extractMonoWavBase64FromVideo(backingAudioBuffer, 45)
@@ -2296,6 +2300,8 @@ export const DubStudio: React.FC<DubStudioProps> = React.memo(({
             }
             sublabel={tKey(uiLanguage, 'dub.aligningBeatsSublabel')}
           />
+
+          <AiEngineProgressBar state={aiEngineWs} onDismiss={aiEngineWs.reset} />
 
           {/* Voice-Over Timing Cue Bar */}
           <div className="space-y-1.5">

@@ -1,0 +1,260 @@
+/**
+ * WebSocket client for Voice & Dub Forge Python ai-engine (`/ws/process`).
+ * Base URL is configurable via VITE_WS_URL (or NEXT_PUBLIC_WS_URL when defined)
+ * so local dev (`ws://127.0.0.1:8000`) and production (`wss://...`) switch cleanly.
+ */
+
+export type AiEngineStage =
+  | 'idle'
+  | 'connecting'
+  | 'connected'
+  | 'transcribing'
+  | 'separating'
+  | 'intent'
+  | 'cloning'
+  | 'done'
+  | 'error';
+
+export type WsConnectionState = 'disconnected' | 'connecting' | 'connected' | 'reconnecting';
+
+export interface AiEngineProgressEvent {
+  job_id?: string;
+  stage: AiEngineStage;
+  progress: number;
+  message: string;
+  audio_url?: string;
+  transcription?: string;
+  intent?: string;
+  voice_id?: string;
+}
+
+export interface WsJobRequest {
+  job_id?: string;
+  audio_path?: string;
+  voice_id?: string;
+  model?: string;
+  language?: string;
+  bgm_path?: string;
+  bgm_volume?: number;
+  api_key?: string;
+}
+
+export function getAiEngineWsBaseUrl(): string {
+  const env = import.meta.env as Record<string, string | undefined>;
+  const raw = (env.VITE_WS_URL || env.NEXT_PUBLIC_WS_URL || '').trim();
+  if (raw) {
+    return raw.replace(/\/+$/, '');
+  }
+  return 'ws://127.0.0.1:8000';
+}
+
+export function getAiEngineWsUrl(path = '/ws/process'): string {
+  const base = getAiEngineWsBaseUrl();
+  const normalizedPath = path.startsWith('/') ? path : `/${path}`;
+  if (base.endsWith(normalizedPath)) {
+    return base;
+  }
+  return `${base}${normalizedPath}`;
+}
+
+export function getAiEngineHttpBaseUrl(): string {
+  const env = import.meta.env as Record<string, string | undefined>;
+  const explicit = (env.VITE_API_URL || env.NEXT_PUBLIC_API_URL || '').trim();
+  if (explicit) {
+    return explicit.replace(/\/+$/, '');
+  }
+  const wsBase = getAiEngineWsBaseUrl();
+  if (wsBase.startsWith('wss://')) return wsBase.replace(/^wss:\/\//, 'https://');
+  if (wsBase.startsWith('ws://')) return wsBase.replace(/^ws:\/\//, 'http://');
+  return 'http://127.0.0.1:8000';
+}
+
+export async function processVoiceViaRest(params: {
+  file: Blob;
+  filename?: string;
+  voiceId?: string;
+  model?: string;
+  jobId?: string;
+  language?: string;
+}): Promise<{
+  audio_url: string;
+  transcription: string;
+  intent: string;
+  voice_id: string;
+  job_id?: string;
+}> {
+  const form = new FormData();
+  form.append('file', params.file, params.filename || 'sample.wav');
+  if (params.voiceId) form.append('voice_id', params.voiceId);
+  if (params.model) form.append('model', params.model);
+  if (params.jobId) form.append('job_id', params.jobId);
+  if (params.language) form.append('language', params.language);
+
+  const res = await fetch(`${getAiEngineHttpBaseUrl()}/process-voice`, {
+    method: 'POST',
+    body: form,
+  });
+  if (!res.ok) {
+    const errText = await res.text();
+    throw new Error(`AI Engine REST error (${res.status}): ${errText}`);
+  }
+  return res.json();
+}
+
+export interface AiEngineWsCallbacks {
+  onProgress: (event: AiEngineProgressEvent) => void;
+  onConnectionChange?: (state: WsConnectionState) => void;
+  maxReconnectAttempts?: number;
+  reconnectBaseDelayMs?: number;
+}
+
+export class AiEngineWebSocketClient {
+  private ws: WebSocket | null = null;
+  private callbacks: AiEngineWsCallbacks;
+  private pendingPayload: WsJobRequest | null = null;
+  private activeJobId: string | null = null;
+  private intentionallyClosed = false;
+  private reconnectAttempts = 0;
+  private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+  private readonly maxReconnectAttempts: number;
+  private readonly reconnectBaseDelayMs: number;
+
+  constructor(callbacks: AiEngineWsCallbacks) {
+    this.callbacks = callbacks;
+    this.maxReconnectAttempts = callbacks.maxReconnectAttempts ?? 5;
+    this.reconnectBaseDelayMs = callbacks.reconnectBaseDelayMs ?? 800;
+  }
+
+  public connect(initialPayload?: WsJobRequest): void {
+    this.intentionallyClosed = false;
+    this.clearReconnectTimer();
+
+    if (initialPayload) {
+      this.pendingPayload = initialPayload;
+      if (initialPayload.job_id) {
+        this.activeJobId = initialPayload.job_id;
+      }
+    }
+
+    if (this.ws && (this.ws.readyState === WebSocket.OPEN || this.ws.readyState === WebSocket.CONNECTING)) {
+      if (this.ws.readyState === WebSocket.OPEN && this.pendingPayload) {
+        this.sendPayload(this.pendingPayload);
+        this.pendingPayload = null;
+      }
+      return;
+    }
+
+    this.callbacks.onConnectionChange?.(this.reconnectAttempts > 0 ? 'reconnecting' : 'connecting');
+
+    try {
+      const ws = new WebSocket(getAiEngineWsUrl('/ws/process'));
+      this.ws = ws;
+
+      ws.onopen = () => {
+        this.reconnectAttempts = 0;
+        this.callbacks.onConnectionChange?.('connected');
+        if (this.pendingPayload) {
+          this.sendPayload(this.pendingPayload);
+          this.pendingPayload = null;
+        } else if (this.activeJobId) {
+          this.sendPayload({job_id: this.activeJobId});
+        }
+      };
+
+      ws.onmessage = (msgEvent) => {
+        try {
+          const parsed = JSON.parse(String(msgEvent.data)) as Partial<AiEngineProgressEvent>;
+          const event: AiEngineProgressEvent = {
+            job_id: parsed.job_id,
+            stage: (parsed.stage as AiEngineStage) || 'idle',
+            progress: typeof parsed.progress === 'number' ? Math.max(0, Math.min(100, parsed.progress)) : 0,
+            message: parsed.message || '',
+            audio_url: parsed.audio_url,
+            transcription: parsed.transcription,
+            intent: parsed.intent,
+            voice_id: parsed.voice_id,
+          };
+          if (event.job_id) {
+            this.activeJobId = event.job_id;
+          }
+          if (event.stage === 'done' || event.stage === 'error') {
+            this.activeJobId = null;
+          }
+          this.callbacks.onProgress(event);
+        } catch {
+          // Ignore malformed frames
+        }
+      };
+
+      ws.onerror = () => {
+        // onclose handles reconnect cleanly
+      };
+
+      ws.onclose = () => {
+        this.ws = null;
+        if (this.intentionallyClosed) {
+          this.callbacks.onConnectionChange?.('disconnected');
+          return;
+        }
+        if (this.activeJobId && this.reconnectAttempts < this.maxReconnectAttempts) {
+          this.scheduleReconnect();
+        } else {
+          this.callbacks.onConnectionChange?.('disconnected');
+        }
+      };
+    } catch {
+      if (!this.intentionallyClosed && this.activeJobId && this.reconnectAttempts < this.maxReconnectAttempts) {
+        this.scheduleReconnect();
+      } else {
+        this.callbacks.onConnectionChange?.('disconnected');
+      }
+    }
+  }
+
+  public sendPayload(payload: WsJobRequest): void {
+    if (payload.job_id) {
+      this.activeJobId = payload.job_id;
+    }
+    if (this.ws && this.ws.readyState === WebSocket.OPEN) {
+      this.ws.send(JSON.stringify(payload));
+    } else {
+      this.pendingPayload = payload;
+      this.connect(payload);
+    }
+  }
+
+  public close(): void {
+    this.intentionallyClosed = true;
+    this.activeJobId = null;
+    this.pendingPayload = null;
+    this.clearReconnectTimer();
+    if (this.ws) {
+      try {
+        this.ws.close(1000, 'Client closed');
+      } catch {
+        // Ignore close errors
+      }
+      this.ws = null;
+    }
+    this.callbacks.onConnectionChange?.('disconnected');
+  }
+
+  private scheduleReconnect(): void {
+    this.clearReconnectTimer();
+    const delay = Math.min(8000, this.reconnectBaseDelayMs * 2 ** this.reconnectAttempts);
+    this.reconnectAttempts += 1;
+    this.callbacks.onConnectionChange?.('reconnecting');
+    this.reconnectTimer = setTimeout(() => {
+      if (!this.intentionallyClosed) {
+        this.connect();
+      }
+    }, delay);
+  }
+
+  private clearReconnectTimer(): void {
+    if (this.reconnectTimer !== null) {
+      clearTimeout(this.reconnectTimer);
+      this.reconnectTimer = null;
+    }
+  }
+}

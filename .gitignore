@@ -13,3 +13,8 @@ screenshot-*.png
 .env*
 !.env.example
 .aistudio/
+ai-engine/venv/
+ai-engine/separated/
+ai-engine/outputs/
+ai-engine/voices/
+ai-engine/uploads/
