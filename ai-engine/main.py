@@ -31,7 +31,7 @@ from download_models import get_cached_models_status
 from export_pipeline import merge_media_with_ffmpeg, write_srt_file
 from storage import get_storage_status, upload_artifact
 from tts_pipeline import extract_speaker_profile, list_voice_profiles, read_wav_bytes, resample_audio, run_tts_pipeline, save_wav_48khz
-from voice_agent import process_voice_pipeline, transcribe_audio_bytes
+from voice_agent import process_voice_pipeline, transcribe_audio_bytes, translate_text
 
 app = FastAPI(
     title="Voice & Dub Forge AI Engine",
@@ -502,6 +502,7 @@ async def export_dub(
     bgm_path: str = Form("", description="Optional server-side path to Demucs no_vocals.wav stem."),
     bgm_volume: float = Form(0.25, description="BGM mix volume (0.0 to 1.5)."),
     dub_volume: float = Form(1.0, description="Dubbed voice volume (0.0 to 2.0)."),
+    target_duration_sec: float = Form(0.0, description="Optional target duration in seconds for pitch-preserving time-stretch sync."),
     segments_json: str = Form("", description="Optional JSON array of {start, end, text} subtitle segments."),
     auto_subtitles: bool = Form(True, description="Auto-generate SRT subtitles via Faster-Whisper if segments_json is blank."),
     language: str = Form("", description="Optional Whisper language hint for auto_subtitles."),
@@ -563,6 +564,7 @@ async def export_dub(
             bgm_path=resolved_bgm_path,
             bgm_volume=bgm_volume,
             dub_volume=dub_volume,
+            target_duration_sec=target_duration_sec if target_duration_sec > 0 else None,
         )
 
         # 3. Upload to Object Storage (S3/R2/GCS) if configured, else serve locally
@@ -595,6 +597,155 @@ async def export_dub(
     except Exception as exc:
         await emit_job_progress(active_job_id, "error", 0, f"Export failed: {exc}")
         raise HTTPException(status_code=500, detail=f"Export failed: {exc}") from exc
+
+
+@app.post("/translate-dub")
+async def translate_dub(
+    request: Request,
+    file: UploadFile = File(..., description="Audio/video file or 2-5s chunk to transcribe and translate."),
+    target_language: str = Form("Hindi", description="Target dubbing language (e.g. Hindi, English, Spanish, Japanese)."),
+    source_language: str = Form("", description="Optional source language code (blank = auto-detect)."),
+    voice_id: str = Form("", description="Optional saved voice_id to also synthesize dubbed 48kHz audio."),
+    model: str = Form("auto", description="TTS backend: 'auto', 'gemini', 'qwen3', or 'local'."),
+    provider: str = Form("auto", description="Translation LLM provider: 'auto', 'gemini', 'openai', or 'local'."),
+    api_key: str = Form("", description="Optional BYOK API key for translation/TTS."),
+    job_id: str = Form("", description="Optional job_id for live WebSocket progress streaming."),
+):
+    """End-to-end live dubbing pipeline: Whisper STT -> Fast LLM Translation -> Optional Cloned TTS."""
+    audio_bytes = await file.read()
+    if not audio_bytes:
+        raise HTTPException(status_code=400, detail="Uploaded audio file is empty.")
+
+    active_job_id = job_id.strip() or f"tr_{uuid.uuid4().hex[:10]}"
+    base_url = _public_base_url(request)
+
+    try:
+        upload_path = _save_upload_to_disk(audio_bytes, file.filename)
+        await emit_job_progress(active_job_id, "transcribing", 25, "Transcribing audio with Faster-Whisper...")
+        stt = transcribe_audio_bytes(audio_bytes, suffix=upload_path.suffix or ".wav", language=source_language or None)
+
+        await emit_job_progress(active_job_id, "intent", 55, f"Translating dialogue into {target_language}...")
+        tr = await translate_text(
+            text=stt["transcription"],
+            target_language=target_language,
+            source_language=stt.get("language") or source_language or "auto",
+            api_key=api_key or None,
+            provider=provider,
+        )
+
+        result: dict[str, Any] = {
+            "status": "translated",
+            "job_id": active_job_id,
+            "transcription": stt["transcription"],
+            "source_language": stt.get("language") or source_language or "auto",
+            "target_language": target_language,
+            "translated_text": tr["translated_text"],
+            "translator_backend": tr["translator_backend"],
+            "segments": stt.get("segments", []),
+        }
+
+        if voice_id.strip() and tr["translated_text"].strip():
+            await emit_job_progress(active_job_id, "cloning", 80, f"Synthesizing dubbed voice ({voice_id.strip()})...")
+            tts = await run_tts_pipeline(
+                text=tr["translated_text"],
+                voice_id=voice_id.strip(),
+                model=model,
+                api_key_override=api_key or None,
+            )
+            result["audio_url"] = f"{base_url}{tts['wav_url']}"
+            result["tts_backend"] = tts["backend_used"]
+            result["duration_sec"] = tts["duration_sec"]
+            result["sample_rate"] = tts["sample_rate"]
+
+        await emit_job_progress(
+            active_job_id,
+            "done",
+            100,
+            "Translation & dubbing complete.",
+            extra={
+                "transcription": result["transcription"],
+                "audio_url": result.get("audio_url"),
+            },
+        )
+        return result
+    except Exception as exc:
+        await emit_job_progress(active_job_id, "error", 0, f"Translate-dub failed: {exc}")
+        raise HTTPException(status_code=500, detail=f"Translate-dub failed: {exc}") from exc
+
+
+@app.websocket("/ws/live-dub")
+async def ws_live_dub(websocket: WebSocket):
+    """Stream 2-5s MediaRecorder audio chunks for real-time Whisper transcription & LLM translation."""
+    import base64
+
+    await websocket.accept()
+    target_language = "Hindi"
+    source_language: str | None = None
+    api_key: str | None = None
+    provider = "auto"
+
+    try:
+        while True:
+            message = await websocket.receive()
+            if message.get("type") == "websocket.disconnect":
+                break
+
+            raw_bytes: bytes | None = None
+            suffix = ".webm"
+
+            if message.get("text"):
+                payload = json.loads(message["text"])
+                if not isinstance(payload, dict):
+                    continue
+                if payload.get("target_language"):
+                    target_language = str(payload["target_language"]).strip()
+                if "source_language" in payload:
+                    source_language = str(payload.get("source_language") or "").strip() or None
+                if "api_key" in payload:
+                    api_key = str(payload.get("api_key") or "").strip() or None
+                if payload.get("provider"):
+                    provider = str(payload["provider"]).strip()
+                if payload.get("suffix"):
+                    suffix = str(payload["suffix"]).strip() or ".webm"
+
+                audio_b64 = payload.get("audio_b64")
+                if not audio_b64:
+                    await websocket.send_json({
+                        "type": "configured",
+                        "target_language": target_language,
+                        "source_language": source_language or "auto",
+                    })
+                    continue
+                raw_bytes = base64.b64decode(audio_b64)
+            elif message.get("bytes"):
+                raw_bytes = message["bytes"]
+
+            if not raw_bytes:
+                continue
+
+            try:
+                stt = transcribe_audio_bytes(raw_bytes, suffix=suffix, language=source_language)
+                tr = await translate_text(
+                    text=stt["transcription"],
+                    target_language=target_language,
+                    source_language=stt.get("language") or source_language or "auto",
+                    api_key=api_key,
+                    provider=provider,
+                )
+                await websocket.send_json({
+                    "type": "chunk_result",
+                    "transcription": stt["transcription"],
+                    "translated_text": tr["translated_text"],
+                    "source_language": stt.get("language") or "auto",
+                    "target_language": target_language,
+                    "translator_backend": tr["translator_backend"],
+                })
+            except Exception as exc:
+                await websocket.send_json({"type": "error", "message": f"Chunk processing failed: {exc}"})
+    except WebSocketDisconnect:
+        return
+    except Exception:
+        return
 
 
 @app.websocket("/ws/process")

@@ -112,6 +112,7 @@ export async function exportDubViaRest(params: {
   bgmPath?: string;
   bgmVolume?: number;
   dubVolume?: number;
+  targetDurationSec?: number;
   segments?: Array<{start: number; end: number; text: string}>;
   autoSubtitles?: boolean;
   language?: string;
@@ -134,6 +135,9 @@ export async function exportDubViaRest(params: {
   if (params.bgmPath) form.append('bgm_path', params.bgmPath);
   if (typeof params.bgmVolume === 'number') form.append('bgm_volume', String(params.bgmVolume));
   if (typeof params.dubVolume === 'number') form.append('dub_volume', String(params.dubVolume));
+  if (typeof params.targetDurationSec === 'number' && params.targetDurationSec > 0) {
+    form.append('target_duration_sec', String(params.targetDurationSec));
+  }
   if (params.segments) form.append('segments_json', JSON.stringify(params.segments));
   if (typeof params.autoSubtitles === 'boolean') form.append('auto_subtitles', String(params.autoSubtitles));
   if (params.language) form.append('language', params.language);
@@ -148,6 +152,138 @@ export async function exportDubViaRest(params: {
     throw new Error(`AI Engine export error (${res.status}): ${errText}`);
   }
   return res.json();
+}
+
+export async function translateDubViaRest(params: {
+  file: Blob;
+  filename?: string;
+  targetLanguage: string;
+  sourceLanguage?: string;
+  voiceId?: string;
+  model?: string;
+  provider?: string;
+  apiKey?: string;
+  jobId?: string;
+}): Promise<{
+  status: string;
+  job_id: string;
+  transcription: string;
+  source_language: string;
+  target_language: string;
+  translated_text: string;
+  translator_backend: string;
+  audio_url?: string;
+  tts_backend?: string;
+  duration_sec?: number;
+  sample_rate?: number;
+}> {
+  const form = new FormData();
+  form.append('file', params.file, params.filename || 'chunk.webm');
+  form.append('target_language', params.targetLanguage);
+  if (params.sourceLanguage) form.append('source_language', params.sourceLanguage);
+  if (params.voiceId) form.append('voice_id', params.voiceId);
+  if (params.model) form.append('model', params.model);
+  if (params.provider) form.append('provider', params.provider);
+  if (params.apiKey) form.append('api_key', params.apiKey);
+  if (params.jobId) form.append('job_id', params.jobId);
+
+  const res = await fetch(`${getAiEngineHttpBaseUrl()}/translate-dub`, {
+    method: 'POST',
+    body: form,
+  });
+  if (!res.ok) {
+    const errText = await res.text();
+    throw new Error(`AI Engine translate-dub error (${res.status}): ${errText}`);
+  }
+  return res.json();
+}
+
+export interface LiveDubChunkResult {
+  type: 'configured' | 'chunk_result' | 'error';
+  transcription?: string;
+  translated_text?: string;
+  source_language?: string;
+  target_language?: string;
+  translator_backend?: string;
+  message?: string;
+}
+
+/**
+ * Captures live mic audio in 2-5s MediaRecorder chunks (default 3000ms) and streams
+ * them over WS /ws/live-dub for real-time Whisper transcription & LLM translation.
+ */
+export class LiveAudioChunkStreamer {
+  private ws: WebSocket | null = null;
+  private recorder: MediaRecorder | null = null;
+  private stream: MediaStream | null = null;
+
+  public async start(options: {
+    targetLanguage: string;
+    sourceLanguage?: string;
+    apiKey?: string;
+    chunkIntervalMs?: number;
+    onResult: (result: LiveDubChunkResult) => void;
+    onError?: (err: string) => void;
+  }): Promise<void> {
+    const intervalMs = Math.max(2000, Math.min(5000, options.chunkIntervalMs ?? 3000));
+    this.stream = await navigator.mediaDevices.getUserMedia({audio: true});
+    const ws = new WebSocket(getAiEngineWsUrl('/ws/live-dub'));
+    this.ws = ws;
+
+    ws.onmessage = (event) => {
+      try {
+        options.onResult(JSON.parse(String(event.data)) as LiveDubChunkResult);
+      } catch {
+        // Ignore non-JSON frames
+      }
+    };
+    ws.onerror = () => options.onError?.('Live dubbing WebSocket connection error.');
+
+    ws.onopen = () => {
+      ws.send(
+        JSON.stringify({
+          target_language: options.targetLanguage,
+          source_language: options.sourceLanguage || '',
+          api_key: options.apiKey || '',
+          suffix: '.webm',
+        }),
+      );
+      if (!this.stream) return;
+      const mimeType = MediaRecorder.isTypeSupported('audio/webm;codecs=opus') ? 'audio/webm;codecs=opus' : '';
+      const recorder = mimeType ? new MediaRecorder(this.stream, {mimeType}) : new MediaRecorder(this.stream);
+      this.recorder = recorder;
+      recorder.ondataavailable = async (ev) => {
+        if (ev.data && ev.data.size > 0 && ws.readyState === WebSocket.OPEN) {
+          const buf = await ev.data.arrayBuffer();
+          ws.send(buf);
+        }
+      };
+      recorder.start(intervalMs);
+    };
+  }
+
+  public stop(): void {
+    if (this.recorder && this.recorder.state !== 'inactive') {
+      try {
+        this.recorder.stop();
+      } catch {
+        // Ignore stop errors
+      }
+    }
+    this.recorder = null;
+    if (this.stream) {
+      for (const track of this.stream.getTracks()) track.stop();
+      this.stream = null;
+    }
+    if (this.ws) {
+      try {
+        this.ws.close(1000, 'Live dub stopped');
+      } catch {
+        // Ignore close errors
+      }
+      this.ws = null;
+    }
+  }
 }
 
 export interface AiEngineWsCallbacks {

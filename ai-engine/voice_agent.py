@@ -167,6 +167,124 @@ async def analyze_intent_and_script(transcription: str) -> dict[str, str]:
         return _fallback_intent_analysis(transcription)
 
 
+async def translate_text(
+    text: str,
+    target_language: str,
+    source_language: str = "auto",
+    api_key: str | None = None,
+    provider: str = "auto",
+) -> dict[str, Any]:
+    """Translate transcribed dialogue to target_language using fast LLM (local Ollama Qwen / Gemini / OpenAI)."""
+    clean_text = text.strip()
+    target_lang = (target_language or "en").strip()
+    if not clean_text:
+        return {
+            "source_text": "",
+            "translated_text": "",
+            "source_language": source_language,
+            "target_language": target_lang,
+            "translator_backend": "noop",
+        }
+
+    system_prompt = (
+        f"You are a professional dubbing translator. Translate the user's spoken dialogue into {target_lang} "
+        "preserving natural spoken cadence, emotion, and approximate syllable length for lip-sync. "
+        "Return ONLY the translated text without quotes, notes, or explanations."
+    )
+
+    # 1. Try Gemini BYOK if explicitly selected or api_key looks like a Gemini key
+    use_gemini = provider == "gemini" or (provider == "auto" and api_key and api_key.startswith("AIza"))
+    if use_gemini and api_key:
+        try:
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={api_key}"
+            payload = {
+                "contents": [{"role": "user", "parts": [{"text": f"{system_prompt}\n\nDialogue:\n{clean_text}"}]}],
+                "generationConfig": {"temperature": 0.2},
+            }
+            async with httpx.AsyncClient(timeout=20.0) as client:
+                resp = await client.post(url, json=payload)
+                resp.raise_for_status()
+                data = resp.json()
+            translated = data["candidates"][0]["content"]["parts"][0]["text"].strip()
+            if translated:
+                return {
+                    "source_text": clean_text,
+                    "translated_text": translated,
+                    "source_language": source_language,
+                    "target_language": target_lang,
+                    "translator_backend": "gemini-2.5-flash",
+                }
+        except Exception:
+            pass
+
+    # 2. Try OpenAI-compatible cloud key (GPT-4o-mini) if provided
+    use_openai = provider == "openai" or (provider == "auto" and api_key and api_key.startswith("sk-"))
+    if use_openai and api_key:
+        try:
+            async with httpx.AsyncClient(timeout=20.0) as client:
+                resp = await client.post(
+                    "https://api.openai.com/v1/chat/completions",
+                    headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
+                    json={
+                        "model": "gpt-4o-mini",
+                        "messages": [
+                            {"role": "system", "content": system_prompt},
+                            {"role": "user", "content": clean_text},
+                        ],
+                        "temperature": 0.2,
+                    },
+                )
+                resp.raise_for_status()
+                data = resp.json()
+            translated = data["choices"][0]["message"]["content"].strip()
+            if translated:
+                return {
+                    "source_text": clean_text,
+                    "translated_text": translated,
+                    "source_language": source_language,
+                    "target_language": target_lang,
+                    "translator_backend": "openai:gpt-4o-mini",
+                }
+        except Exception:
+            pass
+
+    # 3. Try local LLM (Ollama Qwen2.5 / Qwen3)
+    try:
+        async with httpx.AsyncClient(timeout=12.0) as client:
+            resp = await client.post(
+                LOCAL_LLM_ENDPOINT,
+                json={
+                    "model": LOCAL_LLM_MODEL,
+                    "messages": [
+                        {"role": "system", "content": system_prompt},
+                        {"role": "user", "content": clean_text},
+                    ],
+                    "temperature": 0.2,
+                },
+            )
+            resp.raise_for_status()
+            data = resp.json()
+        translated = data["choices"][0]["message"]["content"].strip()
+        if translated:
+            return {
+                "source_text": clean_text,
+                "translated_text": translated,
+                "source_language": source_language,
+                "target_language": target_lang,
+                "translator_backend": f"local-llm:{LOCAL_LLM_MODEL}",
+            }
+    except Exception:
+        pass
+
+    return {
+        "source_text": clean_text,
+        "translated_text": clean_text,
+        "source_language": source_language,
+        "target_language": target_lang,
+        "translator_backend": "passthrough-fallback",
+    }
+
+
 ProgressCallback = Callable[[str, int, str], Awaitable[None]]
 
 

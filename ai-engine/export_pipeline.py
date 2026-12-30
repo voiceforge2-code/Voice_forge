@@ -63,6 +63,55 @@ def write_srt_file(segments: list[dict[str, Any]], out_path: Path) -> str:
     return content
 
 
+def _probe_duration_sec(media_path: Path) -> float | None:
+    """Probe audio/video duration in seconds using ffprobe when available."""
+    ffprobe_bin = shutil.which("ffprobe")
+    if not ffprobe_bin:
+        ffmpeg_bin = _find_ffmpeg()
+        if ffmpeg_bin:
+            candidate = Path(ffmpeg_bin).with_name("ffprobe.exe" if os.name == "nt" else "ffprobe")
+            if candidate.exists():
+                ffprobe_bin = str(candidate)
+    if not ffprobe_bin:
+        return None
+    proc = subprocess.run(
+        [
+            ffprobe_bin,
+            "-v", "error",
+            "-show_entries", "format=duration",
+            "-of", "default=noprint_wrappers=1:nokey=1",
+            str(media_path),
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if proc.returncode == 0 and proc.stdout.strip():
+        try:
+            val = float(proc.stdout.strip())
+            return val if val > 0 else None
+        except ValueError:
+            return None
+    return None
+
+
+def build_atempo_filter(speed_ratio: float) -> str:
+    """Build a pitch-preserving FFmpeg atempo filter chain for any speed ratio in [0.25, 4.0]."""
+    ratio = max(0.25, min(4.0, float(speed_ratio)))
+    if abs(ratio - 1.0) < 0.01:
+        return ""
+    stages: list[str] = []
+    remaining = ratio
+    while remaining > 2.0:
+        stages.append("atempo=2.0")
+        remaining /= 2.0
+    while remaining < 0.5:
+        stages.append("atempo=0.5")
+        remaining /= 0.5
+    stages.append(f"atempo={remaining:.4f}")
+    return ",".join(stages)
+
+
 def merge_media_with_ffmpeg(
     dub_audio_path: Path,
     output_path: Path,
@@ -70,8 +119,13 @@ def merge_media_with_ffmpeg(
     bgm_path: Path | None = None,
     bgm_volume: float = 0.25,
     dub_volume: float = 1.0,
+    target_duration_sec: float | None = None,
 ) -> Path:
-    """Merge dubbed voice + optional BGM stem onto optional video track using FFmpeg."""
+    """Merge dubbed voice + optional BGM stem onto optional video track using FFmpeg.
+
+    If target_duration_sec is provided, applies pitch-preserving FFmpeg atempo time-stretching
+    so dubbed dialogue matches the target video/scene timing cleanly.
+    """
     ffmpeg_bin = _find_ffmpeg()
     if not ffmpeg_bin:
         raise RuntimeError("ffmpeg is not installed or not accessible in PATH.")
@@ -79,6 +133,15 @@ def merge_media_with_ffmpeg(
     output_path.parent.mkdir(parents=True, exist_ok=True)
     bgm_vol = max(0.0, min(1.5, float(bgm_volume)))
     dub_vol = max(0.0, min(2.0, float(dub_volume)))
+
+    # Optional pitch-preserving time-stretch to match target dialogue/video duration
+    atempo_chain = ""
+    if target_duration_sec and target_duration_sec > 0.1:
+        dub_dur = _probe_duration_sec(dub_audio_path)
+        if dub_dur and dub_dur > 0.1:
+            atempo_chain = build_atempo_filter(dub_dur / float(target_duration_sec))
+
+    dub_filter_ops = f"volume={dub_vol:.2f}" + (f",{atempo_chain}" if atempo_chain else "")
 
     cmd: list[str] = [ffmpeg_bin, "-y"]
 
@@ -90,7 +153,7 @@ def merge_media_with_ffmpeg(
             bgm_idx = 2
             cmd.extend(["-i", str(bgm_path)])
             filter_complex = (
-                f"[{dub_idx}:a]volume={dub_vol:.2f}[dub];"
+                f"[{dub_idx}:a]{dub_filter_ops}[dub];"
                 f"[{bgm_idx}:a]volume={bgm_vol:.2f}[bgm];"
                 f"[dub][bgm]amix=inputs=2:duration=longest:dropout_transition=2,alimiter=limit=0.95[aout]"
             )
@@ -108,7 +171,7 @@ def merge_media_with_ffmpeg(
             ])
         else:
             cmd.extend([
-                "-filter:a", f"volume={dub_vol:.2f}",
+                "-filter:a", dub_filter_ops,
                 "-map", "0:v:0",
                 "-map", "1:a:0",
                 "-c:v", "copy",
@@ -125,7 +188,7 @@ def merge_media_with_ffmpeg(
         if bgm_path is not None:
             cmd.extend(["-i", str(bgm_path)])
             filter_complex = (
-                f"[0:a]volume={dub_vol:.2f}[dub];"
+                f"[0:a]{dub_filter_ops}[dub];"
                 f"[1:a]volume={bgm_vol:.2f}[bgm];"
                 f"[dub][bgm]amix=inputs=2:duration=longest:dropout_transition=2,alimiter=limit=0.95[aout]"
             )
@@ -138,7 +201,7 @@ def merge_media_with_ffmpeg(
             ])
         else:
             cmd.extend([
-                "-filter:a", f"volume={dub_vol:.2f}",
+                "-filter:a", dub_filter_ops,
                 "-acodec", "pcm_s16le",
                 "-ar", str(TARGET_SAMPLE_RATE),
                 str(output_path),
