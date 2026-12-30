@@ -2,7 +2,11 @@
 
 from __future__ import annotations
 
+import json
 import os
+import re
+import shutil
+import subprocess
 from pathlib import Path
 import uuid
 from typing import Any
@@ -12,7 +16,20 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from config import BASE_DIR, DEVICE, MODEL_REGISTRY, OUTPUTS_DIR, SEPARATED_DIR, TARGET_SAMPLE_RATE
+from config import (
+    BASE_DIR,
+    DEMUCS_MODEL_NAME,
+    DEVICE,
+    MODEL_REGISTRY,
+    OUTPUTS_DIR,
+    SEPARATED_DIR,
+    TARGET_SAMPLE_RATE,
+    UPLOADS_DIR,
+    WHISPER_COMPUTE_TYPE,
+)
+from download_models import get_cached_models_status
+from export_pipeline import merge_media_with_ffmpeg, write_srt_file
+from storage import get_storage_status, upload_artifact
 from tts_pipeline import extract_speaker_profile, list_voice_profiles, read_wav_bytes, resample_audio, run_tts_pipeline, save_wav_48khz
 from voice_agent import process_voice_pipeline, transcribe_audio_bytes
 
@@ -57,6 +74,98 @@ def _public_base_url(request: Request) -> str:
 app.mount("/outputs", StaticFiles(directory=str(OUTPUTS_DIR)), name="outputs")
 SEPARATED_DIR.mkdir(parents=True, exist_ok=True)
 app.mount("/separated", StaticFiles(directory=str(SEPARATED_DIR)), name="separated")
+UPLOADS_DIR.mkdir(parents=True, exist_ok=True)
+
+_SAFE_NAME_RE = re.compile(r"[^a-zA-Z0-9._-]+")
+
+
+def _save_upload_to_disk(raw_bytes: bytes, original_filename: str | None) -> Path:
+    """Persist an uploaded audio/video blob safely inside ai-engine/uploads/."""
+    clean_name = _SAFE_NAME_RE.sub("_", Path(original_filename or "upload.wav").name)
+    suffix = Path(clean_name).suffix.lower() or ".wav"
+    upload_path = UPLOADS_DIR / f"up_{uuid.uuid4().hex[:10]}{suffix}"
+    upload_path.write_bytes(raw_bytes)
+    return upload_path
+
+
+def _ensure_wav_bytes(input_path: Path, raw_bytes: bytes) -> bytes:
+    """Convert non-WAV audio/video uploads to 48kHz PCM WAV via ffmpeg when needed."""
+    if input_path.suffix.lower() == ".wav" and raw_bytes[:4] == b"RIFF":
+        return raw_bytes
+    ffmpeg_bin = shutil.which("ffmpeg")
+    if not ffmpeg_bin:
+        if input_path.suffix.lower() == ".wav":
+            return raw_bytes
+        raise RuntimeError("ffmpeg is required to process non-WAV audio/video uploads.")
+    wav_path = input_path.with_suffix(".converted.wav")
+    proc = subprocess.run(
+        [
+            ffmpeg_bin,
+            "-y",
+            "-i",
+            str(input_path),
+            "-vn",
+            "-acodec",
+            "pcm_s16le",
+            "-ar",
+            str(TARGET_SAMPLE_RATE),
+            "-ac",
+            "1",
+            str(wav_path),
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if proc.returncode != 0 or not wav_path.exists():
+        raise RuntimeError(f"ffmpeg audio extraction failed: {proc.stderr.strip()[:300]}")
+    try:
+        return wav_path.read_bytes()
+    finally:
+        wav_path.unlink(missing_ok=True)
+
+
+def _apply_noise_reduction(input_wav: Path, output_wav: Path) -> str:
+    """Lightweight noise reduction: uses DeepFilterNet if installed, else ffmpeg afftdn, else copy."""
+    try:
+        import importlib.util
+
+        if importlib.util.find_spec("df") is not None:
+            from df.enhance import enhance, init_df, load_audio, save_audio  # type: ignore[import-not-found]
+
+            model, df_state, _ = init_df()
+            audio, _ = load_audio(str(input_wav), sr=df_state.sr())
+            enhanced = enhance(model, df_state, audio)
+            save_audio(str(output_wav), enhanced, df_state.sr())
+            return "deepfilternet"
+    except Exception:
+        pass
+
+    ffmpeg_bin = shutil.which("ffmpeg")
+    if ffmpeg_bin:
+        proc = subprocess.run(
+            [
+                ffmpeg_bin,
+                "-y",
+                "-i",
+                str(input_wav),
+                "-af",
+                "highpass=f=80,lowpass=f=12000,afftdn=nf=-25",
+                "-ar",
+                str(TARGET_SAMPLE_RATE),
+                "-ac",
+                "1",
+                str(output_wav),
+            ],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if proc.returncode == 0 and output_wav.exists():
+            return "ffmpeg-afftdn"
+
+    shutil.copyfile(input_wav, output_wav)
+    return "demucs-only"
 
 
 class JobConnectionManager:
@@ -128,8 +237,11 @@ def health():
     return {
         "status": "ok",
         "device": DEVICE,
+        "compute_type": WHISPER_COMPUTE_TYPE,
         "target_sample_rate": TARGET_SAMPLE_RATE,
         "models": list(MODEL_REGISTRY.keys()),
+        "cached_models": get_cached_models_status(),
+        "storage": get_storage_status(),
     }
 
 
@@ -141,35 +253,56 @@ def get_voices():
 
 @app.post("/transcribe")
 async def transcribe(
-    file: UploadFile = File(..., description="Audio file to transcribe with Faster-Whisper."),
+    file: UploadFile = File(..., description="Audio or video file to transcribe with Faster-Whisper."),
     language: str = Form("", description="Optional language code (blank = auto-detect)."),
+    job_id: str = Form("", description="Optional job_id for live WebSocket progress streaming."),
 ):
     audio_bytes = await file.read()
     if not audio_bytes:
         raise HTTPException(status_code=400, detail="Uploaded audio file is empty.")
+    active_job_id = job_id.strip()
     try:
-        suffix = Path(file.filename or "audio.wav").suffix or ".wav"
-        return transcribe_audio_bytes(audio_bytes, suffix=suffix, language=language or None)
+        upload_path = _save_upload_to_disk(audio_bytes, file.filename)
+        await emit_job_progress(active_job_id, "transcribing", 25, "Running Faster-Whisper transcription...")
+        suffix = upload_path.suffix or ".wav"
+        result = transcribe_audio_bytes(audio_bytes, suffix=suffix, language=language or None)
+        result["upload_file"] = upload_path.name
+        await emit_job_progress(
+            active_job_id,
+            "done",
+            100,
+            "Transcription complete.",
+            extra={"transcription": result["transcription"]},
+        )
+        return result
     except Exception as exc:
+        await emit_job_progress(active_job_id, "error", 0, f"Transcription failed: {exc}")
         raise HTTPException(status_code=500, detail=f"Transcription failed: {exc}") from exc
 
 
-@app.post("/separate")
-async def separate_stems(
+async def _run_stem_separation(
     request: Request,
-    file: UploadFile = File(..., description="WAV audio file to separate into vocals and no_vocals stems."),
-):
+    file: UploadFile,
+    denoise: bool = False,
+    job_id: str = "",
+) -> dict[str, Any]:
     audio_bytes = await file.read()
     if not audio_bytes:
-        raise HTTPException(status_code=400, detail="Uploaded audio file is empty.")
+        raise HTTPException(status_code=400, detail="Uploaded audio/video file is empty.")
+    active_job_id = job_id.strip()
     try:
         import numpy as np
         import torch
         from demucs.apply import apply_model
         from demucs.pretrained import get_model
 
-        audio, sr = read_wav_bytes(audio_bytes)
-        model = get_model("htdemucs")
+        upload_path = _save_upload_to_disk(audio_bytes, file.filename)
+        await emit_job_progress(active_job_id, "separating", 15, "Preparing audio for Demucs isolation...")
+        wav_bytes = _ensure_wav_bytes(upload_path, audio_bytes)
+
+        audio, sr = read_wav_bytes(wav_bytes)
+        await emit_job_progress(active_job_id, "separating", 40, f"Running Demucs ({DEMUCS_MODEL_NAME}) on {DEVICE}...")
+        model = get_model(DEMUCS_MODEL_NAME)
         model.to(DEVICE)
         model.eval()
 
@@ -185,36 +318,77 @@ async def separate_stems(
         no_vocals = (sources.sum(dim=0) - sources[vocals_idx]).mean(dim=0).cpu().numpy()
 
         stem_id = f"sep_{uuid.uuid4().hex[:8]}"
-        out_dir = SEPARATED_DIR / "htdemucs" / stem_id
-        save_wav_48khz(resample_audio(vocals, model.samplerate, TARGET_SAMPLE_RATE), out_dir / "vocals.wav", TARGET_SAMPLE_RATE)
-        save_wav_48khz(resample_audio(no_vocals, model.samplerate, TARGET_SAMPLE_RATE), out_dir / "no_vocals.wav", TARGET_SAMPLE_RATE)
+        out_dir = SEPARATED_DIR / DEMUCS_MODEL_NAME / stem_id
+        vocals_path = out_dir / "vocals.wav"
+        no_vocals_path = out_dir / "no_vocals.wav"
+        save_wav_48khz(resample_audio(vocals, model.samplerate, TARGET_SAMPLE_RATE), vocals_path, TARGET_SAMPLE_RATE)
+        save_wav_48khz(resample_audio(no_vocals, model.samplerate, TARGET_SAMPLE_RATE), no_vocals_path, TARGET_SAMPLE_RATE)
 
         base_url = _public_base_url(request)
-        return {
+        response: dict[str, Any] = {
             "status": "separated",
             "stem_id": stem_id,
-            "vocals_url": f"{base_url}/separated/htdemucs/{stem_id}/vocals.wav",
-            "no_vocals_url": f"{base_url}/separated/htdemucs/{stem_id}/no_vocals.wav",
-            "no_vocals_path": str(out_dir / "no_vocals.wav"),
+            "device": DEVICE,
+            "upload_file": upload_path.name,
+            "vocals_url": f"{base_url}/separated/{DEMUCS_MODEL_NAME}/{stem_id}/vocals.wav",
+            "no_vocals_url": f"{base_url}/separated/{DEMUCS_MODEL_NAME}/{stem_id}/no_vocals.wav",
+            "no_vocals_path": str(no_vocals_path),
             "sample_rate": TARGET_SAMPLE_RATE,
         }
+
+        if denoise:
+            await emit_job_progress(active_job_id, "separating", 80, "Applying lightweight vocal noise cleanup...")
+            denoised_path = out_dir / "vocals_clean.wav"
+            denoise_backend = _apply_noise_reduction(vocals_path, denoised_path)
+            response["denoised_url"] = f"{base_url}/separated/{DEMUCS_MODEL_NAME}/{stem_id}/vocals_clean.wav"
+            response["denoise_backend"] = denoise_backend
+
+        await emit_job_progress(
+            active_job_id,
+            "done",
+            100,
+            "Vocal & BGM isolation complete.",
+            extra={"audio_url": response.get("denoised_url") or response["vocals_url"]},
+        )
+        return response
     except Exception as exc:
+        await emit_job_progress(active_job_id, "error", 0, f"Stem separation failed: {exc}")
         raise HTTPException(status_code=500, detail=f"Stem separation failed: {exc}") from exc
+
+
+@app.post("/separate")
+async def separate_stems(
+    request: Request,
+    file: UploadFile = File(..., description="Audio/video file to separate into vocals and no_vocals stems."),
+    denoise: bool = Form(False, description="Optionally run lightweight noise cleanup on isolated vocals."),
+    job_id: str = Form("", description="Optional job_id for live WebSocket progress streaming."),
+):
+    return await _run_stem_separation(request=request, file=file, denoise=denoise, job_id=job_id)
+
+
+@app.post("/isolate-voice")
+async def isolate_voice(
+    request: Request,
+    file: UploadFile = File(..., description="Audio/video file to isolate clean vocals from BGM/noise."),
+    denoise: bool = Form(True, description="Run lightweight noise cleanup on isolated vocals."),
+    job_id: str = Form("", description="Optional job_id for live WebSocket progress streaming."),
+):
+    return await _run_stem_separation(request=request, file=file, denoise=denoise, job_id=job_id)
 
 
 @app.post("/clone-voice")
 async def clone_voice(
-    file: UploadFile = File(..., description="Clean 5-15s reference WAV audio file."),
+    file: UploadFile = File(..., description="Clean 5-15s reference audio/video file."),
     voice_name: str = Form("Custom Voice", description="Display name for the cloned voice profile."),
-    reference_transcript: str = Form("", description="Exact transcript of the reference WAV for zero-shot cloning."),
+    reference_transcript: str = Form("", description="Exact transcript of the reference audio for zero-shot cloning."),
 ):
-    if not file.filename or not file.filename.lower().endswith(".wav"):
-        raise HTTPException(status_code=400, detail="Only .wav reference files are supported.")
-    wav_bytes = await file.read()
-    if not wav_bytes:
-        raise HTTPException(status_code=400, detail="Uploaded WAV file is empty.")
+    raw_bytes = await file.read()
+    if not raw_bytes:
+        raise HTTPException(status_code=400, detail="Uploaded reference file is empty.")
 
     try:
+        upload_path = _save_upload_to_disk(raw_bytes, file.filename)
+        wav_bytes = _ensure_wav_bytes(upload_path, raw_bytes)
         profile = extract_speaker_profile(
             wav_bytes=wav_bytes,
             voice_name=voice_name,
@@ -279,9 +453,10 @@ async def process_voice(
             await emit_job_progress(active_job_id, stage, progress, message)
 
     try:
+        upload_path = _save_upload_to_disk(audio_bytes, file.filename)
         result = await process_voice_pipeline(
             audio_bytes=audio_bytes,
-            filename=file.filename or "input.wav",
+            filename=upload_path.name,
             voice_id=voice_id or None,
             model=model,
             language=language or None,
@@ -290,6 +465,7 @@ async def process_voice(
             api_key_override=api_key or None,
             on_progress=_on_progress,
         )
+        result["upload_file"] = upload_path.name
     except FileNotFoundError as exc:
         await emit_job_progress(active_job_id, "error", 0, str(exc))
         raise HTTPException(status_code=404, detail=str(exc)) from exc
@@ -315,6 +491,110 @@ async def process_voice(
         },
     )
     return result
+
+
+@app.post("/export-dub")
+async def export_dub(
+    request: Request,
+    dub_audio: UploadFile = File(..., description="Dubbed voice audio file (WAV/MP3/WebM/etc.)."),
+    video: UploadFile | None = File(None, description="Optional original video file to merge dubbed audio onto."),
+    bgm_audio: UploadFile | None = File(None, description="Optional background music stem (e.g. Demucs no_vocals.wav)."),
+    bgm_path: str = Form("", description="Optional server-side path to Demucs no_vocals.wav stem."),
+    bgm_volume: float = Form(0.25, description="BGM mix volume (0.0 to 1.5)."),
+    dub_volume: float = Form(1.0, description="Dubbed voice volume (0.0 to 2.0)."),
+    segments_json: str = Form("", description="Optional JSON array of {start, end, text} subtitle segments."),
+    auto_subtitles: bool = Form(True, description="Auto-generate SRT subtitles via Faster-Whisper if segments_json is blank."),
+    language: str = Form("", description="Optional Whisper language hint for auto_subtitles."),
+    job_id: str = Form("", description="Optional job_id for live WebSocket progress streaming."),
+):
+    """Zero-friction export: merge video + dubbing + BGM stem via FFmpeg, generate SRT, and upload to storage."""
+    dub_bytes = await dub_audio.read()
+    if not dub_bytes:
+        raise HTTPException(status_code=400, detail="Uploaded dub_audio file is empty.")
+
+    active_job_id = job_id.strip() or f"exp_{uuid.uuid4().hex[:10]}"
+    base_url = _public_base_url(request)
+
+    try:
+        await emit_job_progress(active_job_id, "exporting", 10, "Saving uploaded media for export...")
+        dub_path = _save_upload_to_disk(dub_bytes, dub_audio.filename)
+
+        video_path: Path | None = None
+        if video is not None:
+            video_bytes = await video.read()
+            if video_bytes:
+                video_path = _save_upload_to_disk(video_bytes, video.filename)
+
+        resolved_bgm_path: Path | None = None
+        if bgm_audio is not None:
+            bgm_bytes = await bgm_audio.read()
+            if bgm_bytes:
+                resolved_bgm_path = _save_upload_to_disk(bgm_bytes, bgm_audio.filename)
+        elif bgm_path.strip():
+            candidate = Path(bgm_path.strip())
+            if candidate.exists() and candidate.is_file():
+                resolved_bgm_path = candidate
+
+        # 1. Build or transcribe SRT subtitles
+        segments: list[dict[str, Any]] = []
+        if segments_json.strip():
+            parsed = json.loads(segments_json)
+            if isinstance(parsed, list):
+                segments = parsed
+        elif auto_subtitles:
+            await emit_job_progress(active_job_id, "transcribing", 35, "Generating SRT subtitles with Faster-Whisper...")
+            stt = transcribe_audio_bytes(dub_bytes, suffix=dub_path.suffix or ".wav", language=language or None)
+            segments = stt.get("segments") or []
+
+        export_id = uuid.uuid4().hex[:8]
+        srt_filename = f"export_{export_id}.srt"
+        srt_path = OUTPUTS_DIR / srt_filename
+        srt_content = write_srt_file(segments, srt_path)
+
+        # 2. FFmpeg merge (video + dub + BGM stem -> MP4, or audio-only -> 48kHz WAV)
+        await emit_job_progress(active_job_id, "exporting", 65, "Merging dubbing, BGM stem, and media with FFmpeg...")
+        out_ext = ".mp4" if video_path is not None else ".wav"
+        media_filename = f"export_{export_id}{out_ext}"
+        media_path = OUTPUTS_DIR / media_filename
+        merge_media_with_ffmpeg(
+            dub_audio_path=dub_path,
+            output_path=media_path,
+            video_path=video_path,
+            bgm_path=resolved_bgm_path,
+            bgm_volume=bgm_volume,
+            dub_volume=dub_volume,
+        )
+
+        # 3. Upload to Object Storage (S3/R2/GCS) if configured, else serve locally
+        await emit_job_progress(active_job_id, "exporting", 90, "Finalizing export URLs...")
+        media_upload = upload_artifact(media_path, f"exports/{media_filename}", f"{base_url}/outputs/{media_filename}")
+        srt_upload = upload_artifact(srt_path, f"exports/{srt_filename}", f"{base_url}/outputs/{srt_filename}")
+
+        response: dict[str, Any] = {
+            "status": "exported",
+            "job_id": active_job_id,
+            "media_type": "video/mp4" if video_path is not None else "audio/wav",
+            "output_url": media_upload["url"],
+            "srt_url": srt_upload["url"],
+            "srt_content": srt_content,
+            "subtitle_count": len([s for s in segments if str(s.get("text", "")).strip()]),
+            "storage_backend": media_upload["storage_backend"],
+            "sample_rate": TARGET_SAMPLE_RATE,
+        }
+        if media_upload.get("storage_warning"):
+            response["storage_warning"] = media_upload["storage_warning"]
+
+        await emit_job_progress(
+            active_job_id,
+            "done",
+            100,
+            "Export ready with SRT subtitles.",
+            extra={"audio_url": response["output_url"]},
+        )
+        return response
+    except Exception as exc:
+        await emit_job_progress(active_job_id, "error", 0, f"Export failed: {exc}")
+        raise HTTPException(status_code=500, detail=f"Export failed: {exc}") from exc
 
 
 @app.websocket("/ws/process")

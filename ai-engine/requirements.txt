@@ -3,6 +3,7 @@ uvicorn[standard]
 python-multipart
 httpx
 numpy
+huggingface_hub
 faster-whisper
 demucs
 torch

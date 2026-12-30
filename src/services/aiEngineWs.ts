@@ -12,6 +12,7 @@ export type AiEngineStage =
   | 'separating'
   | 'intent'
   | 'cloning'
+  | 'exporting'
   | 'done'
   | 'error';
 
@@ -97,6 +98,54 @@ export async function processVoiceViaRest(params: {
   if (!res.ok) {
     const errText = await res.text();
     throw new Error(`AI Engine REST error (${res.status}): ${errText}`);
+  }
+  return res.json();
+}
+
+export async function exportDubViaRest(params: {
+  dubAudio: Blob;
+  dubFilename?: string;
+  video?: Blob;
+  videoFilename?: string;
+  bgmAudio?: Blob;
+  bgmFilename?: string;
+  bgmPath?: string;
+  bgmVolume?: number;
+  dubVolume?: number;
+  segments?: Array<{start: number; end: number; text: string}>;
+  autoSubtitles?: boolean;
+  language?: string;
+  jobId?: string;
+}): Promise<{
+  status: string;
+  job_id: string;
+  media_type: string;
+  output_url: string;
+  srt_url: string;
+  srt_content: string;
+  subtitle_count: number;
+  storage_backend: string;
+  sample_rate: number;
+}> {
+  const form = new FormData();
+  form.append('dub_audio', params.dubAudio, params.dubFilename || 'dub.wav');
+  if (params.video) form.append('video', params.video, params.videoFilename || 'source.mp4');
+  if (params.bgmAudio) form.append('bgm_audio', params.bgmAudio, params.bgmFilename || 'bgm.wav');
+  if (params.bgmPath) form.append('bgm_path', params.bgmPath);
+  if (typeof params.bgmVolume === 'number') form.append('bgm_volume', String(params.bgmVolume));
+  if (typeof params.dubVolume === 'number') form.append('dub_volume', String(params.dubVolume));
+  if (params.segments) form.append('segments_json', JSON.stringify(params.segments));
+  if (typeof params.autoSubtitles === 'boolean') form.append('auto_subtitles', String(params.autoSubtitles));
+  if (params.language) form.append('language', params.language);
+  if (params.jobId) form.append('job_id', params.jobId);
+
+  const res = await fetch(`${getAiEngineHttpBaseUrl()}/export-dub`, {
+    method: 'POST',
+    body: form,
+  });
+  if (!res.ok) {
+    const errText = await res.text();
+    throw new Error(`AI Engine export error (${res.status}): ${errText}`);
   }
   return res.json();
 }

@@ -18,3 +18,5 @@ ai-engine/separated/
 ai-engine/outputs/
 ai-engine/voices/
 ai-engine/uploads/
+ai-engine/models/
+ai-engine/__pycache__/

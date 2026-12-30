@@ -8,20 +8,40 @@ from pathlib import Path
 from typing import Literal
 
 BASE_DIR = Path(__file__).resolve().parent
+UPLOADS_DIR = BASE_DIR / "uploads"
 VOICES_DIR = BASE_DIR / "voices"
 OUTPUTS_DIR = BASE_DIR / "outputs"
 SEPARATED_DIR = BASE_DIR / "separated"
+MODELS_DIR = BASE_DIR / "models"
 
-VOICES_DIR.mkdir(parents=True, exist_ok=True)
-OUTPUTS_DIR.mkdir(parents=True, exist_ok=True)
+for _d in (UPLOADS_DIR, VOICES_DIR, OUTPUTS_DIR, SEPARATED_DIR):
+    _d.mkdir(parents=True, exist_ok=True)
 
-# Hardware profile: GTX 750 4GB / 16GB RAM -> keep local models lightweight on CPU,
-# prefer cloud APIs (Gemini 3.8 TTS or Qwen3-TTS 1.7B) for low-latency cloning.
-DEVICE = os.getenv("AI_ENGINE_DEVICE", "cpu")
+
+def _detect_device() -> str:
+    env_dev = os.getenv("AI_ENGINE_DEVICE", "auto").strip().lower()
+    if env_dev in ("cuda", "cpu", "mps"):
+        return env_dev
+    try:
+        import torch
+
+        if torch.cuda.is_available():
+            return "cuda"
+    except Exception:
+        pass
+    return "cpu"
+
+
+# Hardware profile: auto-select CUDA (fp16) on Colab T4 / GPU, fallback to CPU (int8) on low-VRAM PCs.
+DEVICE = _detect_device()
 
 # Whisper & Local Intent LLM (e.g., Qwen-3-Instruct via Ollama / llama.cpp / LM Studio)
 WHISPER_MODEL_SIZE = os.getenv("WHISPER_MODEL_SIZE", "small")
-WHISPER_COMPUTE_TYPE = os.getenv("WHISPER_COMPUTE_TYPE", "int8")
+WHISPER_COMPUTE_TYPE = os.getenv(
+    "WHISPER_COMPUTE_TYPE",
+    "float16" if DEVICE == "cuda" else "int8",
+)
+DEMUCS_MODEL_NAME = os.getenv("DEMUCS_MODEL_NAME", "htdemucs")
 LOCAL_LLM_ENDPOINT = os.getenv("LOCAL_LLM_ENDPOINT", "http://127.0.0.1:11434/v1/chat/completions")
 LOCAL_LLM_MODEL = os.getenv("LOCAL_LLM_MODEL", "qwen3:1.7b-instruct")
 
