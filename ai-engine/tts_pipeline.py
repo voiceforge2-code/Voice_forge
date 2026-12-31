@@ -6,10 +6,11 @@ import base64
 import io
 import json
 import re
+import time
 import uuid
 import wave
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any, AsyncIterator, Callable
 
 import httpx
 import numpy as np
@@ -479,3 +480,52 @@ async def run_tts_pipeline(
         "fallback_reason": fallback_reason,
         "formatted_prompt": formatted["formatted_prompt"],
     }
+
+
+_SENTENCE_SPLIT_RE = re.compile(r"(?<=[.!?।])\s+")
+
+
+def split_into_sentences(text: str) -> list[str]:
+    """Split a script into clean, speakable sentences for streaming TTS synthesis."""
+    cleaned = clean_whisper_segments([text])
+    if not cleaned:
+        return []
+    parts = [s.strip() for s in _SENTENCE_SPLIT_RE.split(cleaned) if s.strip()]
+    return parts or [cleaned]
+
+
+async def stream_sentence_tts(
+    text: str,
+    voice_id: str,
+    model: str = "auto",
+    style_prompt: str = "",
+    tone: str = "",
+    pacing: str = "",
+    pauses: str = "",
+    api_key_override: str | None = None,
+) -> AsyncIterator[dict[str, Any]]:
+    """Yield 48kHz WAV output sentence-by-sentence so playback starts immediately."""
+    sentences = split_into_sentences(text)
+    total = len(sentences)
+    for idx, sentence in enumerate(sentences):
+        t0 = time.perf_counter()
+        clip = await run_tts_pipeline(
+            text=sentence,
+            voice_id=voice_id,
+            model=model,
+            style_prompt=style_prompt,
+            tone=tone,
+            pacing=pacing,
+            pauses=pauses,
+            api_key_override=api_key_override,
+        )
+        elapsed_ms = round((time.perf_counter() - t0) * 1000, 1)
+        yield {
+            "index": idx,
+            "total": total,
+            "sentence": sentence,
+            "wav_url": clip["wav_url"],
+            "duration_sec": clip["duration_sec"],
+            "backend_used": clip["backend_used"],
+            "tts_ms": elapsed_ms,
+        }

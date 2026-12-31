@@ -425,7 +425,7 @@ export const BeginnerVoiceoverStudio: React.FC<BeginnerVoiceoverStudioProps> = (
 
   return (
     <section
-      aria-labelledby="beginner-voiceover-heading"
+      aria-labelledby="practice-voiceover-heading"
       className="rounded-2xl border border-amber-500/30 bg-slate-900/80 backdrop-blur-md p-5 sm:p-6 space-y-4"
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -435,11 +435,11 @@ export const BeginnerVoiceoverStudio: React.FC<BeginnerVoiceoverStudioProps> = (
           </div>
           <div>
             <div className="inline-flex items-center gap-2">
-              <h2 id="beginner-voiceover-heading" className="text-base sm:text-lg font-bold text-white">
+              <h2 id="practice-voiceover-heading" className="text-base sm:text-lg font-bold text-white">
                 AI Voiceover &amp; Storytelling Studio
               </h2>
               <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-500/30">
-                Beginner Voiceover
+                Practice Voiceover
               </span>
             </div>
             <p className="text-xs text-slate-400 mt-0.5">

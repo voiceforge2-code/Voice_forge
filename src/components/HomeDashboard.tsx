@@ -255,15 +255,15 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = React.memo(({
               <div className="flex items-center justify-between">
                 <span className="inline-flex items-center gap-2 rounded-lg bg-amber-400 px-3 py-1 text-xs font-extrabold text-[#05070E]">
                   <Briefcase className="w-4 h-4" />
-                  <span>1. Creator Studio (Free)</span>
+                  <span>1. Studio Mode (Full Timeline)</span>
                 </span>
                 <ArrowRight className="w-4 h-4 text-amber-300 group-hover:translate-x-1 transition" />
               </div>
               <div className="text-base font-bold text-white">
-                Pure Dubbing, Voice Editor &amp; Video Editor
+                Full Multi-Track Dubbing, Voice Editor &amp; Video Editor
               </div>
               <p className="text-xs text-slate-300 leading-relaxed">
-                Fast, distraction-free workspace for creators who already know their workflow. Zero drills, zero arena, zero guides.
+                Full timeline workspace with all transitions, keyframes, AI stem tracks, voiceover tools, and advanced controls open by default.
               </p>
             </button>
 
@@ -275,15 +275,15 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = React.memo(({
               <div className="flex items-center justify-between">
                 <span className="inline-flex items-center gap-2 rounded-lg bg-cyan-400 px-3 py-1 text-xs font-extrabold text-[#05070E]">
                   <GraduationCap className="w-4 h-4" />
-                  <span>2. Practice &amp; Learn + Studio</span>
+                  <span>2. Practice Mode (Guided + Full AI)</span>
                 </span>
                 <ArrowRight className="w-4 h-4 text-cyan-300 group-hover:translate-x-1 transition" />
               </div>
               <div className="text-base font-bold text-white">
-                AI Exercise Planner, Drills, Practice Arena &amp; Guides
+                AI Practice Planner, Drills, Arena &amp; Full AI Studio Tools
               </div>
               <p className="text-xs text-slate-300 leading-relaxed">
-                For beginners &amp; learners: get a guided AI exercise plan, vocal drills, sparring arena, XP levels, plus studio tools.
+                Guided Practice Mode: clean recording &amp; dubbing focus with expandable editing &amp; AI tools, plus drills &amp; arena.
               </p>
             </button>
           </div>
@@ -374,33 +374,37 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = React.memo(({
         </section>
       )}
 
-      {/* Pro Mode Shared Saved-Work Quick Strip (zero practice/guide clutter) */}
+      {/* Studio Mode Quick Strip + Shared AI Voiceover Storytelling */}
       {workspaceMode === 'pro' && onNavigate && (
-        <section className="rounded-xl border border-amber-400/25 bg-[#0A101D]/90 px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
-          <div className="text-xs sm:text-sm text-slate-200">
-            <strong className="text-amber-300">Creator Studio Active:</strong>{' '}
-            <span>{totalRecordings} shared saved audio take(s) &amp; saved video projects ready across Dubbing, Voice Editor, and Video Editor.</span>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={() => onNavigate('studio')}
-              className="rounded-lg bg-amber-400 hover:bg-amber-300 px-3 py-1.5 text-xs font-extrabold text-[#05070E]"
-            >
-              Open Dubbing
-            </button>
-            <button
-              type="button"
-              onClick={() => onNavigate('video_editor')}
-              className="rounded-lg border border-white/15 bg-[#111625] hover:bg-white/10 px-3 py-1.5 text-xs font-bold text-white"
-            >
-              Open Video Editor
-            </button>
-          </div>
-        </section>
+        <>
+          <section className="rounded-xl border border-amber-400/25 bg-[#0A101D]/90 px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
+            <div className="text-xs sm:text-sm text-slate-200">
+              <strong className="text-amber-300">Studio Mode Active:</strong>{' '}
+              <span>{totalRecordings} shared saved audio take(s) &amp; saved video projects ready across Dubbing, Voice Editor, and Video Editor — full timeline &amp; AI tools open by default.</span>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => onNavigate('studio')}
+                className="rounded-lg bg-amber-400 hover:bg-amber-300 px-3 py-1.5 text-xs font-extrabold text-[#05070E]"
+              >
+                Open Dubbing
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate('video_editor')}
+                className="rounded-lg border border-white/15 bg-[#111625] hover:bg-white/10 px-3 py-1.5 text-xs font-bold text-white"
+              >
+                Open Video Editor
+              </button>
+            </div>
+          </section>
+
+          <BeginnerVoiceoverStudio dubLanguage={dubLanguage} />
+        </>
       )}
 
-      {/* Practice Mode: AI Beginner Exercise Planner + AI Voice Clone + Hero Challenge + Stats + Presets */}
+      {/* Practice Mode: AI Practice Planner + Voiceover + Voice Clone + Hero Challenge + Stats + Presets */}
       {workspaceMode === 'practice' && (
         <>
           <BeginnerPracticePlanner

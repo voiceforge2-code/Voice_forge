@@ -58,7 +58,7 @@ export const GuidedOnboardingTour: React.FC<GuidedOnboardingTourProps> = ({
   return (
     <div
       role="dialog"
-      aria-label="Beginner Guided Tour"
+      aria-label="Practice Mode Guided Tour"
       className="fixed bottom-16 md:bottom-5 right-4 left-4 sm:left-auto z-50 sm:w-[370px] rounded-2xl border border-amber-400/50 bg-[#080D1A]/95 p-4 shadow-2xl backdrop-blur-md space-y-3"
     >
       <div className="flex items-center justify-between gap-2">

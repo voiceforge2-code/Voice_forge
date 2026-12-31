@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
+import logging
 import tempfile
+import time
 from pathlib import Path
 from typing import Any, Awaitable, Callable
 
@@ -11,17 +14,23 @@ import httpx
 from faster_whisper import WhisperModel
 
 from config import (
+    DEMUCS_MODEL_NAME,
     DEVICE,
     LOCAL_LLM_ENDPOINT,
     LOCAL_LLM_MODEL,
+    SEPARATED_DIR,
+    TARGET_SAMPLE_RATE,
     WHISPER_COMPUTE_TYPE,
     WHISPER_MODEL_SIZE,
 )
-from tts_pipeline import clean_whisper_segments, list_voice_profiles, run_tts_pipeline
+from tts_pipeline import clean_whisper_segments, list_voice_profiles, read_wav_bytes, resample_audio, run_tts_pipeline, save_wav_48khz
+
+logger = logging.getLogger("voiceforge.ai_engine")
 
 LocalLLMHook = Callable[[str], dict[str, str]]
 _CUSTOM_LOCAL_LLM: LocalLLMHook | None = None
 _WHISPER_MODEL: WhisperModel | None = None
+_DEMUCS_MODEL: Any = None
 
 
 def register_local_llm_backend(fn: LocalLLMHook) -> None:
@@ -33,12 +42,115 @@ def register_local_llm_backend(fn: LocalLLMHook) -> None:
 def _get_whisper_model() -> WhisperModel:
     global _WHISPER_MODEL
     if _WHISPER_MODEL is None:
+        t0 = time.perf_counter()
         _WHISPER_MODEL = WhisperModel(
             WHISPER_MODEL_SIZE,
             device=DEVICE,
             compute_type=WHISPER_COMPUTE_TYPE,
         )
+        logger.info(
+            "[timing] Loaded Faster-Whisper (%s, device=%s, compute=%s) in %.0fms",
+            WHISPER_MODEL_SIZE,
+            DEVICE,
+            WHISPER_COMPUTE_TYPE,
+            (time.perf_counter() - t0) * 1000,
+        )
     return _WHISPER_MODEL
+
+
+def get_demucs_model() -> Any:
+    """Load and cache Demucs (htdemucs) singleton on DEVICE (GPU fp16 autocast ready)."""
+    global _DEMUCS_MODEL
+    if _DEMUCS_MODEL is None:
+        t0 = time.perf_counter()
+        from demucs.pretrained import get_model
+
+        model = get_model(DEMUCS_MODEL_NAME)
+        model.to(DEVICE)
+        model.eval()
+        _DEMUCS_MODEL = model
+        logger.info(
+            "[timing] Loaded Demucs (%s, device=%s) in %.0fms",
+            DEMUCS_MODEL_NAME,
+            DEVICE,
+            (time.perf_counter() - t0) * 1000,
+        )
+    return _DEMUCS_MODEL
+
+
+def separate_stems_sync(wav_bytes: bytes, stem_id: str, multi_stem: bool = False) -> dict[str, Any]:
+    """Run cached Demucs htdemucs (v4) separation into vocals/no_vocals (+ drums/bass/other when multi_stem=True)."""
+    import numpy as np
+    import torch
+    from demucs.apply import apply_model
+
+    t0 = time.perf_counter()
+    audio, sr = read_wav_bytes(wav_bytes)
+    model = get_demucs_model()
+
+    audio_model_sr = resample_audio(audio, sr, model.samplerate)
+    stereo = np.stack([audio_model_sr, audio_model_sr], axis=0)
+    wav_tensor = torch.from_numpy(stereo).unsqueeze(0).to(DEVICE)
+
+    use_fp16 = DEVICE == "cuda"
+    with torch.no_grad():
+        if use_fp16:
+            with torch.amp.autocast("cuda", dtype=torch.float16):
+                sources = apply_model(model, wav_tensor, device=DEVICE, split=True, overlap=0.25)[0]
+        else:
+            sources = apply_model(model, wav_tensor, device=DEVICE, split=True, overlap=0.25)[0]
+
+    vocals_idx = model.sources.index("vocals")
+    vocals = sources[vocals_idx].float().mean(dim=0).cpu().numpy()
+    no_vocals = (sources.sum(dim=0) - sources[vocals_idx]).float().mean(dim=0).cpu().numpy()
+
+    out_dir = SEPARATED_DIR / DEMUCS_MODEL_NAME / stem_id
+    vocals_path = out_dir / "vocals.wav"
+    no_vocals_path = out_dir / "no_vocals.wav"
+    save_wav_48khz(resample_audio(vocals, model.samplerate, TARGET_SAMPLE_RATE), vocals_path, TARGET_SAMPLE_RATE)
+    save_wav_48khz(resample_audio(no_vocals, model.samplerate, TARGET_SAMPLE_RATE), no_vocals_path, TARGET_SAMPLE_RATE)
+
+    stem_paths: dict[str, Path] = {
+        "vocals": vocals_path,
+        "no_vocals": no_vocals_path,
+    }
+    if multi_stem:
+        for idx, stem_name in enumerate(model.sources):
+            if stem_name == "vocals":
+                continue
+            stem_np = sources[idx].float().mean(dim=0).cpu().numpy()
+            sp = out_dir / f"{stem_name}.wav"
+            save_wav_48khz(resample_audio(stem_np, model.samplerate, TARGET_SAMPLE_RATE), sp, TARGET_SAMPLE_RATE)
+            stem_paths[stem_name] = sp
+
+    elapsed_ms = round((time.perf_counter() - t0) * 1000, 1)
+    logger.info(
+        "[timing] Demucs separation (%s, multi_stem=%s, fp16=%s) completed in %.1fms",
+        stem_id,
+        multi_stem,
+        use_fp16,
+        elapsed_ms,
+    )
+    return {
+        "stem_id": stem_id,
+        "vocals_path": vocals_path,
+        "no_vocals_path": no_vocals_path,
+        "stem_paths": stem_paths,
+        "demucs_ms": elapsed_ms,
+    }
+
+
+def preload_all_models() -> dict[str, float]:
+    """Warm-load Whisper and Demucs at server startup to eliminate cold-start latency."""
+    timings: dict[str, float] = {}
+    t0 = time.perf_counter()
+    _get_whisper_model()
+    timings["whisper_preload_ms"] = round((time.perf_counter() - t0) * 1000, 1)
+
+    t1 = time.perf_counter()
+    get_demucs_model()
+    timings["demucs_preload_ms"] = round((time.perf_counter() - t1) * 1000, 1)
+    return timings
 
 
 def transcribe_audio_bytes(audio_bytes: bytes, suffix: str = ".wav", language: str | None = None) -> dict[str, Any]:
@@ -48,15 +160,52 @@ def transcribe_audio_bytes(audio_bytes: bytes, suffix: str = ".wav", language: s
         tmp.write(audio_bytes)
         tmp_path = Path(tmp.name)
 
+    t0 = time.perf_counter()
     try:
-        segments_iter, info = model.transcribe(str(tmp_path), language=language or None)
-        seg_list = [{"start": round(s.start, 2), "end": round(s.end, 2), "text": s.text} for s in segments_iter]
+        segments_iter, info = model.transcribe(
+            str(tmp_path),
+            language=language or None,
+            vad_filter=True,
+            word_timestamps=True,
+            beam_size=1 if DEVICE == "cpu" else 3,
+        )
+        seg_list: list[dict[str, Any]] = []
+        words_list: list[dict[str, Any]] = []
+        for s in segments_iter:
+            seg_words: list[dict[str, Any]] = []
+            for w in getattr(s, "words", None) or []:
+                word_entry = {
+                    "word": (w.word or "").strip(),
+                    "start": round(float(w.start), 3),
+                    "end": round(float(w.end), 3),
+                    "probability": round(float(getattr(w, "probability", 1.0)), 3),
+                }
+                if word_entry["word"]:
+                    seg_words.append(word_entry)
+                    words_list.append(word_entry)
+            seg_item: dict[str, Any] = {
+                "start": round(float(s.start), 2),
+                "end": round(float(s.end), 2),
+                "text": s.text,
+            }
+            if seg_words:
+                seg_item["words"] = seg_words
+            seg_list.append(seg_item)
         cleaned = clean_whisper_segments(seg_list)
+        elapsed_ms = round((time.perf_counter() - t0) * 1000, 1)
+        logger.info(
+            "[timing] Faster-Whisper STT (vad=True, word_ts=True, words=%d, lang=%s) took %.1fms",
+            len(words_list),
+            info.language,
+            elapsed_ms,
+        )
         return {
             "transcription": cleaned,
             "language": info.language,
             "language_probability": round(float(info.language_probability), 3),
             "segments": seg_list,
+            "words": words_list,
+            "whisper_ms": elapsed_ms,
         }
     finally:
         tmp_path.unlink(missing_ok=True)
@@ -297,26 +446,48 @@ async def process_voice_pipeline(
     bgm_path: str | None = None,
     bgm_volume: float = 0.25,
     api_key_override: str | None = None,
+    separate_bgm: bool = False,
     on_progress: ProgressCallback | None = None,
 ) -> dict[str, Any]:
-    """Run Whisper STT -> Local LLM Intent -> Voice Cloning TTS -> 48kHz WAV output."""
+    """Run Whisper STT (+ optional parallel Demucs BGM) -> LLM Intent -> Voice Cloning TTS -> 48kHz WAV."""
+    t_total = time.perf_counter()
+    timings_ms: dict[str, float] = {}
+
     async def _notify(stage: str, progress: int, message: str) -> None:
         if on_progress is not None:
             await on_progress(stage, progress, message)
 
-    await _notify("transcribing", 15, "Transcribing speech with Faster-Whisper...")
     suffix = Path(filename).suffix or ".wav"
-    stt = transcribe_audio_bytes(audio_bytes, suffix=suffix, language=language)
+    resolved_bgm = bgm_path
+
+    if separate_bgm and not resolved_bgm and suffix.lower() == ".wav":
+        await _notify("transcribing", 20, "Running Faster-Whisper STT & Demucs BGM separation in parallel...")
+        import uuid
+
+        stem_id = f"par_{uuid.uuid4().hex[:8]}"
+        stt, sep_info = await asyncio.gather(
+            asyncio.to_thread(transcribe_audio_bytes, audio_bytes, suffix, language),
+            asyncio.to_thread(separate_stems_sync, audio_bytes, stem_id),
+        )
+        timings_ms["whisper_ms"] = float(stt.get("whisper_ms", 0.0))
+        timings_ms["demucs_ms"] = float(sep_info.get("demucs_ms", 0.0))
+        resolved_bgm = str(sep_info["no_vocals_path"])
+    else:
+        await _notify("transcribing", 15, "Transcribing speech with Faster-Whisper (VAD enabled)...")
+        stt = await asyncio.to_thread(transcribe_audio_bytes, audio_bytes, suffix, language)
+        timings_ms["whisper_ms"] = float(stt.get("whisper_ms", 0.0))
+        await _notify(
+            "separating",
+            40,
+            "Preparing Demucs no_vocals BGM stem..." if resolved_bgm else "Preparing clean audio track...",
+        )
+
     transcription = stt["transcription"]
 
-    await _notify(
-        "separating",
-        40,
-        "Preparing Demucs no_vocals BGM stem..." if bgm_path else "Preparing clean audio track...",
-    )
-
     await _notify("intent", 60, "Analyzing intent and generating response script...")
+    t_intent = time.perf_counter()
     intent_data = await analyze_intent_and_script(transcription)
+    timings_ms["intent_ms"] = round((time.perf_counter() - t_intent) * 1000, 1)
 
     selected_voice_id = (voice_id or "").strip()
     if not selected_voice_id:
@@ -326,6 +497,7 @@ async def process_voice_pipeline(
         selected_voice_id = profiles[0]["voice_id"]
 
     await _notify("cloning", 80, f"Synthesizing 48kHz cloned voice ({selected_voice_id})...")
+    t_tts = time.perf_counter()
     tts_result = await run_tts_pipeline(
         text=intent_data["response_script"],
         voice_id=selected_voice_id,
@@ -333,10 +505,13 @@ async def process_voice_pipeline(
         style_prompt=intent_data.get("style_prompt", ""),
         tone=intent_data.get("tone", ""),
         pacing=intent_data.get("pacing", ""),
-        bgm_path=bgm_path,
+        bgm_path=resolved_bgm,
         bgm_volume=bgm_volume,
         api_key_override=api_key_override,
     )
+    timings_ms["tts_ms"] = round((time.perf_counter() - t_tts) * 1000, 1)
+    timings_ms["total_ms"] = round((time.perf_counter() - t_total) * 1000, 1)
+    logger.info("[timing] process_voice_pipeline timings_ms=%s", timings_ms)
 
     result = {
         "audio_url": tts_result["wav_url"],
@@ -350,6 +525,7 @@ async def process_voice_pipeline(
         "tts_backend": tts_result["backend_used"],
         "sample_rate": tts_result["sample_rate"],
         "duration_sec": tts_result["duration_sec"],
+        "timings_ms": timings_ms,
     }
     await _notify("done", 100, "48kHz voice output ready.")
     return result

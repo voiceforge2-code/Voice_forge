@@ -204,8 +204,8 @@ export async function lipSyncViaRest(params: {
   videoFilename?: string;
   audio: Blob;
   audioFilename?: string;
-  engine?: 'wav2lip' | 'sadtalker';
-  upscale?: 'auto' | 'none';
+  engine?: 'wav2lip' | 'liveportrait' | 'sadtalker';
+  upscale?: 'auto' | 'realesrgan' | 'codeformer' | 'none';
   enhanceFace?: boolean;
   resizeFactor?: number;
   jobId?: string;
@@ -215,6 +215,7 @@ export async function lipSyncViaRest(params: {
   video_url: string;
   engine_used: string;
   postprocess_used: string;
+  encoder_used?: string;
   device: string;
   storage_backend: string;
   sample_rate: number;
@@ -236,6 +237,249 @@ export async function lipSyncViaRest(params: {
   if (!res.ok) {
     const errText = await res.text();
     throw new Error(`AI Engine lip-sync error (${res.status}): ${errText}`);
+  }
+  return res.json();
+}
+
+export async function separateStemsViaRest(params: {
+  file: Blob;
+  filename?: string;
+  denoise?: boolean;
+  multiStem?: boolean;
+  jobId?: string;
+}): Promise<{
+  status: string;
+  stem_id: string;
+  vocals_url: string;
+  no_vocals_url: string;
+  drums_url?: string;
+  bass_url?: string;
+  other_url?: string;
+  denoised_url?: string;
+  denoise_backend?: string;
+  sample_rate: number;
+  timings_ms?: Record<string, number>;
+}> {
+  const form = new FormData();
+  form.append('file', params.file, params.filename || 'audio.wav');
+  form.append('denoise', String(params.denoise ?? true));
+  form.append('multi_stem', String(params.multiStem ?? true));
+  if (params.jobId) form.append('job_id', params.jobId);
+
+  const res = await fetch(`${getAiEngineHttpBaseUrl()}/separate`, {
+    method: 'POST',
+    body: form,
+  });
+  if (!res.ok) {
+    const errText = await res.text();
+    throw new Error(`AI Engine stem separation error (${res.status}): ${errText}`);
+  }
+  return res.json();
+}
+
+export async function denoiseAudioViaRest(params: {
+  file: Blob;
+  filename?: string;
+  mode?: 'auto' | 'deepfilternet' | 'voicefixer' | 'ffmpeg';
+  jobId?: string;
+}): Promise<{
+  status: string;
+  job_id: string;
+  audio_url: string;
+  backend_used: string;
+  denoise_ms: number;
+  storage_backend: string;
+  sample_rate: number;
+}> {
+  const form = new FormData();
+  form.append('file', params.file, params.filename || 'noisy.wav');
+  form.append('mode', params.mode || 'auto');
+  if (params.jobId) form.append('job_id', params.jobId);
+
+  const res = await fetch(`${getAiEngineHttpBaseUrl()}/denoise`, {
+    method: 'POST',
+    body: form,
+  });
+  if (!res.ok) {
+    const errText = await res.text();
+    throw new Error(`AI Engine denoise error (${res.status}): ${errText}`);
+  }
+  return res.json();
+}
+
+export async function generateMusicViaRest(params: {
+  prompt: string;
+  durationSec?: number;
+  backend?: 'auto' | 'musicgen' | 'synth';
+  jobId?: string;
+}): Promise<{
+  status: string;
+  job_id: string;
+  audio_url: string;
+  prompt: string;
+  backend_used: string;
+  duration_sec: number;
+  sample_rate: number;
+  music_ms: number;
+  note?: string;
+}> {
+  const form = new FormData();
+  form.append('prompt', params.prompt);
+  form.append('duration_sec', String(params.durationSec ?? 10));
+  form.append('backend', params.backend || 'auto');
+  if (params.jobId) form.append('job_id', params.jobId);
+
+  const res = await fetch(`${getAiEngineHttpBaseUrl()}/generate-music`, {
+    method: 'POST',
+    body: form,
+  });
+  if (!res.ok) {
+    const errText = await res.text();
+    throw new Error(`AI Engine music generation error (${res.status}): ${errText}`);
+  }
+  return res.json();
+}
+
+export async function replaceAudioViaRest(params: {
+  file: Blob;
+  filename?: string;
+  musicPrompt?: string;
+  replacementText?: string;
+  voiceId?: string;
+  denoiseVocals?: boolean;
+  bgmVolume?: number;
+  musicDurationSec?: number;
+  jobId?: string;
+}): Promise<{
+  status: string;
+  job_id: string;
+  output_url: string;
+  media_type: string;
+  stems: Record<string, string>;
+  denoise_backend: string;
+  music_backend?: string | null;
+  tts_backend?: string | null;
+  storage_backend: string;
+  sample_rate: number;
+  timings_ms?: Record<string, number>;
+}> {
+  const form = new FormData();
+  form.append('file', params.file, params.filename || 'media.wav');
+  if (params.musicPrompt) form.append('music_prompt', params.musicPrompt);
+  if (params.replacementText) form.append('replacement_text', params.replacementText);
+  if (params.voiceId) form.append('voice_id', params.voiceId);
+  form.append('denoise_vocals', String(params.denoiseVocals ?? true));
+  if (typeof params.bgmVolume === 'number') form.append('bgm_volume', String(params.bgmVolume));
+  if (typeof params.musicDurationSec === 'number') form.append('music_duration_sec', String(params.musicDurationSec));
+  if (params.jobId) form.append('job_id', params.jobId);
+
+  const res = await fetch(`${getAiEngineHttpBaseUrl()}/replace-audio`, {
+    method: 'POST',
+    body: form,
+  });
+  if (!res.ok) {
+    const errText = await res.text();
+    throw new Error(`AI Engine replace-audio error (${res.status}): ${errText}`);
+  }
+  return res.json();
+}
+
+export interface WhisperWordTimestamp {
+  word: string;
+  start: number;
+  end: number;
+  probability?: number;
+}
+
+export async function transcribeWithWordsViaRest(params: {
+  file: Blob;
+  filename?: string;
+  language?: string;
+  jobId?: string;
+}): Promise<{
+  transcription: string;
+  language: string;
+  language_probability?: number;
+  segments: Array<{start: number; end: number; text: string; words?: WhisperWordTimestamp[]}>;
+  words: WhisperWordTimestamp[];
+  whisper_ms?: number;
+}> {
+  const form = new FormData();
+  form.append('file', params.file, params.filename || 'media.wav');
+  if (params.language) form.append('language', params.language);
+  if (params.jobId) form.append('job_id', params.jobId);
+
+  const res = await fetch(`${getAiEngineHttpBaseUrl()}/transcribe`, {
+    method: 'POST',
+    body: form,
+  });
+  if (!res.ok) {
+    const errText = await res.text();
+    throw new Error(`AI Engine transcribe error (${res.status}): ${errText}`);
+  }
+  return res.json();
+}
+
+export async function detectScenesViaRest(params: {
+  file: Blob;
+  filename?: string;
+  threshold?: number;
+  jobId?: string;
+}): Promise<{
+  status: string;
+  job_id: string;
+  scenes: Array<{start_sec: number; end_sec: number}>;
+  cut_timestamps_sec: number[];
+  duration_sec: number;
+  backend_used: string;
+  scene_ms: number;
+}> {
+  const form = new FormData();
+  form.append('file', params.file, params.filename || 'video.mp4');
+  if (typeof params.threshold === 'number') form.append('threshold', String(params.threshold));
+  if (params.jobId) form.append('job_id', params.jobId);
+
+  const res = await fetch(`${getAiEngineHttpBaseUrl()}/detect-scenes`, {
+    method: 'POST',
+    body: form,
+  });
+  if (!res.ok) {
+    const errText = await res.text();
+    throw new Error(`AI Engine scene detection error (${res.status}): ${errText}`);
+  }
+  return res.json();
+}
+
+export async function analyzeVideoViaRest(params: {
+  file: Blob;
+  filename?: string;
+  task?: string;
+  maxFrames?: number;
+  jobId?: string;
+}): Promise<{
+  status: string;
+  job_id: string;
+  task: string;
+  frames_analyzed: number;
+  duration_sec: number;
+  captions: Array<{frame_index: number; timestamp_sec: number; caption: string}>;
+  backend_used: string;
+  vision_ms: number;
+  note?: string;
+}> {
+  const form = new FormData();
+  form.append('file', params.file, params.filename || 'video.mp4');
+  if (params.task) form.append('task', params.task);
+  if (typeof params.maxFrames === 'number') form.append('max_frames', String(params.maxFrames));
+  if (params.jobId) form.append('job_id', params.jobId);
+
+  const res = await fetch(`${getAiEngineHttpBaseUrl()}/analyze-video`, {
+    method: 'POST',
+    body: form,
+  });
+  if (!res.ok) {
+    const errText = await res.text();
+    throw new Error(`AI Engine video analysis error (${res.status}): ${errText}`);
   }
   return res.json();
 }

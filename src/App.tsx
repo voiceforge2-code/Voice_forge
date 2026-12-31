@@ -736,6 +736,7 @@ export default function App() {
         >
         {renderedTab === 'studio' && (
           <DubStudio
+            workspaceMode={workspaceMode || 'practice'}
             activeScene={activeScene}
             storedRecordings={recordings}
             recordingsLoading={recordingsLoading}
@@ -814,6 +815,7 @@ export default function App() {
 
         {renderedTab === 'video_editor' && (
           <VideoEditorView
+            workspaceMode={workspaceMode || 'practice'}
             uiLanguage={uiLanguage}
             storedRecordings={recordings}
             selectedTakeId={activeTakeId}

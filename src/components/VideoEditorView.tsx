@@ -83,7 +83,9 @@ import {
   saveVideoProjectToIdb,
   type StoredRecordingEntry,
   type StoredVideoProject,
+  type WorkspaceMode,
 } from '../utils/gateAndStorage';
+import {CapCutEffectsToolkit} from './CapCutEffectsToolkit';
 import {
   formatLocaleDate,
   formatLocaleMs,
@@ -278,6 +280,7 @@ export interface DialogueSegmentClip {
 }
 
 interface VideoEditorViewProps {
+  workspaceMode?: WorkspaceMode;
   uiLanguage: string;
   storedRecordings?: StoredRecordingEntry[];
   selectedTakeId?: string | null;
@@ -433,6 +436,7 @@ const FX_GROUP_KEYS = [
 ];
 
 export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
+  workspaceMode = 'practice',
   uiLanguage,
   storedRecordings = [],
   selectedTakeId = null,
@@ -2909,6 +2913,13 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
         progressPct={isExporting ? exportProgressPct : undefined}
         label={tKey(uiLanguage, 'videoEditor.exportOverlayLabel')}
         sublabel={exportStatus || tKey(uiLanguage, 'videoEditor.exportOverlaySublabel')}
+      />
+
+      <CapCutEffectsToolkit
+        defaultExpanded={workspaceMode === 'pro'}
+        videoDurationSec={videoDurationSec || 15}
+        modeLabel={workspaceMode === 'pro' ? 'Studio Mode' : 'Practice Mode'}
+        onApplyAspect={(ar) => setAspectRatio(ar)}
       />
 
       {/* Notifications */}

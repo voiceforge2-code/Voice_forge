@@ -262,7 +262,7 @@ export const BeginnerExportStudio: React.FC<BeginnerExportStudioProps> = ({
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
         <div className="space-y-2">
           <div className="flex items-center justify-between">
-            <label htmlFor="beginner-transcript" className="text-xs font-bold text-slate-200 flex items-center gap-1.5">
+            <label htmlFor="practice-transcript" className="text-xs font-bold text-slate-200 flex items-center gap-1.5">
               <FileText className="w-3.5 h-3.5 text-cyan-300" />
               <span>Transcript (One line per subtitle cue)</span>
             </label>
@@ -276,7 +276,7 @@ export const BeginnerExportStudio: React.FC<BeginnerExportStudioProps> = ({
             </button>
           </div>
           <textarea
-            id="beginner-transcript"
+            id="practice-transcript"
             rows={4}
             value={transcriptText}
             onChange={(e) => setTranscriptText(e.target.value)}

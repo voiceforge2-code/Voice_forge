@@ -24,6 +24,7 @@ import {CosmicProcessSimulation, useCosmicSimulation} from './CosmicProcessSimul
 import {useAiEngineProgress} from '../hooks/useAiEngineProgress';
 import {AiEngineProgressBar} from './AiEngineProgressBar';
 import {LiveAiDubPipelinePanel} from './LiveAiDubPipelinePanel';
+import {SharedDubbingToolkit} from './SharedDubbingToolkit';
 import {cosmicAudio} from '../utils/cosmicAudioEngine';
 import {CosmicSceneBackdrop} from './CosmicFeatureScenes';
 import {GOOGLE_AI_STUDIO_KEY_URL} from './ByokSettingsModal';
@@ -65,7 +66,7 @@ import {
   type LipActivityWindow,
   type VocalAcousticDiagnostics,
 } from '../utils/audioAnalysis';
-import {toLocalDateKey, type StoredRecordingEntry} from '../utils/gateAndStorage';
+import {toLocalDateKey, type StoredRecordingEntry, type WorkspaceMode} from '../utils/gateAndStorage';
 import {
   formatLocaleNumber,
   getUiStrings,
@@ -92,6 +93,7 @@ import {ProAudioEditor, type StudioTake} from './ProAudioEditor';
 import {getCardTypography, getPageTypography} from '../utils/cosmicTypography';
 
 interface DubStudioProps {
+  workspaceMode?: WorkspaceMode;
   activeScene: DrillScene;
   storedRecordings: StoredRecordingEntry[];
   recordingsLoading: boolean;
@@ -145,6 +147,7 @@ function formatMicErrorMessage(err: unknown, uiLanguage = 'English'): string {
 }
 
 export const DubStudio: React.FC<DubStudioProps> = React.memo(({
+  workspaceMode = 'practice',
   activeScene,
   storedRecordings,
   recordingsLoading,
@@ -2304,9 +2307,17 @@ export const DubStudio: React.FC<DubStudioProps> = React.memo(({
 
           <AiEngineProgressBar state={aiEngineWs} onDismiss={aiEngineWs.reset} />
 
+          <SharedDubbingToolkit
+            lines={activeScene.lines}
+            playheadSec={playheadSec}
+            defaultExpanded={workspaceMode === 'pro'}
+            modeLabel={workspaceMode === 'pro' ? 'Studio Mode' : 'Practice Mode'}
+          />
+
           <LiveAiDubPipelinePanel
             defaultLanguage={selectedLanguage}
             defaultDurationSec={totalSceneDuration}
+            defaultExpanded={workspaceMode === 'pro'}
             onTrackJob={(jobId) => aiEngineWs.connectAndSubscribe(jobId)}
           />
 

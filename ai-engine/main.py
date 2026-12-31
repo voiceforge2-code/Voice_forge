@@ -2,17 +2,22 @@
 
 from __future__ import annotations
 
+import asyncio
+from contextlib import asynccontextmanager
 import json
+import logging
 import os
 import re
 import shutil
 import subprocess
+import time
 from pathlib import Path
 import uuid
-from typing import Any
+from typing import Any, AsyncIterator
 
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -28,16 +33,70 @@ from config import (
     WHISPER_COMPUTE_TYPE,
 )
 from download_models import get_cached_models_status
-from export_pipeline import merge_media_with_ffmpeg, write_srt_file
+from audio_gen_pipeline import enhance_speech_sync, generate_music_sync, get_audio_ai_status
+from export_pipeline import _find_ffmpeg, merge_media_with_ffmpeg, write_srt_file
 from lipsync_pipeline import get_lipsync_status, run_lipsync_pipeline
 from storage import get_storage_status, upload_artifact
-from tts_pipeline import extract_speaker_profile, list_voice_profiles, read_wav_bytes, resample_audio, run_tts_pipeline, save_wav_48khz
-from voice_agent import process_voice_pipeline, transcribe_audio_bytes, translate_text
+from video_ai_pipeline import detect_scene_cuts_sync, get_video_ai_status, recognize_video_scenes_sync
+from tts_pipeline import (
+    extract_speaker_profile,
+    list_voice_profiles,
+    read_wav_bytes,
+    resample_audio,
+    run_tts_pipeline,
+    save_wav_48khz,
+    stream_sentence_tts,
+)
+from voice_agent import (
+    preload_all_models,
+    process_voice_pipeline,
+    separate_stems_sync,
+    transcribe_audio_bytes,
+    translate_text,
+)
+
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+logger = logging.getLogger("voiceforge.ai_engine")
+
+# Concurrency semaphore protects 15-16 GB Colab T4 GPU VRAM from OOM under concurrent jobs
+MAX_CONCURRENT_GPU_JOBS = max(1, int(os.getenv("MAX_CONCURRENT_GPU_JOBS", "2")))
+_INFERENCE_SEMAPHORE = asyncio.Semaphore(MAX_CONCURRENT_GPU_JOBS)
+_PRELOAD_STATE: dict[str, Any] = {"status": "idle", "timings_ms": {}}
+
+
+async def _background_preload() -> None:
+    _PRELOAD_STATE["status"] = "warming"
+    try:
+        timings = await asyncio.to_thread(preload_all_models)
+        _PRELOAD_STATE["status"] = "ready"
+        _PRELOAD_STATE["timings_ms"] = timings
+        logger.info("[timing] Startup warm preload complete: %s", timings)
+    except Exception as exc:
+        _PRELOAD_STATE["status"] = "degraded"
+        _PRELOAD_STATE["error"] = str(exc)
+        logger.warning("Startup preload skipped/degraded: %s", exc)
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    """Preload Faster-Whisper (fp16 CUDA / int8 CPU) & Demucs at startup without blocking /health."""
+    preload_task: asyncio.Task[None] | None = None
+    if os.getenv("PRELOAD_MODELS", "1").strip() != "0":
+        preload_task = asyncio.create_task(_background_preload())
+    else:
+        _PRELOAD_STATE["status"] = "skipped"
+    try:
+        yield
+    finally:
+        if preload_task is not None and not preload_task.done():
+            preload_task.cancel()
+
 
 app = FastAPI(
     title="Voice & Dub Forge AI Engine",
-    version="1.0.0",
-    description="Zero-shot voice cloning, prompt formatting, and 48kHz TTS synthesis backend.",
+    version="1.1.0",
+    description="Accelerated Whisper STT, Demucs isolation, zero-shot voice cloning, streaming TTS, and Lip-Sync backend.",
+    lifespan=lifespan,
 )
 
 _DEFAULT_ALLOWED_ORIGINS = [
@@ -93,7 +152,7 @@ def _ensure_wav_bytes(input_path: Path, raw_bytes: bytes) -> bytes:
     """Convert non-WAV audio/video uploads to 48kHz PCM WAV via ffmpeg when needed."""
     if input_path.suffix.lower() == ".wav" and raw_bytes[:4] == b"RIFF":
         return raw_bytes
-    ffmpeg_bin = shutil.which("ffmpeg")
+    ffmpeg_bin = _find_ffmpeg()
     if not ffmpeg_bin:
         if input_path.suffix.lower() == ".wav":
             return raw_bytes
@@ -242,7 +301,11 @@ def health():
         "target_sample_rate": TARGET_SAMPLE_RATE,
         "models": list(MODEL_REGISTRY.keys()),
         "cached_models": get_cached_models_status(),
+        "preload": _PRELOAD_STATE,
+        "max_concurrent_gpu_jobs": MAX_CONCURRENT_GPU_JOBS,
         "lipsync": get_lipsync_status(),
+        "audio_ai": get_audio_ai_status(),
+        "video_ai": get_video_ai_status(),
         "storage": get_storage_status(),
     }
 
@@ -265,9 +328,10 @@ async def transcribe(
     active_job_id = job_id.strip()
     try:
         upload_path = _save_upload_to_disk(audio_bytes, file.filename)
-        await emit_job_progress(active_job_id, "transcribing", 25, "Running Faster-Whisper transcription...")
+        await emit_job_progress(active_job_id, "transcribing", 25, "Running Faster-Whisper (VAD enabled)...")
         suffix = upload_path.suffix or ".wav"
-        result = transcribe_audio_bytes(audio_bytes, suffix=suffix, language=language or None)
+        async with _INFERENCE_SEMAPHORE:
+            result = await asyncio.to_thread(transcribe_audio_bytes, audio_bytes, suffix, language or None)
         result["upload_file"] = upload_path.name
         await emit_job_progress(
             active_job_id,
@@ -286,45 +350,33 @@ async def _run_stem_separation(
     request: Request,
     file: UploadFile,
     denoise: bool = False,
+    multi_stem: bool = True,
     job_id: str = "",
 ) -> dict[str, Any]:
     audio_bytes = await file.read()
     if not audio_bytes:
         raise HTTPException(status_code=400, detail="Uploaded audio/video file is empty.")
     active_job_id = job_id.strip()
+    t_start = time.perf_counter()
     try:
-        import numpy as np
-        import torch
-        from demucs.apply import apply_model
-        from demucs.pretrained import get_model
-
         upload_path = _save_upload_to_disk(audio_bytes, file.filename)
-        await emit_job_progress(active_job_id, "separating", 15, "Preparing audio for Demucs isolation...")
-        wav_bytes = _ensure_wav_bytes(upload_path, audio_bytes)
-
-        audio, sr = read_wav_bytes(wav_bytes)
-        await emit_job_progress(active_job_id, "separating", 40, f"Running Demucs ({DEMUCS_MODEL_NAME}) on {DEVICE}...")
-        model = get_model(DEMUCS_MODEL_NAME)
-        model.to(DEVICE)
-        model.eval()
-
-        audio_model_sr = resample_audio(audio, sr, model.samplerate)
-        stereo = np.stack([audio_model_sr, audio_model_sr], axis=0)
-        wav_tensor = torch.from_numpy(stereo).unsqueeze(0).to(DEVICE)
-
-        with torch.no_grad():
-            sources = apply_model(model, wav_tensor, device=DEVICE, split=True, overlap=0.25)[0]
-
-        vocals_idx = model.sources.index("vocals")
-        vocals = sources[vocals_idx].mean(dim=0).cpu().numpy()
-        no_vocals = (sources.sum(dim=0) - sources[vocals_idx]).mean(dim=0).cpu().numpy()
+        await emit_job_progress(active_job_id, "separating", 15, "Preparing audio for cached Demucs isolation...")
+        wav_bytes = await asyncio.to_thread(_ensure_wav_bytes, upload_path, audio_bytes)
 
         stem_id = f"sep_{uuid.uuid4().hex[:8]}"
-        out_dir = SEPARATED_DIR / DEMUCS_MODEL_NAME / stem_id
-        vocals_path = out_dir / "vocals.wav"
-        no_vocals_path = out_dir / "no_vocals.wav"
-        save_wav_48khz(resample_audio(vocals, model.samplerate, TARGET_SAMPLE_RATE), vocals_path, TARGET_SAMPLE_RATE)
-        save_wav_48khz(resample_audio(no_vocals, model.samplerate, TARGET_SAMPLE_RATE), no_vocals_path, TARGET_SAMPLE_RATE)
+        await emit_job_progress(
+            active_job_id,
+            "separating",
+            40,
+            f"Running Demucs ({DEMUCS_MODEL_NAME}, {'4-stem' if multi_stem else '2-stem'}) on {DEVICE}...",
+        )
+        async with _INFERENCE_SEMAPHORE:
+            sep_info = await asyncio.to_thread(separate_stems_sync, wav_bytes, stem_id, multi_stem)
+
+        vocals_path: Path = sep_info["vocals_path"]
+        no_vocals_path: Path = sep_info["no_vocals_path"]
+        stem_paths: dict[str, Path] = sep_info.get("stem_paths", {})
+        out_dir = vocals_path.parent
 
         base_url = _public_base_url(request)
         response: dict[str, Any] = {
@@ -336,14 +388,23 @@ async def _run_stem_separation(
             "no_vocals_url": f"{base_url}/separated/{DEMUCS_MODEL_NAME}/{stem_id}/no_vocals.wav",
             "no_vocals_path": str(no_vocals_path),
             "sample_rate": TARGET_SAMPLE_RATE,
+            "timings_ms": {
+                "demucs_ms": sep_info["demucs_ms"],
+                "total_ms": round((time.perf_counter() - t_start) * 1000, 1),
+            },
         }
+        for stem_name in ("drums", "bass", "other"):
+            if stem_name in stem_paths:
+                response[f"{stem_name}_url"] = f"{base_url}/separated/{DEMUCS_MODEL_NAME}/{stem_id}/{stem_name}.wav"
 
         if denoise:
-            await emit_job_progress(active_job_id, "separating", 80, "Applying lightweight vocal noise cleanup...")
+            await emit_job_progress(active_job_id, "separating", 80, "Enhancing vocals (DeepFilterNet / VoiceFixer / FFmpeg)...")
             denoised_path = out_dir / "vocals_clean.wav"
-            denoise_backend = _apply_noise_reduction(vocals_path, denoised_path)
+            dn_info = await asyncio.to_thread(enhance_speech_sync, vocals_path, denoised_path, "auto")
             response["denoised_url"] = f"{base_url}/separated/{DEMUCS_MODEL_NAME}/{stem_id}/vocals_clean.wav"
-            response["denoise_backend"] = denoise_backend
+            response["denoise_backend"] = dn_info["backend_used"]
+            response["timings_ms"]["denoise_ms"] = dn_info["denoise_ms"]
+            response["timings_ms"]["total_ms"] = round((time.perf_counter() - t_start) * 1000, 1)
 
         await emit_job_progress(
             active_job_id,
@@ -362,20 +423,277 @@ async def _run_stem_separation(
 async def separate_stems(
     request: Request,
     file: UploadFile = File(..., description="Audio/video file to separate into vocals and no_vocals stems."),
-    denoise: bool = Form(False, description="Optionally run lightweight noise cleanup on isolated vocals."),
+    denoise: bool = Form(False, description="Optionally run noise cancellation/enhancement on isolated vocals."),
+    multi_stem: bool = Form(True, description="Also export 4 Demucs v4 stems (drums, bass, other)."),
     job_id: str = Form("", description="Optional job_id for live WebSocket progress streaming."),
 ):
-    return await _run_stem_separation(request=request, file=file, denoise=denoise, job_id=job_id)
+    return await _run_stem_separation(request=request, file=file, denoise=denoise, multi_stem=multi_stem, job_id=job_id)
 
 
 @app.post("/isolate-voice")
 async def isolate_voice(
     request: Request,
     file: UploadFile = File(..., description="Audio/video file to isolate clean vocals from BGM/noise."),
-    denoise: bool = Form(True, description="Run lightweight noise cleanup on isolated vocals."),
+    denoise: bool = Form(True, description="Run noise cancellation/enhancement on isolated vocals."),
+    multi_stem: bool = Form(True, description="Also export 4 Demucs v4 stems (drums, bass, other)."),
     job_id: str = Form("", description="Optional job_id for live WebSocket progress streaming."),
 ):
-    return await _run_stem_separation(request=request, file=file, denoise=denoise, job_id=job_id)
+    return await _run_stem_separation(request=request, file=file, denoise=denoise, multi_stem=multi_stem, job_id=job_id)
+
+
+@app.post("/denoise")
+async def denoise_audio(
+    request: Request,
+    file: UploadFile = File(..., description="Audio or video file to remove background noise from."),
+    mode: str = Form("auto", description="Enhancement backend: 'auto', 'deepfilternet', 'voicefixer', or 'ffmpeg'."),
+    job_id: str = Form("", description="Optional job_id for live WebSocket progress streaming."),
+):
+    """Noise cancellation & speech enhancement (DeepFilterNet / VoiceFixer / FFmpeg afftdn)."""
+    raw_bytes = await file.read()
+    if not raw_bytes:
+        raise HTTPException(status_code=400, detail="Uploaded audio/video file is empty.")
+    active_job_id = job_id.strip() or f"dn_{uuid.uuid4().hex[:10]}"
+    base_url = _public_base_url(request)
+    try:
+        await emit_job_progress(active_job_id, "separating", 20, "Preparing audio for noise cancellation...")
+        upload_path = _save_upload_to_disk(raw_bytes, file.filename)
+        wav_bytes = await asyncio.to_thread(_ensure_wav_bytes, upload_path, raw_bytes)
+        tmp_in = UPLOADS_DIR / f"dn_in_{uuid.uuid4().hex[:8]}.wav"
+        tmp_in.write_bytes(wav_bytes)
+        out_name = f"denoised_{uuid.uuid4().hex[:8]}.wav"
+        out_path = OUTPUTS_DIR / out_name
+        try:
+            await emit_job_progress(active_job_id, "separating", 60, f"Running speech enhancement ({mode})...")
+            async with _INFERENCE_SEMAPHORE:
+                info = await asyncio.to_thread(enhance_speech_sync, tmp_in, out_path, mode)
+        finally:
+            tmp_in.unlink(missing_ok=True)
+        upload = upload_artifact(out_path, f"denoised/{out_name}", f"{base_url}/outputs/{out_name}")
+        await emit_job_progress(active_job_id, "done", 100, "Noise cleanup complete.", extra={"audio_url": upload["url"]})
+        return {
+            "status": "denoised",
+            "job_id": active_job_id,
+            "audio_url": upload["url"],
+            "backend_used": info["backend_used"],
+            "denoise_ms": info["denoise_ms"],
+            "storage_backend": upload["storage_backend"],
+            "sample_rate": TARGET_SAMPLE_RATE,
+        }
+    except Exception as exc:
+        await emit_job_progress(active_job_id, "error", 0, f"Denoise failed: {exc}")
+        raise HTTPException(status_code=500, detail=f"Denoise failed: {exc}") from exc
+
+
+@app.post("/generate-music")
+async def generate_music(
+    request: Request,
+    prompt: str = Form(..., description="Text prompt describing music (e.g. 'Sad piano music for 10 seconds')."),
+    duration_sec: float = Form(10.0, description="Duration in seconds (2 to 30)."),
+    backend: str = Form("auto", description="Music generation backend: 'auto', 'musicgen', or 'synth'."),
+    job_id: str = Form("", description="Optional job_id for live WebSocket progress streaming."),
+):
+    """Prompt-based AI background music generation (Meta MusicGen on GPU or mood-matched synth fallback)."""
+    clean_prompt = prompt.strip()
+    if not clean_prompt:
+        raise HTTPException(status_code=400, detail="Music prompt cannot be empty.")
+    active_job_id = job_id.strip() or f"mg_{uuid.uuid4().hex[:10]}"
+    base_url = _public_base_url(request)
+    try:
+        await emit_job_progress(active_job_id, "cloning", 35, "Generating AI background music...")
+        out_name = f"music_{uuid.uuid4().hex[:8]}.wav"
+        out_path = OUTPUTS_DIR / out_name
+        async with _INFERENCE_SEMAPHORE:
+            info = await asyncio.to_thread(generate_music_sync, clean_prompt, out_path, duration_sec, backend)
+        upload = upload_artifact(out_path, f"music/{out_name}", f"{base_url}/outputs/{out_name}")
+        response: dict[str, Any] = {
+            "status": "generated",
+            "job_id": active_job_id,
+            "audio_url": upload["url"],
+            "prompt": clean_prompt,
+            "backend_used": info["backend_used"],
+            "duration_sec": info["duration_sec"],
+            "sample_rate": info["sample_rate"],
+            "music_ms": info["music_ms"],
+            "storage_backend": upload["storage_backend"],
+        }
+        if info.get("note"):
+            response["note"] = info["note"]
+        await emit_job_progress(active_job_id, "done", 100, "AI music ready.", extra={"audio_url": upload["url"]})
+        return response
+    except Exception as exc:
+        await emit_job_progress(active_job_id, "error", 0, f"Music generation failed: {exc}")
+        raise HTTPException(status_code=500, detail=f"Music generation failed: {exc}") from exc
+
+
+@app.post("/replace-audio")
+async def replace_audio(
+    request: Request,
+    file: UploadFile = File(..., description="Source audio or video file."),
+    music_prompt: str = Form("", description="Optional prompt for new AI BGM (e.g. 'Sad piano music for 10 seconds')."),
+    replacement_text: str = Form("", description="Optional new dialogue text to synthesize and replace vocals."),
+    voice_id: str = Form("", description="Optional voice_id for replacement_text TTS."),
+    denoise_vocals: bool = Form(True, description="Enhance isolated vocals with DeepFilterNet/VoiceFixer/FFmpeg."),
+    bgm_volume: float = Form(0.28, description="Final BGM mix volume (0.0 to 1.5)."),
+    music_duration_sec: float = Form(10.0, description="Duration for generated AI BGM in seconds."),
+    job_id: str = Form("", description="Optional job_id for live WebSocket progress streaming."),
+):
+    """5-step integrated pipeline: Upload -> Demucs 4-stem Isolate -> Enhance Vocals -> Prompt AI Music/TTS -> FFmpeg Mix."""
+    raw_bytes = await file.read()
+    if not raw_bytes:
+        raise HTTPException(status_code=400, detail="Uploaded audio/video file is empty.")
+    active_job_id = job_id.strip() or f"ra_{uuid.uuid4().hex[:10]}"
+    base_url = _public_base_url(request)
+    t_total = time.perf_counter()
+    timings_ms: dict[str, float] = {}
+
+    video_exts = {".mp4", ".mov", ".mkv", ".webm", ".avi"}
+    try:
+        # 1. Upload
+        await emit_job_progress(active_job_id, "separating", 10, "Step 1/5: Saving uploaded media...")
+        upload_path = _save_upload_to_disk(raw_bytes, file.filename)
+        is_video = upload_path.suffix.lower() in video_exts
+        wav_bytes = await asyncio.to_thread(_ensure_wav_bytes, upload_path, raw_bytes)
+
+        # 2. Isolate (Demucs 4-stem)
+        stem_id = f"ra_{uuid.uuid4().hex[:8]}"
+        await emit_job_progress(active_job_id, "separating", 30, "Step 2/5: Isolating 4 stems with Demucs v4...")
+        async with _INFERENCE_SEMAPHORE:
+            sep_info = await asyncio.to_thread(separate_stems_sync, wav_bytes, stem_id, True)
+        timings_ms["demucs_ms"] = float(sep_info["demucs_ms"])
+
+        vocals_path: Path = sep_info["vocals_path"]
+        bgm_path: Path = sep_info["no_vocals_path"]
+        stem_paths: dict[str, Path] = sep_info.get("stem_paths", {})
+        stems_urls: dict[str, str] = {
+            name: f"{base_url}/separated/{DEMUCS_MODEL_NAME}/{stem_id}/{path.name}"
+            for name, path in stem_paths.items()
+        }
+
+        # 3. Enhance Vocals
+        final_vocals_path = vocals_path
+        denoise_backend = "skipped"
+        if denoise_vocals:
+            await emit_job_progress(active_job_id, "separating", 50, "Step 3/5: Cleaning vocals (noise cancellation)...")
+            clean_path = vocals_path.parent / "vocals_clean.wav"
+            dn_info = await asyncio.to_thread(enhance_speech_sync, vocals_path, clean_path, "auto")
+            denoise_backend = dn_info["backend_used"]
+            timings_ms["denoise_ms"] = float(dn_info["denoise_ms"])
+            final_vocals_path = clean_path
+            stems_urls["vocals_clean"] = f"{base_url}/separated/{DEMUCS_MODEL_NAME}/{stem_id}/vocals_clean.wav"
+
+        # 4. Process / Prompt (AI Music replacement and/or Voice TTS replacement)
+        music_backend: str | None = None
+        tts_backend: str | None = None
+        if music_prompt.strip():
+            await emit_job_progress(active_job_id, "cloning", 65, "Step 4/5: Generating replacement AI music...")
+            gen_music_path = OUTPUTS_DIR / f"ra_bgm_{uuid.uuid4().hex[:8]}.wav"
+            async with _INFERENCE_SEMAPHORE:
+                m_info = await asyncio.to_thread(generate_music_sync, music_prompt.strip(), gen_music_path, music_duration_sec, "auto")
+            music_backend = m_info["backend_used"]
+            timings_ms["music_ms"] = float(m_info["music_ms"])
+            bgm_path = gen_music_path
+            stems_urls["generated_bgm"] = f"{base_url}/outputs/{gen_music_path.name}"
+
+        if replacement_text.strip() and voice_id.strip():
+            await emit_job_progress(active_job_id, "cloning", 75, "Step 4/5: Synthesizing replacement vocals...")
+            t_tts = time.perf_counter()
+            tts_res = await run_tts_pipeline(text=replacement_text.strip(), voice_id=voice_id.strip(), model="auto")
+            timings_ms["tts_ms"] = round((time.perf_counter() - t_tts) * 1000, 1)
+            tts_backend = tts_res["backend_used"]
+            final_vocals_path = Path(tts_res["output_path"])
+            stems_urls["replaced_vocals"] = f"{base_url}{tts_res['wav_url']}"
+
+        # 5. Mix via FFmpeg
+        await emit_job_progress(active_job_id, "exporting", 88, "Step 5/5: Mixing final vocals, BGM & media via FFmpeg...")
+        out_ext = ".mp4" if is_video else ".wav"
+        out_name = f"replaced_{uuid.uuid4().hex[:8]}{out_ext}"
+        out_path = OUTPUTS_DIR / out_name
+        await asyncio.to_thread(
+            merge_media_with_ffmpeg,
+            final_vocals_path,
+            out_path,
+            upload_path if is_video else None,
+            bgm_path,
+            bgm_volume,
+            1.0,
+        )
+        upload = upload_artifact(out_path, f"replaced/{out_name}", f"{base_url}/outputs/{out_name}")
+        timings_ms["total_ms"] = round((time.perf_counter() - t_total) * 1000, 1)
+
+        await emit_job_progress(
+            active_job_id,
+            "done",
+            100,
+            "5-step AI audio replacement complete.",
+            extra={"audio_url": upload["url"]},
+        )
+        return {
+            "status": "replaced",
+            "job_id": active_job_id,
+            "output_url": upload["url"],
+            "media_type": "video/mp4" if is_video else "audio/wav",
+            "stems": stems_urls,
+            "denoise_backend": denoise_backend,
+            "music_backend": music_backend,
+            "tts_backend": tts_backend,
+            "storage_backend": upload["storage_backend"],
+            "sample_rate": TARGET_SAMPLE_RATE,
+            "timings_ms": timings_ms,
+        }
+    except Exception as exc:
+        await emit_job_progress(active_job_id, "error", 0, f"Replace-audio pipeline failed: {exc}")
+        raise HTTPException(status_code=500, detail=f"Replace-audio pipeline failed: {exc}") from exc
+
+
+@app.post("/detect-scenes")
+async def detect_scenes(
+    file: UploadFile = File(..., description="Video file for PySceneDetect / FFmpeg scene-cut detection."),
+    threshold: float = Form(27.0, description="Scene change sensitivity threshold (lower = more cuts)."),
+    job_id: str = Form("", description="Optional job_id for live WebSocket progress streaming."),
+):
+    """Detect scene cuts via PySceneDetect (ContentDetector) or FFmpeg scene filter fallback."""
+    raw_bytes = await file.read()
+    if not raw_bytes:
+        raise HTTPException(status_code=400, detail="Uploaded video file is empty.")
+    active_job_id = job_id.strip() or f"sc_{uuid.uuid4().hex[:10]}"
+    try:
+        await emit_job_progress(active_job_id, "separating", 25, "Scanning video for scene cuts...")
+        upload_path = _save_upload_to_disk(raw_bytes, file.filename or "video.mp4")
+        async with _INFERENCE_SEMAPHORE:
+            result = await asyncio.to_thread(detect_scene_cuts_sync, upload_path, threshold)
+        result["status"] = "detected"
+        result["job_id"] = active_job_id
+        await emit_job_progress(active_job_id, "done", 100, f"Detected {len(result['scenes'])} scenes.")
+        return result
+    except Exception as exc:
+        await emit_job_progress(active_job_id, "error", 0, f"Scene detection failed: {exc}")
+        raise HTTPException(status_code=500, detail=f"Scene detection failed: {exc}") from exc
+
+
+@app.post("/analyze-video")
+async def analyze_video(
+    file: UploadFile = File(..., description="Video file for Florence-2-base visual recognition / captioning."),
+    task: str = Form("<MORE_DETAILED_CAPTION>", description="Florence-2 vision prompt task."),
+    max_frames: int = Form(4, description="Maximum evenly spaced frames to analyze (1 to 8)."),
+    job_id: str = Form("", description="Optional job_id for live WebSocket progress streaming."),
+):
+    """Video recognition & frame captioning via Florence-2-base (Colab T4 GPU ready stub fallback)."""
+    raw_bytes = await file.read()
+    if not raw_bytes:
+        raise HTTPException(status_code=400, detail="Uploaded video file is empty.")
+    active_job_id = job_id.strip() or f"va_{uuid.uuid4().hex[:10]}"
+    try:
+        await emit_job_progress(active_job_id, "intent", 25, "Extracting keyframes for Florence-2 analysis...")
+        upload_path = _save_upload_to_disk(raw_bytes, file.filename or "video.mp4")
+        async with _INFERENCE_SEMAPHORE:
+            result = await asyncio.to_thread(recognize_video_scenes_sync, upload_path, task, max_frames)
+        result["status"] = "analyzed"
+        result["job_id"] = active_job_id
+        await emit_job_progress(active_job_id, "done", 100, f"Analyzed {result['frames_analyzed']} frame(s).")
+        return result
+    except Exception as exc:
+        await emit_job_progress(active_job_id, "error", 0, f"Video analysis failed: {exc}")
+        raise HTTPException(status_code=500, detail=f"Video analysis failed: {exc}") from exc
 
 
 @app.post("/clone-voice")
@@ -440,6 +758,7 @@ async def process_voice(
     language: str = Form("", description="Optional language hint for Whisper (blank = auto-detect)."),
     bgm_path: str = Form("", description="Optional path to Demucs no_vocals.wav stem."),
     bgm_volume: float = Form(0.25, description="BGM mix level (0.0 to 1.0)."),
+    separate_bgm: bool = Form(False, description="Run Demucs BGM separation in parallel with Whisper STT."),
     api_key: str = Form("", description="Optional BYOK API key for cloud TTS."),
     job_id: str = Form("", description="Optional job_id for live WebSocket progress streaming."),
 ):
@@ -456,17 +775,19 @@ async def process_voice(
 
     try:
         upload_path = _save_upload_to_disk(audio_bytes, file.filename)
-        result = await process_voice_pipeline(
-            audio_bytes=audio_bytes,
-            filename=upload_path.name,
-            voice_id=voice_id or None,
-            model=model,
-            language=language or None,
-            bgm_path=bgm_path or None,
-            bgm_volume=bgm_volume,
-            api_key_override=api_key or None,
-            on_progress=_on_progress,
-        )
+        async with _INFERENCE_SEMAPHORE:
+            result = await process_voice_pipeline(
+                audio_bytes=audio_bytes,
+                filename=upload_path.name,
+                voice_id=voice_id or None,
+                model=model,
+                language=language or None,
+                bgm_path=bgm_path or None,
+                bgm_volume=bgm_volume,
+                api_key_override=api_key or None,
+                separate_bgm=separate_bgm,
+                on_progress=_on_progress,
+            )
         result["upload_file"] = upload_path.name
     except FileNotFoundError as exc:
         await emit_job_progress(active_job_id, "error", 0, str(exc))
@@ -606,13 +927,13 @@ async def lip_sync(
     request: Request,
     video: UploadFile = File(..., description="Source video file (MP4/WebM/MOV) whose lips should sync to audio."),
     audio: UploadFile = File(..., description="Target dubbed/cloned voice audio file (WAV/MP3/WebM)."),
-    engine: str = Form("wav2lip", description="Lip-sync engine: 'wav2lip' (default) or 'sadtalker'."),
-    upscale: str = Form("auto", description="Post-processing: 'auto' (Real-ESRGAN or FFmpeg sharpen) or 'none'."),
+    engine: str = Form("wav2lip", description="Lip-sync engine: 'wav2lip', 'liveportrait', or 'sadtalker'."),
+    upscale: str = Form("auto", description="Post-processing: 'auto', 'realesrgan', 'codeformer', or 'none'."),
     enhance_face: bool = Form(True, description="Apply face/lip sharpening post-processing."),
-    resize_factor: int = Form(1, description="Wav2Lip resize factor (1=full res, 2=faster)."),
+    resize_factor: int = Form(2, description="Wav2Lip resize factor (2=3x faster GPU render, 1=full res)."),
     job_id: str = Form("", description="Optional job_id for live WebSocket progress streaming."),
 ):
-    """AI Lip-Sync pipeline: Wav2Lip / SadTalker -> Real-ESRGAN / FFmpeg sharpen -> high-bitrate MP4."""
+    """AI Lip-Sync pipeline: Wav2Lip / LivePortrait / SadTalker -> Real-ESRGAN / CodeFormer -> fast high-bitrate MP4."""
     video_bytes = await video.read()
     audio_bytes = await audio.read()
     if not video_bytes or not audio_bytes:
@@ -620,6 +941,7 @@ async def lip_sync(
 
     active_job_id = job_id.strip() or f"ls_{uuid.uuid4().hex[:10]}"
     base_url = _public_base_url(request)
+    t_start = time.perf_counter()
 
     async def _on_ls_progress(stage: str, progress: int, message: str) -> None:
         await emit_job_progress(active_job_id, stage, progress, message)
@@ -632,27 +954,37 @@ async def lip_sync(
         out_filename = f"lipsync_{uuid.uuid4().hex[:8]}.mp4"
         out_path = OUTPUTS_DIR / out_filename
 
-        ls_result = await run_lipsync_pipeline(
-            video_path=video_path,
-            audio_path=audio_path,
-            output_mp4=out_path,
-            engine=engine,
-            upscale=upscale,
-            enhance_face=enhance_face,
-            resize_factor=resize_factor,
-            on_progress=_on_ls_progress,
-        )
+        async with _INFERENCE_SEMAPHORE:
+            ls_result = await run_lipsync_pipeline(
+                video_path=video_path,
+                audio_path=audio_path,
+                output_mp4=out_path,
+                engine=engine,
+                upscale=upscale,
+                enhance_face=enhance_face,
+                resize_factor=resize_factor,
+                on_progress=_on_ls_progress,
+            )
 
         upload = upload_artifact(out_path, f"lipsync/{out_filename}", f"{base_url}/outputs/{out_filename}")
+        total_ms = round((time.perf_counter() - t_start) * 1000, 1)
+        logger.info(
+            "[timing] POST /lip-sync engine=%s encoder=%s total_ms=%.1f",
+            ls_result["engine_used"],
+            ls_result.get("encoder_used"),
+            total_ms,
+        )
         response: dict[str, Any] = {
             "status": "lip_synced",
             "job_id": active_job_id,
             "video_url": upload["url"],
             "engine_used": ls_result["engine_used"],
             "postprocess_used": ls_result["postprocess_used"],
+            "encoder_used": ls_result.get("encoder_used", "libx264-veryfast"),
             "device": ls_result["device"],
             "storage_backend": upload["storage_backend"],
             "sample_rate": ls_result["sample_rate"],
+            "timings_ms": {"total_ms": total_ms},
         }
         if ls_result.get("note"):
             response["note"] = ls_result["note"]
@@ -679,23 +1011,51 @@ async def translate_dub(
     voice_id: str = Form("", description="Optional saved voice_id to also synthesize dubbed 48kHz audio."),
     model: str = Form("auto", description="TTS backend: 'auto', 'gemini', 'qwen3', or 'local'."),
     provider: str = Form("auto", description="Translation LLM provider: 'auto', 'gemini', 'openai', or 'local'."),
+    separate_bgm: bool = Form(False, description="Run Demucs BGM separation in parallel with Whisper STT."),
     api_key: str = Form("", description="Optional BYOK API key for translation/TTS."),
     job_id: str = Form("", description="Optional job_id for live WebSocket progress streaming."),
 ):
-    """End-to-end live dubbing pipeline: Whisper STT -> Fast LLM Translation -> Optional Cloned TTS."""
+    """End-to-end live dubbing pipeline: parallel Whisper STT (+ optional Demucs) -> LLM Translation -> Cloned TTS."""
     audio_bytes = await file.read()
     if not audio_bytes:
         raise HTTPException(status_code=400, detail="Uploaded audio file is empty.")
 
     active_job_id = job_id.strip() or f"tr_{uuid.uuid4().hex[:10]}"
     base_url = _public_base_url(request)
+    t_total = time.perf_counter()
+    timings_ms: dict[str, float] = {}
 
     try:
         upload_path = _save_upload_to_disk(audio_bytes, file.filename)
-        await emit_job_progress(active_job_id, "transcribing", 25, "Transcribing audio with Faster-Whisper...")
-        stt = transcribe_audio_bytes(audio_bytes, suffix=upload_path.suffix or ".wav", language=source_language or None)
+        suffix = upload_path.suffix or ".wav"
+        no_vocals_url: str | None = None
+        no_vocals_path: str | None = None
+
+        async with _INFERENCE_SEMAPHORE:
+            if separate_bgm:
+                await emit_job_progress(
+                    active_job_id,
+                    "transcribing",
+                    25,
+                    "Running Faster-Whisper STT & Demucs BGM separation in parallel...",
+                )
+                wav_bytes = await asyncio.to_thread(_ensure_wav_bytes, upload_path, audio_bytes)
+                stem_id = f"tr_{uuid.uuid4().hex[:8]}"
+                stt, sep_info = await asyncio.gather(
+                    asyncio.to_thread(transcribe_audio_bytes, audio_bytes, suffix, source_language or None),
+                    asyncio.to_thread(separate_stems_sync, wav_bytes, stem_id),
+                )
+                timings_ms["whisper_ms"] = float(stt.get("whisper_ms", 0.0))
+                timings_ms["demucs_ms"] = float(sep_info.get("demucs_ms", 0.0))
+                no_vocals_path = str(sep_info["no_vocals_path"])
+                no_vocals_url = f"{base_url}/separated/{DEMUCS_MODEL_NAME}/{stem_id}/no_vocals.wav"
+            else:
+                await emit_job_progress(active_job_id, "transcribing", 25, "Transcribing audio with Faster-Whisper (VAD)...")
+                stt = await asyncio.to_thread(transcribe_audio_bytes, audio_bytes, suffix, source_language or None)
+                timings_ms["whisper_ms"] = float(stt.get("whisper_ms", 0.0))
 
         await emit_job_progress(active_job_id, "intent", 55, f"Translating dialogue into {target_language}...")
+        t_tr = time.perf_counter()
         tr = await translate_text(
             text=stt["transcription"],
             target_language=target_language,
@@ -703,6 +1063,7 @@ async def translate_dub(
             api_key=api_key or None,
             provider=provider,
         )
+        timings_ms["translate_ms"] = round((time.perf_counter() - t_tr) * 1000, 1)
 
         result: dict[str, Any] = {
             "status": "translated",
@@ -714,19 +1075,29 @@ async def translate_dub(
             "translator_backend": tr["translator_backend"],
             "segments": stt.get("segments", []),
         }
+        if no_vocals_url:
+            result["no_vocals_url"] = no_vocals_url
+            result["no_vocals_path"] = no_vocals_path
 
         if voice_id.strip() and tr["translated_text"].strip():
             await emit_job_progress(active_job_id, "cloning", 80, f"Synthesizing dubbed voice ({voice_id.strip()})...")
+            t_tts = time.perf_counter()
             tts = await run_tts_pipeline(
                 text=tr["translated_text"],
                 voice_id=voice_id.strip(),
                 model=model,
+                bgm_path=no_vocals_path,
                 api_key_override=api_key or None,
             )
+            timings_ms["tts_ms"] = round((time.perf_counter() - t_tts) * 1000, 1)
             result["audio_url"] = f"{base_url}{tts['wav_url']}"
             result["tts_backend"] = tts["backend_used"]
             result["duration_sec"] = tts["duration_sec"]
             result["sample_rate"] = tts["sample_rate"]
+
+        timings_ms["total_ms"] = round((time.perf_counter() - t_total) * 1000, 1)
+        result["timings_ms"] = timings_ms
+        logger.info("[timing] POST /translate-dub timings_ms=%s", timings_ms)
 
         await emit_job_progress(
             active_job_id,
@@ -742,6 +1113,79 @@ async def translate_dub(
     except Exception as exc:
         await emit_job_progress(active_job_id, "error", 0, f"Translate-dub failed: {exc}")
         raise HTTPException(status_code=500, detail=f"Translate-dub failed: {exc}") from exc
+
+
+@app.post("/translate-dub/stream")
+async def translate_dub_stream(
+    request: Request,
+    text: str = Form("", description="Optional script text to translate & stream sentence-by-sentence TTS."),
+    file: UploadFile | None = File(None, description="Optional audio/video file to transcribe before streaming TTS."),
+    target_language: str = Form("Hindi", description="Target dubbing language."),
+    source_language: str = Form("", description="Optional source language code."),
+    voice_id: str = Form("", description="Voice profile ID (defaults to first saved voice)."),
+    model: str = Form("auto", description="TTS backend: 'auto', 'gemini', 'qwen3', or 'local'."),
+    provider: str = Form("auto", description="Translation LLM provider."),
+    api_key: str = Form("", description="Optional BYOK API key."),
+):
+    """Streaming NDJSON endpoint: emits each translated sentence's 48kHz WAV URL as soon as synthesized."""
+    raw_bytes = await file.read() if file is not None else b""
+    source_suffix = Path(file.filename or "audio.wav").suffix if file is not None else ".wav"
+    base_url = _public_base_url(request)
+
+    async def _event_stream() -> AsyncIterator[str]:
+        t_start = time.perf_counter()
+        script = text.strip()
+        detected_lang = source_language or "auto"
+
+        if not script and raw_bytes:
+            async with _INFERENCE_SEMAPHORE:
+                stt = await asyncio.to_thread(transcribe_audio_bytes, raw_bytes, source_suffix, source_language or None)
+            script = stt["transcription"]
+            detected_lang = stt.get("language") or detected_lang
+            yield json.dumps({"type": "transcription", "text": script, "whisper_ms": stt.get("whisper_ms", 0)}) + "\n"
+
+        if not script:
+            yield json.dumps({"type": "error", "message": "No text or audible speech provided."}) + "\n"
+            return
+
+        t_tr = time.perf_counter()
+        tr = await translate_text(
+            text=script,
+            target_language=target_language,
+            source_language=detected_lang,
+            api_key=api_key or None,
+            provider=provider,
+        )
+        tr_ms = round((time.perf_counter() - t_tr) * 1000, 1)
+        yield json.dumps({
+            "type": "translation",
+            "translated_text": tr["translated_text"],
+            "translator_backend": tr["translator_backend"],
+            "translate_ms": tr_ms,
+        }) + "\n"
+
+        selected_voice = voice_id.strip()
+        if not selected_voice:
+            profiles = list_voice_profiles()
+            if profiles:
+                selected_voice = profiles[0]["voice_id"]
+
+        if selected_voice and tr["translated_text"].strip():
+            async for chunk in stream_sentence_tts(
+                text=tr["translated_text"],
+                voice_id=selected_voice,
+                model=model,
+                api_key_override=api_key or None,
+            ):
+                chunk["wav_url"] = f"{base_url}{chunk['wav_url']}"
+                yield json.dumps({"type": "sentence_audio", **chunk}) + "\n"
+
+        yield json.dumps({
+            "type": "done",
+            "total_ms": round((time.perf_counter() - t_start) * 1000, 1),
+        }) + "\n"
+
+    return StreamingResponse(_event_stream(), media_type="application/x-ndjson")
 
 
 @app.websocket("/ws/live-dub")

@@ -216,7 +216,7 @@ export const BeginnerPracticePlanner: React.FC<BeginnerPracticePlannerProps> = (
         language: dubLanguage || 'English',
         genre: genre.name,
         durationSec: 15,
-        customPrompt: `Beginner "${goal}" vocal practice exercise`,
+        customPrompt: `Practice "${goal}" vocal practice exercise`,
       });
       const customEx: PracticeExercise = {
         id: `ai-ex-${Date.now()}`,
@@ -245,7 +245,7 @@ export const BeginnerPracticePlanner: React.FC<BeginnerPracticePlannerProps> = (
         <div className="space-y-0.5">
           <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-cyan-300">
             <Sparkles className="w-3.5 h-3.5" />
-            <span>AI Beginner Practice Planner</span>
+            <span>AI Practice Planner</span>
           </div>
           <h2 className="text-lg sm:text-xl font-bold text-white">
             Guided Daily Vocal Exercises ({completedIds.length}/{activeExercises.length} Started)

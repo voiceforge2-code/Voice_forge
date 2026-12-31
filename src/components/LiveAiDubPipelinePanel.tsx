@@ -8,6 +8,7 @@ import {
   Languages,
   Loader2,
   Mic,
+  Music2,
   Radio,
   Sparkles,
   Square,
@@ -15,9 +16,13 @@ import {
 } from 'lucide-react';
 import {
   LiveAudioChunkStreamer,
+  denoiseAudioViaRest,
   exportDubViaRest,
+  generateMusicViaRest,
   getAiEngineHttpBaseUrl,
   lipSyncViaRest,
+  replaceAudioViaRest,
+  separateStemsViaRest,
   translateDubViaRest,
   type LiveDubChunkResult,
 } from '../services/aiEngineWs';
@@ -25,10 +30,11 @@ import {
 interface LiveAiDubPipelinePanelProps {
   defaultLanguage?: string;
   defaultDurationSec?: number;
+  defaultExpanded?: boolean;
   onTrackJob?: (jobId: string) => void;
 }
 
-type PipelineTab = 'live-stream' | 'translate-dub' | 'master-export' | 'lip-sync';
+type PipelineTab = 'live-stream' | 'translate-dub' | 'master-export' | 'lip-sync' | 'stems-music';
 
 interface SavedVoiceOption {
   voice_id: string;
@@ -38,9 +44,10 @@ interface SavedVoiceOption {
 export const LiveAiDubPipelinePanel: React.FC<LiveAiDubPipelinePanelProps> = ({
   defaultLanguage = 'Hindi',
   defaultDurationSec = 0,
+  defaultExpanded = false,
   onTrackJob,
 }) => {
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, setExpanded] = useState(defaultExpanded);
   const [activeTab, setActiveTab] = useState<PipelineTab>('live-stream');
   const [targetLanguage, setTargetLanguage] = useState(defaultLanguage || 'Hindi');
   const [chunkMs, setChunkMs] = useState(3000);
@@ -81,19 +88,40 @@ export const LiveAiDubPipelinePanel: React.FC<LiveAiDubPipelinePanelProps> = ({
   } | null>(null);
   const [exportError, setExportError] = useState('');
 
-  // AI Lip-Sync (Wav2Lip / SadTalker + Real-ESRGAN / High-Bitrate MP4) state
+  // AI Lip-Sync (Wav2Lip / LivePortrait / SadTalker + Real-ESRGAN / CodeFormer / High-Bitrate MP4) state
   const [lsVideoFile, setLsVideoFile] = useState<File | null>(null);
   const [lsAudioFile, setLsAudioFile] = useState<File | null>(null);
-  const [lsEngine, setLsEngine] = useState<'wav2lip' | 'sadtalker'>('wav2lip');
-  const [lsEnhanceFace, setLsEnhanceFace] = useState(true);
+  const [lsEngine, setLsEngine] = useState<'wav2lip' | 'liveportrait' | 'sadtalker'>('wav2lip');
+  const [lsUpscale, setLsUpscale] = useState<'auto' | 'realesrgan' | 'codeformer' | 'none'>('auto');
+  const [lsResizeFactor, setLsResizeFactor] = useState<number>(2);
   const [isLipSyncing, setIsLipSyncing] = useState(false);
   const [lsResult, setLsResult] = useState<{
     video_url: string;
     engine_used: string;
     postprocess_used: string;
+    encoder_used?: string;
     note?: string;
   } | null>(null);
   const [lsError, setLsError] = useState('');
+
+  // Stems, Denoise & Prompt-based AI Music state
+  const [smMediaFile, setSmMediaFile] = useState<File | null>(null);
+  const [smMusicPrompt, setSmMusicPrompt] = useState('Sad piano music for 10 seconds');
+  const [smMusicDuration, setSmMusicDuration] = useState(10);
+  const [smBgmVolume, setSmBgmVolume] = useState(0.28);
+  const [isSmBusy, setIsSmBusy] = useState(false);
+  const [smError, setSmError] = useState('');
+  const [smResult, setSmResult] = useState<{
+    mode: 'stems' | 'denoise' | 'music' | 'replace';
+    outputUrl?: string;
+    mediaType?: string;
+    backendNote?: string;
+    stems?: Record<string, string>;
+  } | null>(null);
+
+  useEffect(() => {
+    setExpanded(defaultExpanded);
+  }, [defaultExpanded]);
 
   useEffect(() => {
     if (defaultLanguage) setTargetLanguage(defaultLanguage);
@@ -240,20 +268,142 @@ export const LiveAiDubPipelinePanel: React.FC<LiveAiDubPipelinePanelProps> = ({
         audio: lsAudioFile,
         audioFilename: lsAudioFile.name,
         engine: lsEngine,
-        upscale: lsEnhanceFace ? 'auto' : 'none',
-        enhanceFace: lsEnhanceFace,
+        upscale: lsUpscale,
+        enhanceFace: lsUpscale !== 'none',
+        resizeFactor: lsResizeFactor,
         jobId,
       });
       setLsResult({
         video_url: res.video_url,
         engine_used: res.engine_used,
         postprocess_used: res.postprocess_used,
+        encoder_used: res.encoder_used,
         note: res.note,
       });
     } catch (err) {
       setLsError(err instanceof Error ? err.message : 'AI Lip-Sync failed.');
     } finally {
       setIsLipSyncing(false);
+    }
+  };
+
+  const handleRunStemsSplit = async () => {
+    if (!smMediaFile) return;
+    setIsSmBusy(true);
+    setSmError('');
+    setSmResult(null);
+    const jobId = `sep_${Date.now().toString(36)}`;
+    onTrackJob?.(jobId);
+    try {
+      const res = await separateStemsViaRest({
+        file: smMediaFile,
+        filename: smMediaFile.name,
+        denoise: true,
+        multiStem: true,
+        jobId,
+      });
+      const stems: Record<string, string> = {
+        vocals: res.vocals_url,
+        no_vocals: res.no_vocals_url,
+      };
+      if (res.denoised_url) stems.vocals_clean = res.denoised_url;
+      if (res.drums_url) stems.drums = res.drums_url;
+      if (res.bass_url) stems.bass = res.bass_url;
+      if (res.other_url) stems.other = res.other_url;
+      setSmResult({
+        mode: 'stems',
+        backendNote: res.denoise_backend ? `Denoise: ${res.denoise_backend}` : undefined,
+        stems,
+      });
+    } catch (err) {
+      setSmError(err instanceof Error ? err.message : '4-Stem separation failed.');
+    } finally {
+      setIsSmBusy(false);
+    }
+  };
+
+  const handleRunDenoiseOnly = async () => {
+    if (!smMediaFile) return;
+    setIsSmBusy(true);
+    setSmError('');
+    setSmResult(null);
+    const jobId = `dn_${Date.now().toString(36)}`;
+    onTrackJob?.(jobId);
+    try {
+      const res = await denoiseAudioViaRest({
+        file: smMediaFile,
+        filename: smMediaFile.name,
+        mode: 'auto',
+        jobId,
+      });
+      setSmResult({
+        mode: 'denoise',
+        outputUrl: res.audio_url,
+        mediaType: 'audio/wav',
+        backendNote: `Backend: ${res.backend_used} (${res.denoise_ms}ms)`,
+      });
+    } catch (err) {
+      setSmError(err instanceof Error ? err.message : 'Noise cancellation failed.');
+    } finally {
+      setIsSmBusy(false);
+    }
+  };
+
+  const handleRunGenerateMusic = async () => {
+    if (!smMusicPrompt.trim()) return;
+    setIsSmBusy(true);
+    setSmError('');
+    setSmResult(null);
+    const jobId = `mg_${Date.now().toString(36)}`;
+    onTrackJob?.(jobId);
+    try {
+      const res = await generateMusicViaRest({
+        prompt: smMusicPrompt.trim(),
+        durationSec: smMusicDuration,
+        backend: 'auto',
+        jobId,
+      });
+      setSmResult({
+        mode: 'music',
+        outputUrl: res.audio_url,
+        mediaType: 'audio/wav',
+        backendNote: `Backend: ${res.backend_used}${res.note ? ` • ${res.note}` : ''}`,
+      });
+    } catch (err) {
+      setSmError(err instanceof Error ? err.message : 'AI Music generation failed.');
+    } finally {
+      setIsSmBusy(false);
+    }
+  };
+
+  const handleRunReplaceAudio = async () => {
+    if (!smMediaFile) return;
+    setIsSmBusy(true);
+    setSmError('');
+    setSmResult(null);
+    const jobId = `ra_${Date.now().toString(36)}`;
+    onTrackJob?.(jobId);
+    try {
+      const res = await replaceAudioViaRest({
+        file: smMediaFile,
+        filename: smMediaFile.name,
+        musicPrompt: smMusicPrompt.trim() || undefined,
+        denoiseVocals: true,
+        bgmVolume: smBgmVolume,
+        musicDurationSec: smMusicDuration,
+        jobId,
+      });
+      setSmResult({
+        mode: 'replace',
+        outputUrl: res.output_url,
+        mediaType: res.media_type,
+        backendNote: `Denoise: ${res.denoise_backend}${res.music_backend ? ` • Music: ${res.music_backend}` : ''}`,
+        stems: res.stems,
+      });
+    } catch (err) {
+      setSmError(err instanceof Error ? err.message : 'Replace BGM & Enhance failed.');
+    } finally {
+      setIsSmBusy(false);
     }
   };
 
@@ -333,6 +483,18 @@ export const LiveAiDubPipelinePanel: React.FC<LiveAiDubPipelinePanelProps> = ({
             >
               <Sparkles className="w-3.5 h-3.5" />
               <span>4. AI Lip-Sync (Wav2Lip)</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('stems-music')}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                activeTab === 'stems-music'
+                  ? 'bg-indigo-600 text-white'
+                  : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+              }`}
+            >
+              <Music2 className="w-3.5 h-3.5" />
+              <span>5. Stems, Denoise &amp; AI Music</span>
             </button>
           </div>
 
@@ -603,26 +765,42 @@ export const LiveAiDubPipelinePanel: React.FC<LiveAiDubPipelinePanelProps> = ({
                 </label>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 items-center">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 items-center">
                 <label className="text-xs text-slate-300 space-y-1">
                   <span>Lip-Sync AI Model</span>
                   <select
                     value={lsEngine}
-                    onChange={(e) => setLsEngine(e.target.value as 'wav2lip' | 'sadtalker')}
+                    onChange={(e) => setLsEngine(e.target.value as 'wav2lip' | 'liveportrait' | 'sadtalker')}
                     className="w-full rounded-lg bg-slate-950 border border-slate-700 px-2.5 py-1.5 text-xs text-slate-100"
                   >
-                    <option value="wav2lip">Wav2Lip (Fast &amp; Reliable — Colab T4 GPU)</option>
-                    <option value="sadtalker">SadTalker (Expressive Face Animation)</option>
+                    <option value="wav2lip">Wav2Lip (Fast &amp; Reliable — Colab T4)</option>
+                    <option value="liveportrait">LivePortrait (Natural Expressions)</option>
+                    <option value="sadtalker">SadTalker (Expressive Portrait)</option>
                   </select>
                 </label>
-                <label className="inline-flex items-center gap-2 text-xs text-slate-300 pt-4">
-                  <input
-                    type="checkbox"
-                    checked={lsEnhanceFace}
-                    onChange={(e) => setLsEnhanceFace(e.target.checked)}
-                    className="rounded border-slate-600 accent-indigo-500"
-                  />
-                  <span>Quality Post-Processing (Real-ESRGAN / Sharp MP4)</span>
+                <label className="text-xs text-slate-300 space-y-1">
+                  <span>Quality Post-Processing</span>
+                  <select
+                    value={lsUpscale}
+                    onChange={(e) => setLsUpscale(e.target.value as 'auto' | 'realesrgan' | 'codeformer' | 'none')}
+                    className="w-full rounded-lg bg-slate-950 border border-slate-700 px-2.5 py-1.5 text-xs text-slate-100"
+                  >
+                    <option value="auto">Auto (Real-ESRGAN / CodeFormer / Sharp MP4)</option>
+                    <option value="realesrgan">Real-ESRGAN Upscaler</option>
+                    <option value="codeformer">CodeFormer Face Restoration</option>
+                    <option value="none">Fast Mode (No Sharpen)</option>
+                  </select>
+                </label>
+                <label className="text-xs text-slate-300 space-y-1">
+                  <span>Render Speed</span>
+                  <select
+                    value={lsResizeFactor}
+                    onChange={(e) => setLsResizeFactor(Number(e.target.value))}
+                    className="w-full rounded-lg bg-slate-950 border border-slate-700 px-2.5 py-1.5 text-xs text-slate-100"
+                  >
+                    <option value={2}>Fast GPU Render (2x resize — 3x faster)</option>
+                    <option value={1}>Full Resolution (1x — highest detail)</option>
+                  </select>
                 </label>
               </div>
 
@@ -652,10 +830,147 @@ export const LiveAiDubPipelinePanel: React.FC<LiveAiDubPipelinePanelProps> = ({
                     </a>
                     <span className="text-[11px] text-slate-400">
                       Engine: {lsResult.engine_used} • Post-process: {lsResult.postprocess_used}
+                      {lsResult.encoder_used ? ` • Encoder: ${lsResult.encoder_used}` : ''}
                     </span>
                   </div>
                   {lsResult.note && <p className="text-[11px] text-amber-300">{lsResult.note}</p>}
                   <video controls src={lsResult.video_url} className="w-full max-h-52 rounded-lg bg-black" />
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Tab 5: 4-Stem Separation, Noise Cancellation & Prompt-Based AI Music */}
+          {activeTab === 'stems-music' && (
+            <div className="space-y-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <label className="text-xs text-slate-300 space-y-1">
+                  <span>Audio / Video File (Demucs v4 + Denoise)</span>
+                  <input
+                    type="file"
+                    accept="audio/*,video/*"
+                    onChange={(e) => setSmMediaFile(e.target.files?.[0] || null)}
+                    className="w-full text-[11px] text-slate-300 file:mr-2 file:py-1 file:px-2 file:rounded file:border-0 file:bg-slate-800 file:text-slate-200"
+                  />
+                </label>
+                <label className="text-xs text-slate-300 space-y-1">
+                  <span>AI Music Prompt (MusicGen / Mood Synth)</span>
+                  <input
+                    type="text"
+                    value={smMusicPrompt}
+                    onChange={(e) => setSmMusicPrompt(e.target.value)}
+                    placeholder="Sad piano music for 10 seconds..."
+                    className="w-full rounded-lg bg-slate-950 border border-slate-700 px-2.5 py-1.5 text-xs text-slate-100"
+                  />
+                </label>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 items-center">
+                <label className="text-xs text-slate-300 space-y-1">
+                  <span>Music Duration: {smMusicDuration}s</span>
+                  <input
+                    type="range"
+                    min={5}
+                    max={20}
+                    step={1}
+                    value={smMusicDuration}
+                    onChange={(e) => setSmMusicDuration(Number(e.target.value))}
+                    className="w-full accent-indigo-500"
+                  />
+                </label>
+                <label className="text-xs text-slate-300 space-y-1">
+                  <span>Final BGM Mix Level: {Math.round(smBgmVolume * 100)}%</span>
+                  <input
+                    type="range"
+                    min={0}
+                    max={1}
+                    step={0.04}
+                    value={smBgmVolume}
+                    onChange={(e) => setSmBgmVolume(Number(e.target.value))}
+                    className="w-full accent-emerald-500"
+                  />
+                </label>
+              </div>
+
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  disabled={!smMediaFile || isSmBusy}
+                  onClick={() => void handleRunStemsSplit()}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-xs font-semibold text-white"
+                >
+                  {isSmBusy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Music2 className="w-3.5 h-3.5" />}
+                  <span>4-Stem Split + Denoise</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={!smMediaFile || isSmBusy}
+                  onClick={() => void handleRunDenoiseOnly()}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 disabled:opacity-50 text-xs font-semibold text-white"
+                >
+                  <Volume2 className="w-3.5 h-3.5" />
+                  <span>Denoise Only</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={!smMusicPrompt.trim() || isSmBusy}
+                  onClick={() => void handleRunGenerateMusic()}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-500 disabled:opacity-50 text-xs font-semibold text-white"
+                >
+                  <Sparkles className="w-3.5 h-3.5" />
+                  <span>Generate AI Music</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={!smMediaFile || isSmBusy}
+                  onClick={() => void handleRunReplaceAudio()}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-xs font-semibold text-white"
+                >
+                  <Film className="w-3.5 h-3.5" />
+                  <span>Replace BGM &amp; Enhance Vocals</span>
+                </button>
+              </div>
+
+              {smError && <p className="text-xs text-rose-400">{smError}</p>}
+
+              {smResult && (
+                <div className="rounded-lg bg-slate-950/80 border border-slate-800 p-3 space-y-2.5 text-xs">
+                  {smResult.backendNote && <p className="text-[11px] text-slate-400">{smResult.backendNote}</p>}
+                  {smResult.outputUrl && (
+                    <div className="space-y-1.5">
+                      <div className="flex items-center gap-2">
+                        <a
+                          href={smResult.outputUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white font-medium"
+                        >
+                          <Download className="w-3.5 h-3.5" />
+                          <span>Download Output ({smResult.mediaType || 'audio/wav'})</span>
+                        </a>
+                      </div>
+                      {smResult.mediaType === 'video/mp4' ? (
+                        <video controls src={smResult.outputUrl} className="w-full max-h-52 rounded-lg bg-black" />
+                      ) : (
+                        <audio controls src={smResult.outputUrl} className="w-full h-8" />
+                      )}
+                    </div>
+                  )}
+                  {smResult.stems && (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      {Object.entries(smResult.stems).map(([label, url]) => (
+                        <div key={label} className="rounded-lg bg-slate-900 border border-slate-800 p-2 space-y-1">
+                          <div className="flex items-center justify-between text-[11px]">
+                            <span className="font-semibold text-indigo-200 capitalize">{label.replace(/_/g, ' ')}</span>
+                            <a href={url} target="_blank" rel="noreferrer" className="text-emerald-300 hover:underline">
+                              Download
+                            </a>
+                          </div>
+                          <audio controls src={url} className="w-full h-7" />
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
               )}
             </div>

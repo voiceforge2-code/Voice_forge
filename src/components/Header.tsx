@@ -130,7 +130,7 @@ export const Header: React.FC<HeaderProps> = React.memo(({
                 }`}
               >
                 <Briefcase className="w-3 h-3" />
-                <span>Studio</span>
+                <span>Studio Mode</span>
               </button>
               <button
                 type="button"
@@ -142,7 +142,7 @@ export const Header: React.FC<HeaderProps> = React.memo(({
                 }`}
               >
                 <GraduationCap className="w-3 h-3" />
-                <span>Practice</span>
+                <span>Practice Mode</span>
               </button>
             </div>
 

@@ -8,7 +8,29 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
-from config import TARGET_SAMPLE_RATE
+from config import DEVICE, TARGET_SAMPLE_RATE
+
+_NVENC_CHECKED: bool | None = None
+
+
+def has_nvenc_encoder(ffmpeg_bin: str | None = None) -> bool:
+    """Detect once whether NVIDIA h264_nvenc is available on CUDA hosts."""
+    global _NVENC_CHECKED
+    if _NVENC_CHECKED is not None:
+        return _NVENC_CHECKED
+    if DEVICE != "cuda":
+        _NVENC_CHECKED = False
+        return False
+    bin_path = ffmpeg_bin or _find_ffmpeg()
+    if not bin_path:
+        _NVENC_CHECKED = False
+        return False
+    try:
+        proc = subprocess.run([bin_path, "-hide_banner", "-encoders"], capture_output=True, text=True, check=False)
+        _NVENC_CHECKED = "h264_nvenc" in (proc.stdout or "")
+    except Exception:
+        _NVENC_CHECKED = False
+    return _NVENC_CHECKED
 
 
 def _find_ffmpeg() -> str | None:
@@ -120,11 +142,13 @@ def merge_media_with_ffmpeg(
     bgm_volume: float = 0.25,
     dub_volume: float = 1.0,
     target_duration_sec: float | None = None,
+    reencode_video: bool = False,
 ) -> Path:
     """Merge dubbed voice + optional BGM stem onto optional video track using FFmpeg.
 
-    If target_duration_sec is provided, applies pitch-preserving FFmpeg atempo time-stretching
-    so dubbed dialogue matches the target video/scene timing cleanly.
+    If target_duration_sec is provided, applies pitch-preserving FFmpeg atempo time-stretching.
+    When reencode_video is True (or stream copy fails), uses h264_nvenc (-preset p4) on CUDA
+    with automatic fallback to libx264 (-preset veryfast).
     """
     ffmpeg_bin = _find_ffmpeg()
     if not ffmpeg_bin:
@@ -143,71 +167,81 @@ def merge_media_with_ffmpeg(
 
     dub_filter_ops = f"volume={dub_vol:.2f}" + (f",{atempo_chain}" if atempo_chain else "")
 
-    cmd: list[str] = [ffmpeg_bin, "-y"]
+    def _video_codec_args(force_encode: bool, use_nvenc: bool) -> list[str]:
+        if not force_encode:
+            return ["-c:v", "copy"]
+        if use_nvenc:
+            return ["-c:v", "h264_nvenc", "-preset", "p4", "-cq", "19", "-pix_fmt", "yuv420p"]
+        return ["-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-pix_fmt", "yuv420p"]
 
-    if video_path is not None:
-        cmd.extend(["-i", str(video_path)])
-        dub_idx = 1
-        cmd.extend(["-i", str(dub_audio_path)])
-        if bgm_path is not None:
-            bgm_idx = 2
-            cmd.extend(["-i", str(bgm_path)])
-            filter_complex = (
-                f"[{dub_idx}:a]{dub_filter_ops}[dub];"
-                f"[{bgm_idx}:a]volume={bgm_vol:.2f}[bgm];"
-                f"[dub][bgm]amix=inputs=2:duration=longest:dropout_transition=2,alimiter=limit=0.95[aout]"
-            )
-            cmd.extend([
-                "-filter_complex", filter_complex,
-                "-map", "0:v:0",
-                "-map", "[aout]",
-                "-c:v", "copy",
-                "-c:a", "aac",
-                "-b:a", "192k",
-                "-ar", str(TARGET_SAMPLE_RATE),
-                "-movflags", "+faststart",
-                "-shortest",
-                str(output_path),
-            ])
+    def _build_cmd(force_encode: bool, use_nvenc: bool) -> list[str]:
+        cmd: list[str] = [ffmpeg_bin, "-y"]
+        if video_path is not None:
+            cmd.extend(["-i", str(video_path), "-i", str(dub_audio_path)])
+            vcodec = _video_codec_args(force_encode, use_nvenc)
+            if bgm_path is not None:
+                cmd.extend(["-i", str(bgm_path)])
+                filter_complex = (
+                    f"[1:a]{dub_filter_ops}[dub];"
+                    f"[2:a]volume={bgm_vol:.2f}[bgm];"
+                    f"[dub][bgm]amix=inputs=2:duration=longest:dropout_transition=2,alimiter=limit=0.95[aout]"
+                )
+                cmd.extend([
+                    "-filter_complex", filter_complex,
+                    "-map", "0:v:0",
+                    "-map", "[aout]",
+                    *vcodec,
+                    "-c:a", "aac",
+                    "-b:a", "192k",
+                    "-ar", str(TARGET_SAMPLE_RATE),
+                    "-movflags", "+faststart",
+                    "-shortest",
+                    str(output_path),
+                ])
+            else:
+                cmd.extend([
+                    "-filter:a", dub_filter_ops,
+                    "-map", "0:v:0",
+                    "-map", "1:a:0",
+                    *vcodec,
+                    "-c:a", "aac",
+                    "-b:a", "192k",
+                    "-ar", str(TARGET_SAMPLE_RATE),
+                    "-movflags", "+faststart",
+                    "-shortest",
+                    str(output_path),
+                ])
         else:
-            cmd.extend([
-                "-filter:a", dub_filter_ops,
-                "-map", "0:v:0",
-                "-map", "1:a:0",
-                "-c:v", "copy",
-                "-c:a", "aac",
-                "-b:a", "192k",
-                "-ar", str(TARGET_SAMPLE_RATE),
-                "-movflags", "+faststart",
-                "-shortest",
-                str(output_path),
-            ])
-    else:
-        # Audio-only master export (dub + optional BGM stem -> 48kHz WAV)
-        cmd.extend(["-i", str(dub_audio_path)])
-        if bgm_path is not None:
-            cmd.extend(["-i", str(bgm_path)])
-            filter_complex = (
-                f"[0:a]{dub_filter_ops}[dub];"
-                f"[1:a]volume={bgm_vol:.2f}[bgm];"
-                f"[dub][bgm]amix=inputs=2:duration=longest:dropout_transition=2,alimiter=limit=0.95[aout]"
-            )
-            cmd.extend([
-                "-filter_complex", filter_complex,
-                "-map", "[aout]",
-                "-acodec", "pcm_s16le",
-                "-ar", str(TARGET_SAMPLE_RATE),
-                str(output_path),
-            ])
-        else:
-            cmd.extend([
-                "-filter:a", dub_filter_ops,
-                "-acodec", "pcm_s16le",
-                "-ar", str(TARGET_SAMPLE_RATE),
-                str(output_path),
-            ])
+            # Audio-only master export (dub + optional BGM stem -> 48kHz WAV)
+            cmd.extend(["-i", str(dub_audio_path)])
+            if bgm_path is not None:
+                cmd.extend(["-i", str(bgm_path)])
+                filter_complex = (
+                    f"[0:a]{dub_filter_ops}[dub];"
+                    f"[1:a]volume={bgm_vol:.2f}[bgm];"
+                    f"[dub][bgm]amix=inputs=2:duration=longest:dropout_transition=2,alimiter=limit=0.95[aout]"
+                )
+                cmd.extend([
+                    "-filter_complex", filter_complex,
+                    "-map", "[aout]",
+                    "-acodec", "pcm_s16le",
+                    "-ar", str(TARGET_SAMPLE_RATE),
+                    str(output_path),
+                ])
+            else:
+                cmd.extend([
+                    "-filter:a", dub_filter_ops,
+                    "-acodec", "pcm_s16le",
+                    "-ar", str(TARGET_SAMPLE_RATE),
+                    str(output_path),
+                ])
+        return cmd
 
-    proc = subprocess.run(cmd, capture_output=True, text=True, check=False)
+    use_nvenc = has_nvenc_encoder(ffmpeg_bin)
+    proc = subprocess.run(_build_cmd(reencode_video, use_nvenc), capture_output=True, text=True, check=False)
+    if proc.returncode != 0 and video_path is not None:
+        # Automatic fallback: if stream copy or NVENC failed, re-encode with libx264 -preset veryfast
+        proc = subprocess.run(_build_cmd(True, False), capture_output=True, text=True, check=False)
     if proc.returncode != 0 or not output_path.exists():
         raise RuntimeError(f"FFmpeg export failed: {proc.stderr.strip()[-400:]}")
     return output_path
