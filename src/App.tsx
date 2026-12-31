@@ -534,7 +534,6 @@ export default function App() {
       if (
         mode === 'pro' &&
         (activeTabRef.current === 'drill' ||
-          activeTabRef.current === 'arena' ||
           activeTabRef.current === 'progress' ||
           activeTabRef.current === 'guides')
       ) {
@@ -772,13 +771,15 @@ export default function App() {
           />
         )}
 
-        {renderedTab === 'arena' && workspaceMode !== 'pro' && (
+        {renderedTab === 'arena' && (
           <ArenaView
             uiLanguage={uiLanguage}
             storedRecordings={recordings}
             userSummary={userSummary}
             initialRoomCode={initialArenaCode}
             onAwardXp={handleAwardXp}
+            currentUser={authSession?.user || null}
+            onOpenAuth={() => setIsAuthModalOpen(true)}
           />
         )}
 

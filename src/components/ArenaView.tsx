@@ -52,20 +52,46 @@ import {
   computeMatchWinner,
   createArenaRoom,
   createLocalBroadcastTransport,
+  createSupabaseRealtimeTransport,
   fillOpenSeatsWithSparringSquad,
   getRewardTierLabel,
   joinArenaRoomByCode,
+  loadArenaMatchVideoFromIdb,
   loadArenaState,
   loadArenaStateFromIdb,
+  saveArenaMatchVideoToIdb,
   saveArenaState,
   scoreUserTakeForArena,
   submitPlayerPerformance,
   swapPlayerTeam,
   type ArenaFormat,
+  type ArenaLeaderboardEntry,
   type ArenaMatch,
+  type ArenaRealtimeTransport,
   type ArenaState,
   type ArenaTeamId,
+  type ArenaVoteReceipt,
 } from '../services/arenaService';
+import {
+  castOnlineArenaVote,
+  createOnlineArenaRoom,
+  fetchOnlineArenaLeaderboard,
+  fetchOnlineArenaRooms,
+  finalizeOnlineArenaMatch,
+  joinOnlineArenaRoomByCode,
+  openOnlineVoting,
+  probeOnlineArenaStatus,
+  startOnlineRound,
+  subscribeOnlineArenaChanges,
+  swapOnlinePlayerTeam,
+  uploadAndSubmitOnlineTake,
+} from '../services/arenaSupabaseService';
+
+interface ArenaCurrentUser {
+  id: string;
+  email?: string;
+  user_metadata?: Record<string, unknown>;
+}
 
 interface ArenaViewProps {
   uiLanguage: string;
@@ -77,9 +103,12 @@ interface ArenaViewProps {
   };
   initialRoomCode?: string;
   onAwardXp?: (amount: number) => void;
+  currentUser?: ArenaCurrentUser | null;
+  onOpenAuth?: () => void;
 }
 
 type ArenaSubView = 'lobbies' | 'stage' | 'leaderboard';
+type ArenaMode = 'offline' | 'online';
 
 export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
   uiLanguage,
@@ -87,6 +116,8 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
   userSummary,
   initialRoomCode,
   onAwardXp,
+  currentUser = null,
+  onOpenAuth,
 }) => {
   const t = useMemo(() => getUiStrings(uiLanguage), [uiLanguage]);
   const {
@@ -118,6 +149,23 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
     [],
   );
   const [arenaState, setArenaState] = useState<ArenaState>(() => loadArenaState());
+  const [arenaMode, setArenaMode] = useState<ArenaMode>('offline');
+  const [onlineStatus, setOnlineStatus] = useState<{
+    probed: boolean;
+    configured: boolean;
+    schemaReady: boolean;
+    reason?: string;
+  }>({probed: false, configured: false, schemaReady: false});
+  const [onlineLoading, setOnlineLoading] = useState(false);
+  const [onlineMatches, setOnlineMatches] = useState<ArenaMatch[]>([]);
+  const [onlineActiveMatchId, setOnlineActiveMatchId] = useState<string>('');
+  const [onlineVotedMap, setOnlineVotedMap] = useState<Record<string, ArenaVoteReceipt>>({});
+  const [onlineLeaderboard, setOnlineLeaderboard] = useState<ArenaLeaderboardEntry[]>([]);
+  const [onlineUserEntry, setOnlineUserEntry] = useState<ArenaLeaderboardEntry | null>(null);
+  const [roomOnlineCount, setRoomOnlineCount] = useState(0);
+  const [attachedVideos, setAttachedVideos] = useState<Record<string, {url: string; fileName: string}>>({});
+  const stageAudioElRef = useRef<HTMLAudioElement | null>(null);
+  const attachedVideosRef = useRef<Record<string, {url: string; fileName: string}>>({});
   const [subView, setSubView] = useState<ArenaSubView>('lobbies');
   const [formatFilter, setFormatFilter] = useState<ArenaFormat | 'all'>('all');
   const [joinCodeInput, setJoinCodeInput] = useState('');
@@ -152,6 +200,7 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
 
   // Match Stage Player State
   const [playingTeam, setPlayingTeam] = useState<ArenaTeamId | null>(null);
+  const [stageAudioKind, setStageAudioKind] = useState<'real_remote' | 'real_local' | 'bot_synth' | 'empty' | null>(null);
   const [stageProgressSec, setStageProgressSec] = useState(0);
   const [copiedCode, setCopiedCode] = useState(false);
 
@@ -175,7 +224,7 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
   const stageVideoRef = useRef<HTMLVideoElement | null>(null);
   const stageCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const videoUploadInputRef = useRef<HTMLInputElement | null>(null);
-  const transportRef = useRef(createLocalBroadcastTransport());
+  const localTransportRef = useRef<ArenaRealtimeTransport | null>(null);
 
   // Hydrate newer state from IndexedDB on mount and handle invite code deep-links
   useEffect(() => {
@@ -209,9 +258,88 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
     }
   }, [initialRoomCode]);
 
-  // Listen to cross-tab BroadcastChannel updates (realtime adapter hook)
+  // Commit helper handles offline BroadcastChannel persistence & sync
+
+  const commitState = useCallback((next: ArenaState, broadcastMatch?: ArenaMatch) => {
+    setArenaState(next);
+    saveArenaState(next);
+    if (broadcastMatch && localTransportRef.current) {
+      localTransportRef.current.broadcastMatchState(broadcastMatch);
+    }
+  }, []);
+
+  const onlineUserHandle = useMemo(() => {
+    const meta = currentUser?.user_metadata;
+    const fromMeta =
+      (typeof meta?.full_name === 'string' && meta.full_name.trim()) ||
+      (typeof meta?.name === 'string' && meta.name.trim()) ||
+      '';
+    if (fromMeta) return fromMeta.slice(0, 22);
+    if (currentUser?.email) return currentUser.email.split('@')[0].slice(0, 22);
+    return arenaState.localUserHandle;
+  }, [currentUser, arenaState.localUserHandle]);
+
+  const refreshOnlineArena = useCallback(async () => {
+    setOnlineLoading(true);
+    try {
+      const [roomsRes, lbRes] = await Promise.all([
+        fetchOnlineArenaRooms(currentUser?.id),
+        fetchOnlineArenaLeaderboard(currentUser?.id, deferredLbSearch),
+      ]);
+      if (roomsRes.ok) {
+        setOnlineMatches(roomsRes.matches);
+        setOnlineVotedMap(roomsRes.votedMatchMap);
+        setOnlineActiveMatchId((prev) =>
+          prev && roomsRes.matches.some((m) => m.id === prev)
+            ? prev
+            : roomsRes.matches[0]?.id || '',
+        );
+      }
+      if (lbRes.ok) {
+        setOnlineLeaderboard(lbRes.entries);
+        setOnlineUserEntry(lbRes.currentUserEntry);
+      }
+    } finally {
+      setOnlineLoading(false);
+    }
+  }, [currentUser?.id, deferredLbSearch]);
+
+  // Probe Supabase Online Arena schema once on mount (auto-switch when live schema is ready)
   useEffect(() => {
-    const transport = transportRef.current;
+    let cancelled = false;
+    void probeOnlineArenaStatus().then((probe) => {
+      if (cancelled) return;
+      setOnlineStatus({probed: true, ...probe});
+      if (probe.configured && probe.schemaReady) {
+        setArenaMode('online');
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // Load & subscribe to live Supabase Realtime updates when Online mode is active
+  useEffect(() => {
+    if (arenaMode !== 'online' || !onlineStatus.schemaReady) return;
+    void refreshOnlineArena();
+    const unsub = subscribeOnlineArenaChanges(() => {
+      void refreshOnlineArena();
+    });
+    return unsub;
+  }, [arenaMode, onlineStatus.schemaReady, refreshOnlineArena]);
+
+  const isOnline = arenaMode === 'online' && onlineStatus.schemaReady;
+  const activeMatchesPool = isOnline ? onlineMatches : arenaState.matches;
+  const effectiveUserId = isOnline && currentUser?.id ? currentUser.id : arenaState.localUserId;
+
+  // Bind BroadcastChannel strictly inside explicit Solo Sparring (Offline) mode
+  useEffect(() => {
+    if (isOnline) return;
+    if (!localTransportRef.current) {
+      localTransportRef.current = createLocalBroadcastTransport();
+    }
+    const transport = localTransportRef.current;
     const unsub = transport.onRemoteMatchUpdate((remoteMatch) => {
       setArenaState((prev) => {
         const exists = prev.matches.some((m) => m.id === remoteMatch.id);
@@ -222,27 +350,83 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
       });
     });
     return unsub;
-  }, []);
-
-  const commitState = useCallback((next: ArenaState, broadcastMatch?: ArenaMatch) => {
-    setArenaState(next);
-    saveArenaState(next);
-    if (broadcastMatch) {
-      transportRef.current.broadcastMatchState(broadcastMatch);
-    }
-  }, []);
+  }, [isOnline]);
 
   const activeMatch = useMemo(() => {
+    const targetId = isOnline ? onlineActiveMatchId : arenaState.activeMatchId;
     return (
-      arenaState.matches.find((m) => m.id === arenaState.activeMatchId) ||
-      arenaState.matches[0]
+      activeMatchesPool.find((m) => m.id === targetId) ||
+      activeMatchesPool[0]
     );
-  }, [arenaState.matches, arenaState.activeMatchId]);
+  }, [isOnline, onlineActiveMatchId, arenaState.activeMatchId, activeMatchesPool]);
+
+  const effectiveVideoUrl = activeMatch
+    ? attachedVideos[activeMatch.id]?.url || activeMatch.customVideoUrl
+    : undefined;
+
+  // Connect room-scoped Supabase Realtime + Presence transport in Live Online mode
+  useEffect(() => {
+    if (!isOnline || !activeMatch?.roomCode) {
+      setRoomOnlineCount(0);
+      return;
+    }
+    const transport = createSupabaseRealtimeTransport({
+      currentUserId: currentUser?.id || null,
+      displayName: onlineUserHandle,
+      onPresenceChange: (count) => {
+        setRoomOnlineCount(count);
+      },
+    });
+    const unsubUpdate = transport.onRemoteMatchUpdate((remoteMatch) => {
+      setOnlineMatches((prev) => {
+        const exists = prev.some((m) => m.id === remoteMatch.id);
+        return exists
+          ? prev.map((m) => (m.id === remoteMatch.id ? remoteMatch : m))
+          : [remoteMatch, ...prev];
+      });
+    });
+    const disconnect = transport.connectRoom(activeMatch.roomCode);
+    return () => {
+      unsubUpdate();
+      disconnect();
+    };
+  }, [isOnline, activeMatch?.roomCode, currentUser?.id, onlineUserHandle]);
+
+  // Rehydrate attached local match video blob from IndexedDB on mount/switch
+  useEffect(() => {
+    const matchId = activeMatch?.id;
+    if (!matchId || attachedVideosRef.current[matchId]) return;
+    let cancelled = false;
+    void loadArenaMatchVideoFromIdb(matchId).then((saved) => {
+      if (cancelled || !saved) return;
+      const url = URL.createObjectURL(saved.blob);
+      attachedVideosRef.current = {
+        ...attachedVideosRef.current,
+        [matchId]: {url, fileName: saved.fileName},
+      };
+      setAttachedVideos((prev) => ({
+        ...prev,
+        [matchId]: {url, fileName: saved.fileName},
+      }));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [activeMatch?.id]);
+
+  // Revoke any cached object URLs on unmount
+  useEffect(() => {
+    return () => {
+      Object.values(attachedVideosRef.current).forEach((entry) => {
+        URL.revokeObjectURL(entry.url);
+      });
+    };
+  }, []);
 
   const filteredMatches = useMemo(() => {
-    if (formatFilter === 'all') return arenaState.matches;
-    return arenaState.matches.filter((m) => m.format === formatFilter);
-  }, [arenaState.matches, formatFilter]);
+    if (formatFilter === 'all') return activeMatchesPool;
+    return activeMatchesPool.filter((m) => m.format === formatFilter);
+  }, [activeMatchesPool, formatFilter]);
 
   const activeHybrid = useMemo(
     () => (activeMatch ? computeMatchWinner(activeMatch) : null),
@@ -252,12 +436,12 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
   const localSlotInActive = useMemo(
     () =>
       activeMatch?.players.find(
-        (p) => p.isLocalUser || p.id === arenaState.localUserId,
+        (p) => p.isLocalUser || p.id === effectiveUserId,
       ),
-    [activeMatch, arenaState.localUserId],
+    [activeMatch, effectiveUserId],
   );
 
-  const {entries: leaderboardEntries, currentUserEntry} = useMemo(
+  const {entries: offlineLeaderboardEntries, currentUserEntry: offlineUserEntry} = useMemo(
     () =>
       buildArenaLeaderboard(arenaState, userSummary, {
         scope: lbScope,
@@ -274,6 +458,24 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
       deferredLbSearch,
     ],
   );
+
+  const leaderboardEntries = isOnline ? onlineLeaderboard : offlineLeaderboardEntries;
+  const currentUserEntry = useMemo(() => {
+    if (isOnline && onlineUserEntry) return onlineUserEntry;
+    if (isOnline) {
+      return {
+        ...offlineUserEntry,
+        rank: 0,
+        handle: onlineUserHandle,
+        arenaPoints: 0,
+        wins: 0,
+        matches: 0,
+        winRate: 0,
+        isLocalUser: true,
+      };
+    }
+    return offlineUserEntry;
+  }, [isOnline, onlineUserEntry, onlineUserHandle, offlineUserEntry]);
 
   // Live Round Countdown Ticker when match.status === 'live'
   useEffect(() => {
@@ -327,10 +529,15 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
       void stageAudioCtxRef.current.close();
       stageAudioCtxRef.current = null;
     }
+    if (stageAudioElRef.current) {
+      stageAudioElRef.current.pause();
+      stageAudioElRef.current = null;
+    }
     if (stageVideoRef.current && !stageVideoRef.current.paused) {
       stageVideoRef.current.pause();
     }
     setPlayingTeam(null);
+    setStageAudioKind(null);
     setStageProgressSec(0);
   }, []);
 
@@ -353,7 +560,7 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
 
   const drawStageFrame = useCallback(
     (progressSec: number, activeTeam: ArenaTeamId | null) => {
-      if (subView !== 'stage' || !activeMatch || activeMatch.customVideoUrl) return;
+      if (subView !== 'stage' || !activeMatch || effectiveVideoUrl) return;
       const canvas = stageCanvasRef.current;
       if (!canvas) return;
       const ctx = canvas.getContext('2d');
@@ -461,7 +668,7 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
       const clippedLine = lineText.length > 74 ? `${lineText.slice(0, 71)}...` : lineText;
       ctx.fillText(clippedLine, 58, h - 40);
     },
-    [subView, activeMatch],
+    [subView, activeMatch, effectiveVideoUrl],
   );
 
   // Draw static stage frame when paused/opened, and run rAF loop only while playingTeam is active
@@ -484,16 +691,27 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
     setStageProgressSec(0);
 
     // Sync custom uploaded video element if attached
-    if (stageVideoRef.current && activeMatch.customVideoUrl) {
+    if (stageVideoRef.current && effectiveVideoUrl) {
       stageVideoRef.current.currentTime = 0;
       void stageVideoRef.current.play().catch(() => {});
     }
 
     const teamPlayers = activeMatch.players.filter((p) => p.team === team);
+    const remoteAudioSlot = teamPlayers.find((p) => p.audioUrl);
     const localSubmitted = teamPlayers.find((p) => p.isLocalUser && p.takeId);
     const matchingRec = localSubmitted?.takeId
       ? storedRecordings.find((r) => r.id === localSubmitted.takeId)
       : undefined;
+
+    if (remoteAudioSlot?.audioUrl) {
+      setStageAudioKind('real_remote');
+    } else if (matchingRec && (matchingRec.audioBlob || matchingRec.audioBase64)) {
+      setStageAudioKind('real_local');
+    } else if (teamPlayers.some((p) => p.isSparringBot)) {
+      setStageAudioKind('bot_synth');
+    } else {
+      setStageAudioKind('empty');
+    }
 
     try {
       const ctx = new AudioContext();
@@ -505,7 +723,22 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
       stageAnalyserRef.current = analyser;
       stageFreqBufRef.current = new Uint8Array(new ArrayBuffer(analyser.frequencyBinCount));
 
-      if (matchingRec && (matchingRec.audioBlob || matchingRec.audioBase64)) {
+      if (remoteAudioSlot?.audioUrl) {
+        try {
+          const resp = await fetch(remoteAudioSlot.audioUrl);
+          if (!resp.ok) throw new Error('Audio fetch failed');
+          const ab = await resp.arrayBuffer();
+          const decoded = await ctx.decodeAudioData(ab.slice(0));
+          const src = ctx.createBufferSource();
+          src.buffer = decoded;
+          src.connect(analyser);
+          src.start();
+        } catch {
+          const el = new Audio(remoteAudioSlot.audioUrl);
+          stageAudioElRef.current = el;
+          void el.play().catch(() => {});
+        }
+      } else if (matchingRec && (matchingRec.audioBlob || matchingRec.audioBase64)) {
         const ab = matchingRec.audioBlob
           ? await matchingRec.audioBlob.arrayBuffer()
           : (base64ToBytes(matchingRec.audioBase64 || '').buffer as ArrayBuffer);
@@ -514,8 +747,8 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
         src.buffer = decoded;
         src.connect(analyser);
         src.start();
-      } else {
-        // Expressive multi-syllable WebAudio showcase cadence for AI sparring bot opponents
+      } else if (teamPlayers.some((p) => p.isSparringBot)) {
+        // Expressive multi-syllable WebAudio showcase cadence strictly for offline sparring bots
         const leadPitch = teamPlayers[0]?.synthPitchHz || (team === 'A' ? 145 : 172);
         const now = ctx.currentTime;
         const phrases = [0, 0.45, 0.9, 1.5, 2.0, 2.55, 3.2, 3.85];
@@ -575,8 +808,8 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
     stageRafRef.current = requestAnimationFrame(animateStage);
   };
 
-  // Create Custom Room Handler
-  const handleCreateRoom = (e: React.FormEvent) => {
+  // Create Custom Room Handler (Online Supabase or Offline Local)
+  const handleCreateRoom = async (e: React.FormEvent) => {
     e.preventDefault();
     const cleanTitle = newRoomTitle.trim();
     if (cleanTitle.length < 3) {
@@ -586,6 +819,41 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
       });
       return;
     }
+
+    if (isOnline) {
+      if (!currentUser?.id) {
+        setStatusBanner({type: 'err', text: 'Sign in with Google / account to create a live online room.'});
+        onOpenAuth?.();
+        return;
+      }
+      const res = await createOnlineArenaRoom(
+        {
+          title: cleanTitle,
+          format: newRoomFormat,
+          promptTitle: `${newRoomGenre} Challenge`,
+          sceneScript: newRoomScript,
+          sceneGenre: newRoomGenre,
+          targetLanguage: newRoomLanguage,
+          roundTimerSec: newRoomTimer,
+        },
+        currentUser.id,
+        onlineUserHandle,
+      );
+      if (!res.ok) {
+        setStatusBanner({type: 'err', text: res.reason || 'Failed to create online room.'});
+        return;
+      }
+      setShowCreateForm(false);
+      await refreshOnlineArena();
+      if (res.roomId) setOnlineActiveMatchId(res.roomId);
+      setStatusBanner({
+        type: 'ok',
+        text: `Live online room "${cleanTitle}" created! Share Invite Code: ${res.roomCode} across any device.`,
+      });
+      onAwardXp?.(15);
+      return;
+    }
+
     const {state: nextState, createdMatch} = createArenaRoom(arenaState, {
       title: cleanTitle,
       format: newRoomFormat,
@@ -600,14 +868,26 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
     setShowCreateForm(false);
     setStatusBanner({
       type: 'ok',
-      text: `Created ${createdMatch.format.toUpperCase()} battle room "${createdMatch.title}" (Invite Code: ${createdMatch.roomCode}).`,
+      text: `Created offline ${createdMatch.format.toUpperCase()} room "${createdMatch.title}" (Code: ${createdMatch.roomCode}).`,
     });
     onAwardXp?.(15);
   };
 
-  // Join by Room Code
-  const handleJoinByCode = (e: React.FormEvent) => {
+  // Join by Room Code (Online Supabase or Offline Local)
+  const handleJoinByCode = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isOnline) {
+      const res = await joinOnlineArenaRoomByCode(joinCodeInput, currentUser?.id || '', onlineUserHandle);
+      if (!res.ok) {
+        setStatusBanner({type: 'err', text: res.reason || 'Could not join online room.'});
+        return;
+      }
+      await refreshOnlineArena();
+      if (res.matchId) setOnlineActiveMatchId(res.matchId);
+      setJoinCodeInput('');
+      setStatusBanner({type: 'ok', text: res.reason || `Joined live online room ${joinCodeInput.toUpperCase()}!`});
+      return;
+    }
     const res = joinArenaRoomByCode(arenaState, joinCodeInput);
     if (!res.ok) {
       setStatusBanner({type: 'err', text: res.reason || 'Could not join room.'});
@@ -646,6 +926,8 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
       takeId?: string;
       takeTitle: string;
       fallbackPitch?: number;
+      audioBlob?: Blob;
+      mimeType?: string;
       xp: number;
       formatSuccess: (s: ReturnType<typeof scoreUserTakeForArena>) => string;
     },
@@ -673,6 +955,36 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
       targetDurationSec: activeMatch.videoDurationSec,
       targetPitchHz: 155,
     });
+
+    if (isOnline) {
+      if (!currentUser?.id) {
+        onOpenAuth?.();
+        throw new Error('Sign in with Google / account first to upload & submit your take online.');
+      }
+      const uploadBlob =
+        meta.audioBlob || new Blob([ab], {type: meta.mimeType || 'audio/webm'});
+      const upRes = await uploadAndSubmitOnlineTake({
+        match: activeMatch,
+        userId: currentUser.id,
+        handle: onlineUserHandle,
+        audioBlob: uploadBlob,
+        mimeType: meta.mimeType || uploadBlob.type || 'audio/webm',
+        takeTitle: meta.takeTitle,
+        durationSec: decoded.duration,
+        pitchHz: diag.avgPitchHz || meta.fallbackPitch || 155,
+        lineDelivered: activeMatch.sceneScript.split('\n')[0] || activeMatch.promptTitle,
+        aiScore,
+      });
+      if (!upRes.ok) {
+        throw new Error(upRes.reason || 'Failed to upload online Arena take.');
+      }
+      await refreshOnlineArena();
+      setStatusBanner({type: 'ok', text: meta.formatSuccess(aiScore)});
+      setSubView('stage');
+      onAwardXp?.(meta.xp);
+      return;
+    }
+
     const updatedState = submitPlayerPerformance(arenaState, activeMatch.id, arenaState.localUserId, {
       takeId: meta.takeId,
       takeTitle: meta.takeTitle,
@@ -681,7 +993,23 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
       lineDelivered: activeMatch.sceneScript.split('\n')[0] || activeMatch.promptTitle,
       aiScore,
     });
-    commitState(updatedState, updatedState.matches.find((m) => m.id === activeMatch.id));
+    const localBlobUrl = meta.audioBlob ? URL.createObjectURL(meta.audioBlob) : undefined;
+    const patchedState = localBlobUrl
+      ? {
+          ...updatedState,
+          matches: updatedState.matches.map((m) =>
+            m.id === activeMatch.id
+              ? {
+                  ...m,
+                  players: m.players.map((p) =>
+                    p.isLocalUser ? {...p, audioUrl: localBlobUrl} : p,
+                  ),
+                }
+              : m,
+          ),
+        }
+      : updatedState;
+    commitState(patchedState, patchedState.matches.find((m) => m.id === activeMatch.id));
     setStatusBanner({type: 'ok', text: meta.formatSuccess(aiScore)});
     setSubView('stage');
     onAwardXp?.(meta.xp);
@@ -752,10 +1080,12 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
         setIsScoringTake(true);
         try {
           await scoreAndSubmitArenaAudio(await blob.arrayBuffer(), {
-            takeTitle: `${arenaState.localUserHandle} Live Arena Take`,
+            takeTitle: `${isOnline ? onlineUserHandle : arenaState.localUserHandle} Live Arena Take`,
+            audioBlob: blob,
+            mimeType: recorder.mimeType || 'audio/webm',
             xp: 30,
             formatSuccess: (aiScore) =>
-              `Live Arena take analyzed & submitted! AI Recognition Score: ${aiScore.overall}/100 (${aiScore.breakCount} vocal breaks).`,
+              `${isOnline ? 'Uploaded & submitted live online!' : 'Live Arena take analyzed & submitted!'} AI Score: ${aiScore.overall}/100 (${aiScore.breakCount} vocal breaks).`,
           });
         } catch (err) {
           setStatusBanner({
@@ -814,6 +1144,8 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
         takeId: rec.id,
         takeTitle: rec.title,
         fallbackPitch: rec.avgPitchHz,
+        audioBlob: rec.audioBlob || new Blob([ab], {type: rec.mimeType || 'audio/webm'}),
+        mimeType: rec.mimeType || 'audio/webm',
         xp: 25,
         formatSuccess: (aiScore) =>
           `Submitted "${rec.title}"! AI Voice Recognition Score: ${aiScore.overall}/100 (Constancy ${aiScore.constancy}%, Breaks: ${aiScore.breakCount}).`,
@@ -831,28 +1163,84 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
     }
   };
 
-  // Attach Local Match Video to Showcase Stage
-  const handleAttachMatchVideo = (e: React.ChangeEvent<HTMLInputElement>) => {
+  // Attach Local Match Video to Showcase Stage (persisted in IndexedDB when <= 50 MB)
+  const handleAttachMatchVideo = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file || !activeMatch) return;
+    const prevEntry = attachedVideosRef.current[activeMatch.id];
+    if (prevEntry) URL.revokeObjectURL(prevEntry.url);
     const url = URL.createObjectURL(file);
-    const nextMatches = arenaState.matches.map((m) =>
-      m.id === activeMatch.id
-        ? {...m, customVideoUrl: url, videoTrackTitle: file.name}
-        : m,
-    );
-    setArenaState((prev) => ({...prev, matches: nextMatches}));
+    attachedVideosRef.current = {
+      ...attachedVideosRef.current,
+      [activeMatch.id]: {url, fileName: file.name},
+    };
+    setAttachedVideos((prev) => ({
+      ...prev,
+      [activeMatch.id]: {url, fileName: file.name},
+    }));
+
+    const persisted = await saveArenaMatchVideoToIdb(activeMatch.id, file, file.name);
+    if (!isOnline) {
+      const nextMatches = arenaState.matches.map((m) =>
+        m.id === activeMatch.id
+          ? {
+              ...m,
+              customVideoUrl: url,
+              videoTrackTitle: file.name,
+              videoFileName: file.name,
+              videoNeedsReattach: !persisted,
+            }
+          : m,
+      );
+      commitState({...arenaState, matches: nextMatches});
+    } else {
+      setOnlineMatches((prev) =>
+        prev.map((m) =>
+          m.id === activeMatch.id
+            ? {
+                ...m,
+                customVideoUrl: url,
+                videoTrackTitle: file.name,
+                videoFileName: file.name,
+                videoNeedsReattach: !persisted,
+              }
+            : m,
+        ),
+      );
+    }
+
     setStatusBanner({
       type: 'ok',
-      text: `Attached match video "${file.name}" to the Arena Stage Player.`,
+      text: persisted
+        ? `Attached & cached match video "${file.name}" on this device.`
+        : `Attached "${file.name}" for this session (over 50 MB, so you may need to re-attach it after refresh).`,
     });
     setSubView('stage');
   };
 
-  // Vote Handler with Anti-Duplicate Guard
-  const handleVoteForTeam = (team: ArenaTeamId) => {
+  // Vote Handler with Anti-Duplicate Guard (DB UNIQUE constraint in Online mode)
+  const handleVoteForTeam = async (team: ArenaTeamId) => {
     if (!activeMatch) return;
+    if (isOnline) {
+      if (!currentUser?.id) {
+        setStatusBanner({type: 'err', text: 'Sign in with Google / account to cast a verified online vote.'});
+        onOpenAuth?.();
+        return;
+      }
+      const res = await castOnlineArenaVote(activeMatch.id, team, currentUser.id);
+      if (!res.ok) {
+        setStatusBanner({type: 'err', text: res.reason || 'Vote failed.'});
+        return;
+      }
+      await refreshOnlineArena();
+      setStatusBanner({
+        type: 'ok',
+        text: `Verified vote saved for Team ${team} in Supabase!`,
+      });
+      onAwardXp?.(10);
+      return;
+    }
     const res = castArenaVote(arenaState, activeMatch.id, team, arenaState.localUserId);
     if (!res.ok) {
       setStatusBanner({type: 'err', text: res.reason || 'Vote failed.'});
@@ -867,14 +1255,69 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
     onAwardXp?.(10);
   };
 
-  const userVoteReceipt = activeMatch ? arenaState.votedMatchMap[activeMatch.id] : undefined;
+  const userVoteReceipt = activeMatch
+    ? (isOnline ? onlineVotedMap[activeMatch.id] : arenaState.votedMatchMap[activeMatch.id])
+    : undefined;
 
   return (
     <div className="space-y-6 w-full max-w-7xl mx-auto pb-16 overflow-x-hidden">
-      {/* Honest Local Practice Arena Disclosure */}
-      <div className="rounded-xl border border-amber-400/30 bg-amber-500/10 px-4 py-2.5 text-xs text-amber-100">
-        <strong className="font-bold text-amber-200">Practice Arena (Local / Sparring Bots):</strong>{' '}
-        Matches, AI sparring bots, votes, and rankings currently run locally in your browser (BroadcastChannel + IndexedDB). Tier badges shown below are practice milestones — Cash, Voucher, and Physical Gift claims are disabled until a verified live backend is added.
+      {/* Online Supabase Multiplayer vs Solo Sparring (Offline) Mode Switcher */}
+      <div className="rounded-xl border border-amber-400/30 bg-amber-500/10 px-4 py-3 text-xs text-amber-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="space-y-0.5">
+          <strong className="font-bold text-amber-200">
+            {isOnline
+              ? 'Live Online Arena (Supabase Realtime + Presence)'
+              : 'Solo Sparring (Offline)'}
+          </strong>
+          <p className="text-[11px] text-amber-100/85">
+            {isOnline
+              ? 'Real cross-device rooms, uploaded voice takes, DB-locked voting, live room presence, and SQL-ranked leaderboard.'
+              : onlineStatus.probed && !onlineStatus.schemaReady
+                ? onlineStatus.reason || 'Run supabase/arena_schema.sql in Supabase SQL Editor once to enable Live Online mode.'
+                : 'Runs locally in your browser with AI sparring bots (synthesized preview tones). Switch to Live Online Arena for real multiplayer rooms.'}
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <div className="inline-flex rounded-lg border border-white/15 bg-[#090C12]/90 p-0.5 text-[11px]">
+            <button
+              type="button"
+              onClick={() => setArenaMode('online')}
+              className={`px-2.5 py-1 rounded-md font-bold transition ${
+                isOnline ? 'bg-emerald-500 text-[#05070E]' : 'text-slate-300 hover:text-white'
+              }`}
+            >
+              Live Online Arena
+            </button>
+            <button
+              type="button"
+              onClick={() => setArenaMode('offline')}
+              className={`px-2.5 py-1 rounded-md font-bold transition ${
+                !isOnline ? 'bg-amber-400 text-[#05070E]' : 'text-slate-300 hover:text-white'
+              }`}
+            >
+              Solo Sparring (Offline)
+            </button>
+          </div>
+          {isOnline && (
+            <button
+              type="button"
+              onClick={() => void refreshOnlineArena()}
+              className="inline-flex items-center gap-1 rounded-lg border border-emerald-400/40 bg-emerald-500/15 hover:bg-emerald-500/25 px-2.5 py-1.5 text-[11px] font-bold text-emerald-200"
+            >
+              <RefreshCw className={`w-3 h-3 ${onlineLoading ? 'animate-spin' : ''}`} />
+              <span>Sync</span>
+            </button>
+          )}
+          {!currentUser && onOpenAuth && (
+            <button
+              type="button"
+              onClick={onOpenAuth}
+              className="inline-flex items-center gap-1 rounded-lg bg-white text-slate-950 hover:bg-slate-200 px-3 py-1.5 text-[11px] font-extrabold"
+            >
+              <span>Sign In with Google</span>
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Top Arena Header */}
@@ -883,18 +1326,24 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
           <div className="flex flex-wrap items-center gap-2 text-[11px]">
             <span className={`${pageTypo.kickerClass} font-bold`}>{arenaState.seasonTitle}</span>
             <span aria-hidden="true" className="vf-ink-light">·</span>
-            <span className="vf-font-raleway vf-ink-light">Local / Sparring Bots</span>
+            <span className="vf-font-raleway vf-ink-light">
+              {isOnline ? 'Live Online Multiplayer' : 'Solo Sparring (Offline)'}
+            </span>
             <span aria-hidden="true" className="vf-ink-light">·</span>
             <span className={`${pageTypo.statClass} vf-ink-emerald font-bold`}>
-              Your Rank #{currentUserEntry.rank} ({currentUserEntry.arenaPoints} pts)
+              {isOnline && currentUserEntry.rank === 0
+                ? 'Unranked (0 pts)'
+                : `Your Rank #${currentUserEntry.rank} (${currentUserEntry.arenaPoints} pts)`}
             </span>
           </div>
           <h1 className={`${pageTypo.pageHeroClass} text-3xl sm:text-4xl font-bold`}>
-            Practice Arena (Local / Sparring Bots)
+            {isOnline ? 'Live Online Arena' : 'Solo Sparring (Offline)'}
           </h1>
           <p className={`${pageTypo.bodyClass} text-xs sm:text-sm leading-relaxed max-w-3xl`}>
-            {t.arenaSubtitle ||
-              'Local 1v1 to 8v8 sparring battles · AI vocal scoring & offline practice leaderboard'}
+            {isOnline
+              ? 'Cross-device 1v1 to 8v8 voice battles · real Supabase audio uploads, DB-locked voting & SQL-ranked leaderboard'
+              : t.arenaSubtitle ||
+                'Offline 1v1 to 8v8 sparring battles · AI vocal scoring & local practice preview (bots use synthesized tones)'}
           </p>
         </div>
 
@@ -1178,17 +1627,19 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
                   />
                 </div>
 
-                <label htmlFor="arena-new-room-fill-bots" className="flex items-center gap-2 text-[11px] text-slate-300 cursor-pointer">
-                  <input
-                    id="arena-new-room-fill-bots"
-                    name="fillSparringBots"
-                    type="checkbox"
-                    checked={newRoomFillBots}
-                    onChange={(e) => setNewRoomFillBots(e.target.checked)}
-                    className="rounded border-slate-700 bg-[#11151E] text-amber-500"
-                  />
-                  <span>Fill open squad seats with AI sparring actors immediately</span>
-                </label>
+                {!isOnline && (
+                  <label htmlFor="arena-new-room-fill-bots" className="flex items-center gap-2 text-[11px] text-slate-300 cursor-pointer">
+                    <input
+                      id="arena-new-room-fill-bots"
+                      name="fillSparringBots"
+                      type="checkbox"
+                      checked={newRoomFillBots}
+                      onChange={(e) => setNewRoomFillBots(e.target.checked)}
+                      className="rounded border-slate-700 bg-[#11151E] text-amber-500"
+                    />
+                    <span>Fill open squad seats with AI sparring bots (offline synth preview)</span>
+                  </label>
+                )}
 
                 <button
                   type="submit"
@@ -1238,7 +1689,10 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
                     key={m.id}
                     type="button"
                     data-cosmic-theme={formatThemeMap[m.format]}
-                    onClick={() => commitState({...arenaState, activeMatchId: m.id})}
+                    onClick={() => {
+                      if (isOnline) setOnlineActiveMatchId(m.id);
+                      else commitState({...arenaState, activeMatchId: m.id});
+                    }}
                     className={`w-full text-left rounded-lg border p-3 transition-colors vf-cosmic-subcard ${
                       isSelected
                         ? 'border-amber-500/75 bg-amber-500/12'
@@ -1318,6 +1772,12 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    {isOnline && (
+                      <div className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-2 text-xs vf-font-montserrat tabular-nums font-bold text-emerald-300">
+                        <span className="h-2 w-2 rounded-full bg-emerald-400" />
+                        <span>{roomOnlineCount} live in room</span>
+                      </div>
+                    )}
                     <div className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.07] bg-[#090C12] px-3 py-2 text-xs vf-font-montserrat tabular-nums font-bold vf-ink-warm">
                       <Timer className="w-3.5 h-3.5" />
                       <span>{activeMatch.currentRoundSecLeft}s</span>
@@ -1351,6 +1811,17 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
                     <button
                       type="button"
                       onClick={() => {
+                        if (isOnline) {
+                          void joinOnlineArenaRoomByCode(activeMatch.roomCode, currentUser?.id || '', onlineUserHandle).then(async (res) => {
+                            if (res.ok) {
+                              await refreshOnlineArena();
+                              setStatusBanner({type: 'ok', text: res.reason || `Joined "${activeMatch.title}" online!`});
+                            } else {
+                              setStatusBanner({type: 'err', text: res.reason || 'Unable to join room.'});
+                            }
+                          });
+                          return;
+                        }
                         const res = joinArenaRoomByCode(arenaState, activeMatch.roomCode);
                         if (res.ok) {
                           commitState(res.state, res.state.matches.find((m) => m.id === activeMatch.id));
@@ -1377,6 +1848,16 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
                       <button
                         type="button"
                         onClick={() => {
+                          if (isOnline && currentUser?.id) {
+                            void swapOnlinePlayerTeam(activeMatch, currentUser.id).then(async (res) => {
+                              if (!res.ok) {
+                                setStatusBanner({type: 'err', text: res.reason || 'Team swap blocked.'});
+                                return;
+                              }
+                              await refreshOnlineArena();
+                            });
+                            return;
+                          }
                           const res = swapPlayerTeam(arenaState, activeMatch.id, localSlotInActive.id);
                           if (!res.ok) {
                             setStatusBanner({type: 'err', text: res.reason || 'Team swap blocked.'});
@@ -1390,42 +1871,44 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
                         <span>Swap to Team {localSlotInActive.team === 'A' ? 'B' : 'A'}</span>
                       </button>
 
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const nextMatches = arenaState.matches.map((m) =>
-                            m.id === activeMatch.id
-                              ? {
-                                  ...m,
-                                  players: m.players.map((p) =>
-                                    p.id === localSlotInActive.id
-                                      ? {
-                                          ...p,
-                                          micMuted: !p.micMuted,
-                                          status: !p.micMuted
-                                            ? ('ready' as const)
-                                            : ('mic_active' as const),
-                                        }
-                                      : p,
-                                  ),
-                                }
-                              : m,
-                          );
-                          commitState({...arenaState, matches: nextMatches});
-                        }}
-                        className="min-h-[36px] inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-[#090C12] hover:bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-200"
-                      >
-                        {localSlotInActive.micMuted ? (
-                          <MicOff className="w-3.5 h-3.5 text-red-400" />
-                        ) : (
-                          <Mic className="w-3.5 h-3.5 text-emerald-400" />
-                        )}
-                        <span>{localSlotInActive.micMuted ? 'Unmute Mic' : 'Mic Live'}</span>
-                      </button>
+                      {!isOnline && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const nextMatches = arenaState.matches.map((m) =>
+                              m.id === activeMatch.id
+                                ? {
+                                    ...m,
+                                    players: m.players.map((p) =>
+                                      p.id === localSlotInActive.id
+                                        ? {
+                                            ...p,
+                                            micMuted: !p.micMuted,
+                                            status: !p.micMuted
+                                              ? ('ready' as const)
+                                              : ('mic_active' as const),
+                                          }
+                                        : p,
+                                    ),
+                                  }
+                                : m,
+                            );
+                            commitState({...arenaState, matches: nextMatches});
+                          }}
+                          className="min-h-[36px] inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-[#090C12] hover:bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-200"
+                        >
+                          {localSlotInActive.micMuted ? (
+                            <MicOff className="w-3.5 h-3.5 text-red-400" />
+                          ) : (
+                            <Mic className="w-3.5 h-3.5 text-emerald-400" />
+                          )}
+                          <span>{localSlotInActive.micMuted ? 'Unmute Mic' : 'Mic Live'}</span>
+                        </button>
+                      )}
                     </>
                   )}
 
-                  {activeMatch.players.length < ARENA_FORMAT_META[activeMatch.format].maxPlayers && (
+                  {!isOnline && activeMatch.players.length < ARENA_FORMAT_META[activeMatch.format].maxPlayers && (
                     <button
                       type="button"
                       onClick={() => {
@@ -1443,9 +1926,55 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
                     </button>
                   )}
 
+                  {isOnline && activeMatch.status !== 'completed' && currentUser?.id && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        void finalizeOnlineArenaMatch(activeMatch.id).then(async (res) => {
+                          if (!res.ok) {
+                            setStatusBanner({type: 'err', text: res.reason || 'Could not finalize match.'});
+                            return;
+                          }
+                          await refreshOnlineArena();
+                          setStatusBanner({
+                            type: 'ok',
+                            text: `Match finalized on Supabase! Winner: ${res.winnerTeam === 'draw' ? 'Draw' : `Team ${res.winnerTeam}`}. Points awarded.`,
+                          });
+                        });
+                      }}
+                      className="min-h-[36px] inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 px-3 py-1.5 text-xs font-bold text-white"
+                    >
+                      <Trophy className="w-3.5 h-3.5" />
+                      <span>Finalize Match &amp; Award Points</span>
+                    </button>
+                  )}
+
                   <button
                     type="button"
+                    disabled={isOnline && (activeMatch.status === 'voting' || activeMatch.status === 'completed')}
                     onClick={() => {
+                      if (isOnline) {
+                        if (activeMatch.status === 'lobby') {
+                          void startOnlineRound(activeMatch.id, activeMatch.roundTimerSec).then(async (res) => {
+                            if (!res.ok) {
+                              setStatusBanner({type: 'err', text: res.reason || 'Could not start online round.'});
+                              return;
+                            }
+                            await refreshOnlineArena();
+                            setStatusBanner({type: 'ok', text: 'Live round started! Submit your vocal take before time runs out.'});
+                          });
+                          return;
+                        }
+                        void openOnlineVoting(activeMatch.id).then(async (res) => {
+                          if (!res.ok) {
+                            setStatusBanner({type: 'err', text: res.reason || 'Could not advance room to voting.'});
+                            return;
+                          }
+                          await refreshOnlineArena();
+                          setStatusBanner({type: 'ok', text: 'Room advanced to Voting stage!'});
+                        });
+                        return;
+                      }
                       const nextStatus =
                         activeMatch.status === 'lobby'
                           ? ('live' as const)
@@ -1464,7 +1993,7 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
                       );
                       commitState({...arenaState, matches: nextMatches});
                     }}
-                    className="min-h-[36px] inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-[#090C12] hover:bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-200 ml-auto"
+                    className="min-h-[36px] inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-[#090C12] hover:bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-200 ml-auto disabled:opacity-40"
                   >
                     <RefreshCw className="w-3.5 h-3.5 text-amber-400" />
                     <span>
@@ -1472,7 +2001,11 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
                         ? 'Start Live Round'
                         : activeMatch.status === 'live'
                           ? 'Advance to Voting'
-                          : 'Reopen Lobby'}
+                          : isOnline
+                            ? activeMatch.status === 'completed'
+                              ? 'Match Completed'
+                              : 'Voting Active'
+                            : 'Reopen Lobby'}
                     </span>
                   </button>
                 </div>
@@ -1629,6 +2162,12 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
                   </div>
                 </div>
 
+                {!effectiveVideoUrl && activeMatch.videoNeedsReattach && (
+                  <div className="rounded-lg border border-amber-400/35 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-200">
+                    Re-attach video after refresh: &ldquo;{activeMatch.videoFileName || 'previous match clip'}&rdquo; was not cached across reload. Click Attach Stage Video to restore it.
+                  </div>
+                )}
+
                 {/* Challenge Prompt Script */}
                 <div className="rounded-lg border border-white/[0.08] vf-cosmic-subcard p-3.5 text-xs">
                   <CosmicSceneBackdrop variant="arena_script_preview" />
@@ -1710,13 +2249,14 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
         <div className="space-y-6">
           {/* Quick Match Selector Strip */}
           <div className="flex flex-wrap items-center gap-2 pb-1">
-            {arenaState.matches.map((m) => (
+            {activeMatchesPool.map((m) => (
               <button
                 key={m.id}
                 type="button"
                 onClick={() => {
                   stopStagePlayback();
-                  commitState({...arenaState, activeMatchId: m.id});
+                  if (isOnline) setOnlineActiveMatchId(m.id);
+                  else commitState({...arenaState, activeMatchId: m.id});
                 }}
                 className={`min-h-[38px] shrink-0 px-3.5 py-1.5 rounded-lg border text-xs font-semibold whitespace-nowrap transition-colors ${
                   activeMatch.id === m.id
@@ -1757,10 +2297,10 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
 
               {/* Video / Canvas Stage */}
               <div className="relative aspect-video w-full overflow-hidden rounded-lg border border-white/[0.07] bg-black">
-                {activeMatch.customVideoUrl ? (
+                {effectiveVideoUrl ? (
                   <video
                     ref={stageVideoRef}
-                    src={activeMatch.customVideoUrl}
+                    src={effectiveVideoUrl}
                     controls
                     playsInline
                     className="h-full w-full object-contain"
@@ -1774,6 +2314,42 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
                   />
                 )}
               </div>
+
+              {!effectiveVideoUrl && activeMatch.videoNeedsReattach && (
+                <div className="flex items-center justify-between gap-2 rounded-lg border border-amber-400/35 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-200">
+                  <span>
+                    Re-attach video after refresh: &ldquo;{activeMatch.videoFileName || 'previous match clip'}&rdquo; isn&apos;t loaded in memory.
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => videoUploadInputRef.current?.click()}
+                    className="underline font-bold shrink-0"
+                  >
+                    Re-attach
+                  </button>
+                </div>
+              )}
+
+              {stageAudioKind && playingTeam && (
+                <div
+                  className={`rounded-lg border px-3 py-2 text-[11px] font-semibold flex items-center gap-2 ${
+                    stageAudioKind === 'bot_synth'
+                      ? 'border-amber-400/45 bg-amber-500/15 text-amber-200'
+                      : stageAudioKind === 'empty'
+                        ? 'border-slate-600/60 bg-slate-800/70 text-slate-300'
+                        : 'border-emerald-400/45 bg-emerald-500/15 text-emerald-200'
+                  }`}
+                >
+                  <Volume2 className="w-3.5 h-3.5 shrink-0" />
+                  <span>
+                    {stageAudioKind === 'bot_synth'
+                      ? 'Offline Bot Synth Preview — synthesized practice tone, not a real player recording.'
+                      : stageAudioKind === 'empty'
+                        ? `No audio recording submitted by Team ${playingTeam} yet.`
+                        : `Playing Real Human Voice Recording (Team ${playingTeam})`}
+                  </span>
+                </div>
+              )}
 
               {/* Stage Playback Controls (Compare Team A vs Team B Performance) */}
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-white/[0.08] vf-cosmic-subcard p-3.5">
@@ -1960,7 +2536,7 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
                         key={tId}
                         type="button"
                         disabled={activeMatch.status === 'lobby'}
-                        onClick={() => handleVoteForTeam(tId)}
+                        onClick={() => void handleVoteForTeam(tId)}
                         className={`min-h-[44px] inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs vf-font-montserrat font-extrabold vf-ink-dark disabled:opacity-40 transition-colors ${
                           tId === 'A' ? 'bg-amber-500 hover:bg-amber-400' : 'bg-emerald-500 hover:bg-emerald-400'
                         }`}
@@ -2000,10 +2576,10 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
               </div>
               <div className="flex flex-wrap items-baseline gap-3">
                 <span className={`${rankBannerTypo.titleClass} text-3xl sm:text-4xl font-bold tabular-nums`}>
-                  Rank #{currentUserEntry.rank}
+                  {isOnline && currentUserEntry.rank === 0 ? 'Unranked' : `Rank #${currentUserEntry.rank}`}
                 </span>
                 <span className={`${rankBannerTypo.subtitleClass} text-sm font-medium`}>
-                  {currentUserEntry.handle} · {getRewardTierLabel(currentUserEntry.rewardTier)}
+                  {currentUserEntry.handle} · {isOnline && currentUserEntry.rank === 0 ? 'Play your first live match to rank' : getRewardTierLabel(currentUserEntry.rewardTier)}
                 </span>
               </div>
               <div className="flex flex-wrap gap-4 text-xs vf-font-montserrat tabular-nums vf-ink-light pt-1">
@@ -2153,6 +2729,15 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-800/70">
+                  {leaderboardEntries.length === 0 && (
+                    <tr>
+                      <td colSpan={7} className="py-8 text-center text-xs vf-ink-light">
+                        {isOnline
+                          ? 'No finalized online matches yet — complete a live match and click Finalize Match to appear on the SQL leaderboard.'
+                          : 'No matching performers found.'}
+                      </td>
+                    </tr>
+                  )}
                   {leaderboardEntries.map((row) => (
                     <tr
                       key={row.userId}
@@ -2246,7 +2831,11 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
               </div>
             </div>
             <div className="pt-2 border-t border-white/[0.07] flex items-center justify-between text-[11px] vf-ink-light">
-              <span>Sync: {transportRef.current.transportName}</span>
+              <span>
+                Sync: {isOnline
+                  ? 'Supabase Realtime (Postgres Changes + Presence)'
+                  : 'BroadcastChannel + IndexedDB (Solo Sparring Offline)'}
+              </span>
               <span className="inline-flex items-center gap-1 vf-ink-light">
                 <ExternalLink className="w-3 h-3" />
                 <span>voice-forge.in Arena Rules</span>

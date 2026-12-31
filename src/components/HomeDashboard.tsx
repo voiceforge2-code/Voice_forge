@@ -221,7 +221,13 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = React.memo(({
   const activePortals = useMemo(
     () =>
       workspaceMode === 'pro'
-        ? portals.filter((p) => p.id === 'studio' || p.id === 'voice_editor' || p.id === 'video_editor')
+        ? portals.filter(
+            (p) =>
+              p.id === 'studio' ||
+              p.id === 'voice_editor' ||
+              p.id === 'video_editor' ||
+              p.id === 'arena',
+          )
         : portals,
     [portals, workspaceMode],
   );
@@ -360,7 +366,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = React.memo(({
         <section
           aria-label={tKey(uiLanguage, 'home.workspacesAria')}
           className={`grid grid-cols-1 sm:grid-cols-2 ${
-            workspaceMode === 'pro' ? 'lg:grid-cols-3' : 'lg:grid-cols-5'
+            workspaceMode === 'pro' ? 'lg:grid-cols-4' : 'lg:grid-cols-5'
           } gap-4`}
         >
           {activePortals.map((portal, idx) => (

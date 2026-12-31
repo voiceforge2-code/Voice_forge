@@ -57,10 +57,12 @@ export const Header: React.FC<HeaderProps> = React.memo(({
             {id: 'studio', label: t.navDubbing, icon: 'studio', tone: 'cyan'},
             {id: 'voice_editor', label: t.navVoiceEditor, icon: 'voice', tone: 'ice'},
             {id: 'video_editor', label: t.navVideoEditor || tKey(uiLanguage, 'header.tabVideoEditorLabel'), icon: 'video', tone: 'amber'},
+            {id: 'arena', label: t.navArena || tKey(uiLanguage, 'header.tabArenaLabel'), icon: 'arena', tone: 'amber'},
           ]
         : [
             {id: 'home', label: t.navHome, icon: 'home', tone: 'ice'},
             {id: 'video_editor', label: t.navVideoEditor || tKey(uiLanguage, 'header.tabVideoEditorLabel'), icon: 'video', tone: 'amber'},
+            {id: 'arena', label: t.navArena || tKey(uiLanguage, 'header.tabArenaLabel'), icon: 'arena', tone: 'amber'},
             {id: 'progress', label: t.navProgress, icon: 'progress', tone: 'emerald'},
             {id: 'guides', label: t.navGuides, icon: 'guides', tone: 'ice'},
           ],

@@ -1,3 +1,4 @@
+import {isSupabaseConfigured, supabase} from '../lib/supabase';
 import type {VocalAcousticDiagnostics} from '../utils/audioAnalysis';
 
 export type ArenaFormat = '1v1' | '2v2' | '4v4' | '8v8';
@@ -82,6 +83,7 @@ export interface ArenaPlayerSlot {
   takeId?: string;
   takeTitle?: string;
   lineDelivered?: string;
+  audioUrl?: string;
   audioDurationSec?: number;
   synthPitchHz?: number;
   pitchContour?: number[];
@@ -108,6 +110,8 @@ export interface ArenaMatch {
   videoTrackTitle: string;
   videoDurationSec: number;
   customVideoUrl?: string;
+  videoFileName?: string;
+  videoNeedsReattach?: boolean;
   votes: {
     teamA: number;
     teamB: number;
@@ -194,6 +198,197 @@ export interface ArenaRealtimeTransport {
   connectRoom(roomCode: string): () => void;
   broadcastMatchState(match: ArenaMatch): void;
   onRemoteMatchUpdate(listener: (match: ArenaMatch) => void): () => void;
+}
+
+export interface SupabasePresenceMember {
+  userId: string;
+  displayName: string;
+  joinedAt: string;
+}
+
+export interface SupabaseRealtimeTransportOptions {
+  currentUserId?: string | null;
+  displayName?: string;
+  onPresenceChange?: (count: number, members: SupabasePresenceMember[]) => void;
+}
+
+function genreToStoryboard(genre: string): string {
+  const low = (genre || '').toLowerCase();
+  if (low.includes('anime')) return '/images/scene_anime_summit_1795026142133.jpg';
+  if (low.includes('doc')) return '/images/scene_doc_fjord_1795026142616.jpg';
+  if (low.includes('noir') || low.includes('trailer')) return '/images/scene_noir_rain_1795026141593.jpg';
+  return '/images/hero_dubbing_studio_1795026140984.jpg';
+}
+
+export function createSupabaseRealtimeTransport(
+  options: SupabaseRealtimeTransportOptions = {},
+): ArenaRealtimeTransport {
+  const listeners = new Set<(match: ArenaMatch) => void>();
+
+  const fetchAndEmitRoom = async (roomCode: string) => {
+    if (!isSupabaseConfigured()) return;
+    const norm = roomCode.trim().toUpperCase();
+    if (!norm) return;
+    try {
+      const {data: roomRow, error: roomErr} = await supabase
+        .from('arena_rooms')
+        .select('*')
+        .eq('room_code', norm)
+        .maybeSingle();
+      if (roomErr || !roomRow) return;
+
+      const r = roomRow as Record<string, unknown>;
+      const roomId = String(r.id);
+
+      const [{data: playersData}, {data: votesData}] = await Promise.all([
+        supabase.from('arena_players').select('*').eq('room_id', roomId),
+        supabase.from('arena_votes').select('room_id, voter_user_id, team, created_at').eq('room_id', roomId),
+      ]);
+
+      const players: ArenaPlayerSlot[] = ((playersData || []) as Array<Record<string, unknown>>)
+        .map((row) => {
+          const uid = String(row.user_id || '');
+          const name = String(row.display_name || 'Contender');
+          const isHost = Boolean(row.is_host);
+          return {
+            id: uid,
+            handle: name,
+            avatarTag: name.slice(0, 2).toUpperCase(),
+            team: (row.team === 'B' ? 'B' : 'A') as ArenaTeamId,
+            seatIndex: Number(row.seat_index) || 0,
+            isHost,
+            isLocalUser: Boolean(options.currentUserId && uid === options.currentUserId),
+            isSparringBot: false,
+            rankTier: isHost ? 'Room Host' : 'Live Contender',
+            arenaPoints: 0,
+            winRate: 0,
+            status: (row.status as ArenaSlotStatus) || 'ready',
+            micMuted: false,
+            takeTitle: row.take_title ? String(row.take_title) : undefined,
+            lineDelivered: row.line_delivered ? String(row.line_delivered) : undefined,
+            audioUrl: row.audio_url ? String(row.audio_url) : undefined,
+            audioDurationSec: row.audio_duration_sec ? Number(row.audio_duration_sec) : undefined,
+            synthPitchHz: row.synth_pitch_hz ? Number(row.synth_pitch_hz) : undefined,
+            aiScore: (row.ai_score as ArenaAiBreakdown | null) || undefined,
+          };
+        })
+        .sort((a, b) => (a.team === b.team ? a.seatIndex - b.seatIndex : a.team.localeCompare(b.team)));
+
+      let teamA = 0;
+      let teamB = 0;
+      for (const v of (votesData || []) as Array<{team?: string}>) {
+        if (v.team === 'A') teamA += 1;
+        else if (v.team === 'B') teamB += 1;
+      }
+
+      const status = (r.status as ArenaMatchStatus) || 'lobby';
+      const roundTimerSec = Number(r.round_timer_sec) || 90;
+      const roundEndsAtStr = typeof r.round_ends_at === 'string' ? r.round_ends_at : null;
+      const roundEndsAtMs = roundEndsAtStr ? Date.parse(roundEndsAtStr) : NaN;
+      const currentRoundSecLeft =
+        status === 'completed'
+          ? 0
+          : status === 'live' && Number.isFinite(roundEndsAtMs)
+            ? Math.max(0, Math.ceil((roundEndsAtMs - Date.now()) / 1000))
+            : roundTimerSec;
+
+      const sceneGenre = String(r.scene_genre || 'Anime & Character Dubbing');
+      const match: ArenaMatch = {
+        id: roomId,
+        roomCode: String(r.room_code || norm),
+        title: String(r.title || 'Live Arena Room'),
+        format: (r.format as ArenaFormat) || '1v1',
+        promptTitle: String(r.prompt_title || 'Arena Challenge'),
+        sceneScript: String(r.script_text || ''),
+        sceneGenre,
+        targetLanguage: String(r.target_language || 'English'),
+        storyboardImage: genreToStoryboard(sceneGenre),
+        roundTimerSec,
+        currentRoundSecLeft,
+        status,
+        hostHandle: String(r.host_handle || 'Host'),
+        createdAt: String(r.created_at || new Date().toISOString()),
+        updatedAt: String(r.updated_at || new Date().toISOString()),
+        players,
+        videoTrackTitle: String(r.video_track_title || 'Arena Stage Clip'),
+        videoDurationSec: Number(r.video_duration_sec) || 14,
+        votes: {teamA, teamB},
+        hybridScoreWeights: {aiWeight: 0.6, voteWeight: 0.4},
+        winnerTeam: (r.winner_team as ArenaTeamId | 'draw' | null) || undefined,
+      };
+      if (!match.winnerTeam && match.status !== 'lobby') {
+        match.winnerTeam = computeMatchWinner(match).winnerTeam;
+      }
+      listeners.forEach((fn) => fn(match));
+    } catch {
+      // Keep UI resilient if transient network error occurs
+    }
+  };
+
+  return {
+    transportName: 'Supabase Realtime (Postgres Changes + Presence)',
+    connectRoom: (roomCode: string) => {
+      if (!isSupabaseConfigured()) return () => {};
+      const norm = roomCode.trim().toUpperCase();
+      if (!norm) return () => {};
+
+      const presenceKey =
+        options.currentUserId || `spectator-${Math.random().toString(36).slice(2, 10)}`;
+      const channel = supabase.channel(`vf_arena_room_${norm}`, {
+        config: {presence: {key: presenceKey}},
+      });
+
+      channel
+        .on('postgres_changes', {event: '*', schema: 'public', table: 'arena_rooms'}, () => {
+          void fetchAndEmitRoom(norm);
+        })
+        .on('postgres_changes', {event: '*', schema: 'public', table: 'arena_players'}, () => {
+          void fetchAndEmitRoom(norm);
+        })
+        .on('postgres_changes', {event: '*', schema: 'public', table: 'arena_votes'}, () => {
+          void fetchAndEmitRoom(norm);
+        })
+        .on('presence', {event: 'sync'}, () => {
+          const state = channel.presenceState<SupabasePresenceMember>();
+          const members: SupabasePresenceMember[] = [];
+          Object.values(state).forEach((entries) => {
+            if (Array.isArray(entries) && entries.length > 0) {
+              const first = entries[0];
+              members.push({
+                userId: first.userId || presenceKey,
+                displayName: first.displayName || 'Viewer',
+                joinedAt: first.joinedAt || new Date().toISOString(),
+              });
+            }
+          });
+          options.onPresenceChange?.(members.length, members);
+        })
+        .subscribe((status) => {
+          if (status === 'SUBSCRIBED') {
+            void channel.track({
+              userId: presenceKey,
+              displayName: options.displayName || 'StudioPerformer',
+              joinedAt: new Date().toISOString(),
+            });
+            void fetchAndEmitRoom(norm);
+          }
+        });
+
+      return () => {
+        options.onPresenceChange?.(0, []);
+        void supabase.removeChannel(channel);
+      };
+    },
+    broadcastMatchState: () => {
+      // Online state is authoritative in Postgres; mutations flow via Supabase queries & RPCs.
+    },
+    onRemoteMatchUpdate: (listener) => {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+  };
 }
 
 export function createLocalBroadcastTransport(): ArenaRealtimeTransport {
@@ -958,7 +1153,7 @@ export function buildSeededArenaMatches(localUserId: string, localUserHandle: st
         isSparringBot: false,
         rankTier: 'Arena Contender',
         arenaPoints: 0,
-        winRate: 62,
+        winRate: 0,
         status: 'ready',
         micMuted: false,
       },
@@ -1175,6 +1370,8 @@ export function buildArenaLeaderboard(
 const ARENA_STORAGE_KEY = 'voiceforge_arena_state_v1';
 const ARENA_IDB_NAME = 'voiceforge_arena_idb';
 const ARENA_IDB_STORE = 'arena_state';
+const ARENA_VIDEO_STORE = 'arena_videos';
+const MAX_PERSISTED_VIDEO_BYTES = 50 * 1024 * 1024;
 
 function openArenaIdb(): Promise<IDBDatabase | null> {
   if (typeof window === 'undefined' || !('indexedDB' in window) || !window.indexedDB) {
@@ -1182,11 +1379,14 @@ function openArenaIdb(): Promise<IDBDatabase | null> {
   }
   return new Promise((resolve) => {
     try {
-      const req = window.indexedDB.open(ARENA_IDB_NAME, 1);
+      const req = window.indexedDB.open(ARENA_IDB_NAME, 2);
       req.onupgradeneeded = () => {
         const db = req.result;
         if (!db.objectStoreNames.contains(ARENA_IDB_STORE)) {
           db.createObjectStore(ARENA_IDB_STORE, {keyPath: 'id'});
+        }
+        if (!db.objectStoreNames.contains(ARENA_VIDEO_STORE)) {
+          db.createObjectStore(ARENA_VIDEO_STORE, {keyPath: 'matchId'});
         }
       };
       req.onsuccess = () => resolve(req.result);
@@ -1197,6 +1397,60 @@ function openArenaIdb(): Promise<IDBDatabase | null> {
   });
 }
 
+export async function saveArenaMatchVideoToIdb(
+  matchId: string,
+  blob: Blob,
+  fileName: string,
+): Promise<boolean> {
+  if (!matchId || !blob || blob.size > MAX_PERSISTED_VIDEO_BYTES) return false;
+  const db = await openArenaIdb();
+  if (!db) return false;
+  try {
+    return await new Promise<boolean>((resolve) => {
+      const tx = db.transaction(ARENA_VIDEO_STORE, 'readwrite');
+      tx.objectStore(ARENA_VIDEO_STORE).put({
+        matchId,
+        blob,
+        fileName,
+        savedAt: Date.now(),
+      });
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = () => resolve(false);
+    });
+  } catch {
+    return false;
+  } finally {
+    db.close();
+  }
+}
+
+export async function loadArenaMatchVideoFromIdb(
+  matchId: string,
+): Promise<{blob: Blob; fileName: string} | null> {
+  if (!matchId) return null;
+  const db = await openArenaIdb();
+  if (!db) return null;
+  try {
+    return await new Promise<{blob: Blob; fileName: string} | null>((resolve) => {
+      const tx = db.transaction(ARENA_VIDEO_STORE, 'readonly');
+      const req = tx.objectStore(ARENA_VIDEO_STORE).get(matchId);
+      req.onsuccess = () => {
+        const rec = req.result as {blob?: Blob; fileName?: string} | undefined;
+        if (rec?.blob) {
+          resolve({blob: rec.blob, fileName: rec.fileName || 'Attached Match Video'});
+        } else {
+          resolve(null);
+        }
+      };
+      req.onerror = () => resolve(null);
+    });
+  } catch {
+    return null;
+  } finally {
+    db.close();
+  }
+}
+
 export async function saveArenaStateToIdb(state: ArenaState): Promise<void> {
   const db = await openArenaIdb();
   if (!db) return;
@@ -1205,6 +1459,7 @@ export async function saveArenaStateToIdb(state: ArenaState): Promise<void> {
     matches: state.matches.map((m) => ({
       ...m,
       customVideoUrl: undefined,
+      videoNeedsReattach: Boolean(m.videoFileName || m.videoNeedsReattach),
     })),
   };
   try {
@@ -1249,8 +1504,8 @@ export function createInitialArenaState(): ArenaState {
     localUserHandle,
     localSquadTag: 'VF-Studio',
     localArenaPoints: 0,
-    localWins: 5,
-    localMatches: 8,
+    localWins: 0,
+    localMatches: 0,
     matches,
     activeMatchId: matches[0].id,
     votedMatchMap: {},
@@ -1273,10 +1528,11 @@ export function loadArenaState(): ArenaState {
     return {
       ...base,
       ...parsed,
-      // Strip transient blob object URLs on reload
+      // Clear transient blob URLs on reload while preserving filename so UI can restore from IDB or notify user
       matches: parsed.matches.map((m) => ({
         ...m,
         customVideoUrl: undefined,
+        videoNeedsReattach: Boolean(m.videoFileName || m.videoNeedsReattach),
       })),
       votedMatchMap: parsed.votedMatchMap || {},
       rewardClaims: Array.isArray(parsed.rewardClaims) ? parsed.rewardClaims : [],
@@ -1294,6 +1550,7 @@ export function saveArenaState(state: ArenaState): void {
       matches: state.matches.map((m) => ({
         ...m,
         customVideoUrl: undefined,
+        videoNeedsReattach: Boolean(m.videoFileName || m.videoNeedsReattach),
       })),
     };
     window.localStorage.setItem(ARENA_STORAGE_KEY, JSON.stringify(serializable));
