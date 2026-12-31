@@ -29,6 +29,7 @@ from config import (
 )
 from download_models import get_cached_models_status
 from export_pipeline import merge_media_with_ffmpeg, write_srt_file
+from lipsync_pipeline import get_lipsync_status, run_lipsync_pipeline
 from storage import get_storage_status, upload_artifact
 from tts_pipeline import extract_speaker_profile, list_voice_profiles, read_wav_bytes, resample_audio, run_tts_pipeline, save_wav_48khz
 from voice_agent import process_voice_pipeline, transcribe_audio_bytes, translate_text
@@ -241,6 +242,7 @@ def health():
         "target_sample_rate": TARGET_SAMPLE_RATE,
         "models": list(MODEL_REGISTRY.keys()),
         "cached_models": get_cached_models_status(),
+        "lipsync": get_lipsync_status(),
         "storage": get_storage_status(),
     }
 
@@ -597,6 +599,75 @@ async def export_dub(
     except Exception as exc:
         await emit_job_progress(active_job_id, "error", 0, f"Export failed: {exc}")
         raise HTTPException(status_code=500, detail=f"Export failed: {exc}") from exc
+
+
+@app.post("/lip-sync")
+async def lip_sync(
+    request: Request,
+    video: UploadFile = File(..., description="Source video file (MP4/WebM/MOV) whose lips should sync to audio."),
+    audio: UploadFile = File(..., description="Target dubbed/cloned voice audio file (WAV/MP3/WebM)."),
+    engine: str = Form("wav2lip", description="Lip-sync engine: 'wav2lip' (default) or 'sadtalker'."),
+    upscale: str = Form("auto", description="Post-processing: 'auto' (Real-ESRGAN or FFmpeg sharpen) or 'none'."),
+    enhance_face: bool = Form(True, description="Apply face/lip sharpening post-processing."),
+    resize_factor: int = Form(1, description="Wav2Lip resize factor (1=full res, 2=faster)."),
+    job_id: str = Form("", description="Optional job_id for live WebSocket progress streaming."),
+):
+    """AI Lip-Sync pipeline: Wav2Lip / SadTalker -> Real-ESRGAN / FFmpeg sharpen -> high-bitrate MP4."""
+    video_bytes = await video.read()
+    audio_bytes = await audio.read()
+    if not video_bytes or not audio_bytes:
+        raise HTTPException(status_code=400, detail="Both video and audio files are required.")
+
+    active_job_id = job_id.strip() or f"ls_{uuid.uuid4().hex[:10]}"
+    base_url = _public_base_url(request)
+
+    async def _on_ls_progress(stage: str, progress: int, message: str) -> None:
+        await emit_job_progress(active_job_id, stage, progress, message)
+
+    try:
+        await emit_job_progress(active_job_id, "lipsync", 10, "Saving source video and dubbed audio...")
+        video_path = _save_upload_to_disk(video_bytes, video.filename or "source.mp4")
+        audio_path = _save_upload_to_disk(audio_bytes, audio.filename or "dub.wav")
+
+        out_filename = f"lipsync_{uuid.uuid4().hex[:8]}.mp4"
+        out_path = OUTPUTS_DIR / out_filename
+
+        ls_result = await run_lipsync_pipeline(
+            video_path=video_path,
+            audio_path=audio_path,
+            output_mp4=out_path,
+            engine=engine,
+            upscale=upscale,
+            enhance_face=enhance_face,
+            resize_factor=resize_factor,
+            on_progress=_on_ls_progress,
+        )
+
+        upload = upload_artifact(out_path, f"lipsync/{out_filename}", f"{base_url}/outputs/{out_filename}")
+        response: dict[str, Any] = {
+            "status": "lip_synced",
+            "job_id": active_job_id,
+            "video_url": upload["url"],
+            "engine_used": ls_result["engine_used"],
+            "postprocess_used": ls_result["postprocess_used"],
+            "device": ls_result["device"],
+            "storage_backend": upload["storage_backend"],
+            "sample_rate": ls_result["sample_rate"],
+        }
+        if ls_result.get("note"):
+            response["note"] = ls_result["note"]
+
+        await emit_job_progress(
+            active_job_id,
+            "done",
+            100,
+            "High-bitrate lip-synced MP4 ready.",
+            extra={"audio_url": response["video_url"]},
+        )
+        return response
+    except Exception as exc:
+        await emit_job_progress(active_job_id, "error", 0, f"Lip-sync failed: {exc}")
+        raise HTTPException(status_code=500, detail=f"Lip-sync failed: {exc}") from exc
 
 
 @app.post("/translate-dub")

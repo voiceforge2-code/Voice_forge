@@ -12,6 +12,7 @@ export type AiEngineStage =
   | 'separating'
   | 'intent'
   | 'cloning'
+  | 'lipsync'
   | 'exporting'
   | 'done'
   | 'error';
@@ -194,6 +195,47 @@ export async function translateDubViaRest(params: {
   if (!res.ok) {
     const errText = await res.text();
     throw new Error(`AI Engine translate-dub error (${res.status}): ${errText}`);
+  }
+  return res.json();
+}
+
+export async function lipSyncViaRest(params: {
+  video: Blob;
+  videoFilename?: string;
+  audio: Blob;
+  audioFilename?: string;
+  engine?: 'wav2lip' | 'sadtalker';
+  upscale?: 'auto' | 'none';
+  enhanceFace?: boolean;
+  resizeFactor?: number;
+  jobId?: string;
+}): Promise<{
+  status: string;
+  job_id: string;
+  video_url: string;
+  engine_used: string;
+  postprocess_used: string;
+  device: string;
+  storage_backend: string;
+  sample_rate: number;
+  note?: string;
+}> {
+  const form = new FormData();
+  form.append('video', params.video, params.videoFilename || 'source.mp4');
+  form.append('audio', params.audio, params.audioFilename || 'dub.wav');
+  if (params.engine) form.append('engine', params.engine);
+  if (params.upscale) form.append('upscale', params.upscale);
+  if (typeof params.enhanceFace === 'boolean') form.append('enhance_face', String(params.enhanceFace));
+  if (typeof params.resizeFactor === 'number') form.append('resize_factor', String(params.resizeFactor));
+  if (params.jobId) form.append('job_id', params.jobId);
+
+  const res = await fetch(`${getAiEngineHttpBaseUrl()}/lip-sync`, {
+    method: 'POST',
+    body: form,
+  });
+  if (!res.ok) {
+    const errText = await res.text();
+    throw new Error(`AI Engine lip-sync error (${res.status}): ${errText}`);
   }
   return res.json();
 }

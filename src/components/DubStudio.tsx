@@ -23,6 +23,7 @@ import {Tactile3DButton} from './Studio3DControls';
 import {CosmicProcessSimulation, useCosmicSimulation} from './CosmicProcessSimulation';
 import {useAiEngineProgress} from '../hooks/useAiEngineProgress';
 import {AiEngineProgressBar} from './AiEngineProgressBar';
+import {LiveAiDubPipelinePanel} from './LiveAiDubPipelinePanel';
 import {cosmicAudio} from '../utils/cosmicAudioEngine';
 import {CosmicSceneBackdrop} from './CosmicFeatureScenes';
 import {GOOGLE_AI_STUDIO_KEY_URL} from './ByokSettingsModal';
@@ -2302,6 +2303,12 @@ export const DubStudio: React.FC<DubStudioProps> = React.memo(({
           />
 
           <AiEngineProgressBar state={aiEngineWs} onDismiss={aiEngineWs.reset} />
+
+          <LiveAiDubPipelinePanel
+            defaultLanguage={selectedLanguage}
+            defaultDurationSec={totalSceneDuration}
+            onTrackJob={(jobId) => aiEngineWs.connectAndSubscribe(jobId)}
+          />
 
           {/* Voice-Over Timing Cue Bar */}
           <div className="space-y-1.5">

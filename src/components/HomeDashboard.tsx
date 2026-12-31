@@ -17,6 +17,7 @@ import {
 } from '../utils/i18n';
 import {getXpRankTitle, type StoredRecordingEntry, type WorkspaceMode} from '../utils/gateAndStorage';
 import {BeginnerPracticePlanner} from './BeginnerPracticePlanner';
+import {BeginnerVoiceoverStudio} from './BeginnerVoiceoverStudio';
 import {PracticeVoiceCloneStudio} from './PracticeVoiceCloneStudio';
 import {BeginnerExportStudio} from './BeginnerExportStudio';
 import {getCardTypography, getPageTypography, type CardTypographyTokens} from '../utils/cosmicTypography';
@@ -408,6 +409,8 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = React.memo(({
             hasByokKey={hasByokKey}
             onLaunchExercise={onLaunchChallenge}
           />
+
+          <BeginnerVoiceoverStudio dubLanguage={dubLanguage} />
 
           {onSaveRecording && onAutoDubVideoReady && onOpenSettings && (
             <PracticeVoiceCloneStudio
