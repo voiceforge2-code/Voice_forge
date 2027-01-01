@@ -16,15 +16,23 @@ import {
 } from 'lucide-react';
 import {
   LiveAudioChunkStreamer,
+  cloneVoiceProfileViaRest,
+  convertVoiceRvcViaRest,
   denoiseAudioViaRest,
   exportDubViaRest,
   generateMusicViaRest,
+  getAiEngineApiToken,
   getAiEngineHttpBaseUrl,
   lipSyncViaRest,
+  listRvcModelsViaRest,
   replaceAudioViaRest,
+  saveAiEngineApiToken,
   separateStemsViaRest,
+  synthesizeVoiceViaRest,
   translateDubViaRest,
+  uploadRvcModelViaRest,
   type LiveDubChunkResult,
+  type RvcModelOption,
 } from '../services/aiEngineWs';
 
 interface LiveAiDubPipelinePanelProps {
@@ -34,7 +42,7 @@ interface LiveAiDubPipelinePanelProps {
   onTrackJob?: (jobId: string) => void;
 }
 
-type PipelineTab = 'live-stream' | 'translate-dub' | 'master-export' | 'lip-sync' | 'stems-music';
+type PipelineTab = 'live-stream' | 'translate-dub' | 'master-export' | 'lip-sync' | 'stems-music' | 'xtts-rvc';
 
 interface SavedVoiceOption {
   voice_id: string;
@@ -62,6 +70,7 @@ export const LiveAiDubPipelinePanel: React.FC<LiveAiDubPipelinePanelProps> = ({
   const [translateFile, setTranslateFile] = useState<File | null>(null);
   const [savedVoices, setSavedVoices] = useState<SavedVoiceOption[]>([]);
   const [selectedVoiceId, setSelectedVoiceId] = useState('');
+  const [selectedTtsModel, setSelectedTtsModel] = useState<'auto' | 'xtts_v2' | 'gemini' | 'qwen3' | 'local'>('auto');
   const [isTranslatingDub, setIsTranslatingDub] = useState(false);
   const [translateResult, setTranslateResult] = useState<{
     transcription: string;
@@ -119,6 +128,43 @@ export const LiveAiDubPipelinePanel: React.FC<LiveAiDubPipelinePanelProps> = ({
     stems?: Record<string, string>;
   } | null>(null);
 
+  // XTTS v2 Voice Cloning & RVC Voice Conversion state
+  const [cloneRefFile, setCloneRefFile] = useState<File | null>(null);
+  const [cloneVoiceName, setCloneVoiceName] = useState('My Custom Voice');
+  const [isCloningVoice, setIsCloningVoice] = useState(false);
+  const [xttsText, setXttsText] = useState('Namaste! VoiceForge XTTS v2 aapki aawaz me bol sakta hai.');
+  const [xttsLanguage, setXttsLanguage] = useState(defaultLanguage || 'Hindi');
+  const [isSynthesizingXtts, setIsSynthesizingXtts] = useState(false);
+  const [xttsError, setXttsError] = useState('');
+  const [xttsResult, setXttsResult] = useState<{
+    wav_url: string;
+    backend_used: string;
+    duration_sec: number;
+    fallback_reason?: string | null;
+  } | null>(null);
+
+  const [rvcModels, setRvcModels] = useState<RvcModelOption[]>([]);
+  const [rvcBackendLabel, setRvcBackendLabel] = useState('');
+  const [rvcModelId, setRvcModelId] = useState('');
+  const [rvcApiToken, setRvcApiToken] = useState(() => getAiEngineApiToken());
+  const [showRvcUpload, setShowRvcUpload] = useState(false);
+  const [rvcPthFile, setRvcPthFile] = useState<File | null>(null);
+  const [rvcIndexFile, setRvcIndexFile] = useState<File | null>(null);
+  const [rvcUploadName, setRvcUploadName] = useState('Character Voice');
+  const [isUploadingRvc, setIsUploadingRvc] = useState(false);
+  const [rvcSourceFile, setRvcSourceFile] = useState<File | null>(null);
+  const [rvcPitchShift, setRvcPitchShift] = useState(0);
+  const [rvcF0Method, setRvcF0Method] = useState<'rmvpe' | 'crepe' | 'harvest' | 'pm'>('rmvpe');
+  const [rvcIndexRate, setRvcIndexRate] = useState(0.65);
+  const [isConvertingRvc, setIsConvertingRvc] = useState(false);
+  const [rvcError, setRvcError] = useState('');
+  const [rvcResult, setRvcResult] = useState<{
+    audio_url: string;
+    backend_used: string;
+    rvc_ms: number;
+    note?: string | null;
+  } | null>(null);
+
   useEffect(() => {
     setExpanded(defaultExpanded);
   }, [defaultExpanded]);
@@ -146,9 +192,25 @@ export const LiveAiDubPipelinePanel: React.FC<LiveAiDubPipelinePanelProps> = ({
     }
   };
 
+  const loadRvcModels = async () => {
+    try {
+      const data = await listRvcModelsViaRest();
+      setRvcModels(data.models || []);
+      setRvcBackendLabel(data.status?.active_backend || '');
+      if (!rvcModelId && data.models?.length > 0) {
+        setRvcModelId(data.models[0].model_id);
+      }
+    } catch {
+      // Backend may be offline in pure-local browser mode
+    }
+  };
+
   useEffect(() => {
-    if (expanded && activeTab === 'translate-dub' && savedVoices.length === 0) {
+    if (expanded && (activeTab === 'translate-dub' || activeTab === 'xtts-rvc') && savedVoices.length === 0) {
       void loadSavedVoices();
+    }
+    if (expanded && activeTab === 'xtts-rvc') {
+      void loadRvcModels();
     }
   }, [expanded, activeTab, savedVoices.length]);
 
@@ -177,7 +239,7 @@ export const LiveAiDubPipelinePanel: React.FC<LiveAiDubPipelinePanelProps> = ({
                 id: `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
                 src: evt.transcription || '',
                 translated: evt.translated_text || '',
-                backend: evt.translator_backend || 'ai-engine',
+                backend: evt.translator_backend || 'studio',
               },
               ...prev.slice(0, 14),
             ]);
@@ -205,6 +267,7 @@ export const LiveAiDubPipelinePanel: React.FC<LiveAiDubPipelinePanelProps> = ({
         filename: translateFile.name,
         targetLanguage,
         voiceId: selectedVoiceId || undefined,
+        model: selectedTtsModel,
         jobId,
       });
       setTranslateResult({
@@ -407,6 +470,107 @@ export const LiveAiDubPipelinePanel: React.FC<LiveAiDubPipelinePanelProps> = ({
     }
   };
 
+  const handleCloneReferenceVoice = async () => {
+    if (!cloneRefFile) return;
+    setIsCloningVoice(true);
+    setXttsError('');
+    try {
+      const res = await cloneVoiceProfileViaRest({
+        file: cloneRefFile,
+        filename: cloneRefFile.name,
+        voiceName: cloneVoiceName.trim() || 'Custom Voice',
+      });
+      await loadSavedVoices();
+      setSelectedVoiceId(res.profile.voice_id);
+      setCloneRefFile(null);
+    } catch (err) {
+      setXttsError(err instanceof Error ? err.message : 'Reference voice cloning failed.');
+    } finally {
+      setIsCloningVoice(false);
+    }
+  };
+
+  const handleSynthesizeXtts = async () => {
+    if (!selectedVoiceId || !xttsText.trim()) return;
+    setIsSynthesizingXtts(true);
+    setXttsError('');
+    setXttsResult(null);
+    try {
+      const res = await synthesizeVoiceViaRest({
+        text: xttsText.trim(),
+        voiceId: selectedVoiceId,
+        model: 'xtts_v2',
+        language: xttsLanguage,
+      });
+      setXttsResult({
+        wav_url: res.wav_url,
+        backend_used: res.backend_used,
+        duration_sec: res.duration_sec,
+        fallback_reason: res.fallback_reason,
+      });
+    } catch (err) {
+      setXttsError(err instanceof Error ? err.message : 'XTTS v2 synthesis failed.');
+    } finally {
+      setIsSynthesizingXtts(false);
+    }
+  };
+
+  const handleUploadRvcModel = async () => {
+    if (!rvcPthFile) return;
+    setIsUploadingRvc(true);
+    setRvcError('');
+    try {
+      const res = await uploadRvcModelViaRest({
+        pthFile: rvcPthFile,
+        pthFilename: rvcPthFile.name,
+        indexFile: rvcIndexFile,
+        indexFilename: rvcIndexFile?.name,
+        modelName: rvcUploadName.trim() || 'Custom RVC Voice',
+        apiToken: rvcApiToken,
+      });
+      await loadRvcModels();
+      setRvcModelId(res.model.model_id);
+      setRvcPthFile(null);
+      setRvcIndexFile(null);
+      setShowRvcUpload(false);
+    } catch (err) {
+      setRvcError(err instanceof Error ? err.message : 'Failed to upload RVC model.');
+    } finally {
+      setIsUploadingRvc(false);
+    }
+  };
+
+  const handleConvertRvc = async () => {
+    if (!rvcSourceFile) return;
+    setIsConvertingRvc(true);
+    setRvcError('');
+    setRvcResult(null);
+    const jobId = `rvc_${Date.now().toString(36)}`;
+    onTrackJob?.(jobId);
+    try {
+      const res = await convertVoiceRvcViaRest({
+        file: rvcSourceFile,
+        filename: rvcSourceFile.name,
+        modelId: rvcModelId || undefined,
+        pitchShift: rvcPitchShift,
+        f0Method: rvcF0Method,
+        indexRate: rvcIndexRate,
+        jobId,
+        apiToken: rvcApiToken,
+      });
+      setRvcResult({
+        audio_url: res.audio_url,
+        backend_used: res.backend_used,
+        rvc_ms: res.rvc_ms,
+        note: res.note,
+      });
+    } catch (err) {
+      setRvcError(err instanceof Error ? err.message : 'RVC voice conversion failed.');
+    } finally {
+      setIsConvertingRvc(false);
+    }
+  };
+
   return (
     <div className="rounded-xl border border-indigo-500/30 bg-slate-900/75 backdrop-blur-md overflow-hidden">
       <button
@@ -421,7 +585,7 @@ export const LiveAiDubPipelinePanel: React.FC<LiveAiDubPipelinePanelProps> = ({
               AI Engine Pipeline — Live Stream, Translate &amp; Master Export
             </div>
             <div className="text-[11px] text-slate-400">
-              2–5s Mic Chunks (WSS) • Whisper + LLM Translation • FFmpeg BGM Merge + Timing Sync + SRT
+              2–5s Mic Chunks • Live Speech Translation • Studio Audio Merge + Timing Sync + SRT
             </div>
           </div>
         </div>
@@ -496,6 +660,18 @@ export const LiveAiDubPipelinePanel: React.FC<LiveAiDubPipelinePanelProps> = ({
               <Music2 className="w-3.5 h-3.5" />
               <span>5. Stems, Denoise &amp; AI Music</span>
             </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('xtts-rvc')}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                activeTab === 'xtts-rvc'
+                  ? 'bg-indigo-600 text-white'
+                  : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+              }`}
+            >
+              <Mic className="w-3.5 h-3.5" />
+              <span>6. XTTS v2 &amp; RVC Voice</span>
+            </button>
           </div>
 
           {/* Tab 1: Live Mic Chunk Streamer */}
@@ -559,7 +735,7 @@ export const LiveAiDubPipelinePanel: React.FC<LiveAiDubPipelinePanelProps> = ({
           {/* Tab 2: Translate & Voice-Clone Dub */}
           {activeTab === 'translate-dub' && (
             <div className="space-y-3">
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
                 <label className="text-xs text-slate-300 space-y-1">
                   <span>Audio / Video Clip</span>
                   <input
@@ -591,6 +767,20 @@ export const LiveAiDubPipelinePanel: React.FC<LiveAiDubPipelinePanelProps> = ({
                         {v.name} ({v.voice_id})
                       </option>
                     ))}
+                  </select>
+                </label>
+                <label className="text-xs text-slate-300 space-y-1">
+                  <span>TTS Model</span>
+                  <select
+                    value={selectedTtsModel}
+                    onChange={(e) => setSelectedTtsModel(e.target.value as 'auto' | 'xtts_v2' | 'gemini' | 'qwen3' | 'local')}
+                    className="w-full rounded-lg bg-slate-950 border border-slate-700 px-2.5 py-1.5 text-xs text-slate-100"
+                  >
+                    <option value="auto">Auto (Best Available)</option>
+                    <option value="xtts_v2">XTTS v2 (Zero-Shot Clone)</option>
+                    <option value="gemini">Gemini 3.8 TTS (Cloud)</option>
+                    <option value="qwen3">Qwen3-TTS 1.7B (Cloud)</option>
+                    <option value="local">Local CPU Fallback</option>
                   </select>
                 </label>
               </div>
@@ -845,7 +1035,7 @@ export const LiveAiDubPipelinePanel: React.FC<LiveAiDubPipelinePanelProps> = ({
             <div className="space-y-3">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <label className="text-xs text-slate-300 space-y-1">
-                  <span>Audio / Video File (Demucs v4 + Denoise)</span>
+                  <span>Audio / Video File (Vocal Isolation + Noise Cleanup)</span>
                   <input
                     type="file"
                     accept="audio/*,video/*"
@@ -895,6 +1085,7 @@ export const LiveAiDubPipelinePanel: React.FC<LiveAiDubPipelinePanelProps> = ({
               <div className="flex flex-wrap gap-2">
                 <button
                   type="button"
+                  data-guide="ai-separate-btn"
                   disabled={!smMediaFile || isSmBusy}
                   onClick={() => void handleRunStemsSplit()}
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-xs font-semibold text-white"
@@ -973,6 +1164,289 @@ export const LiveAiDubPipelinePanel: React.FC<LiveAiDubPipelinePanelProps> = ({
                   )}
                 </div>
               )}
+            </div>
+          )}
+
+          {/* Tab 6: XTTS v2 Zero-Shot Voice Cloning & RVC Voice Conversion */}
+          {activeTab === 'xtts-rvc' && (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+              {/* Card A: XTTS v2 Zero-Shot Multilingual Voice Cloning */}
+              <div className="rounded-lg border border-indigo-500/30 bg-slate-950/70 p-3 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <div className="text-xs font-semibold text-indigo-200">
+                    Coqui XTTS v2 — Zero-Shot Voice Clone (17 Languages)
+                  </div>
+                  <span className="text-[10px] text-slate-400">Lazy GPU/CPU</span>
+                </div>
+
+                <div className="rounded-lg border border-slate-800 bg-slate-900/60 p-2.5 space-y-2">
+                  <div className="text-[11px] font-medium text-slate-300">1. Add 5–15s Reference Voice</div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <input
+                      type="text"
+                      value={cloneVoiceName}
+                      onChange={(e) => setCloneVoiceName(e.target.value)}
+                      placeholder="Voice name..."
+                      className="rounded-lg bg-slate-950 border border-slate-700 px-2.5 py-1.5 text-xs text-slate-100"
+                    />
+                    <input
+                      type="file"
+                      accept="audio/*,video/*"
+                      onChange={(e) => setCloneRefFile(e.target.files?.[0] || null)}
+                      className="text-[11px] text-slate-300 file:mr-2 file:py-1 file:px-2 file:rounded file:border-0 file:bg-slate-800 file:text-slate-200"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    disabled={!cloneRefFile || isCloningVoice}
+                    onClick={() => void handleCloneReferenceVoice()}
+                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded bg-slate-700 hover:bg-slate-600 disabled:opacity-50 text-[11px] font-semibold text-white"
+                  >
+                    {isCloningVoice ? <Loader2 className="w-3 h-3 animate-spin" /> : <Mic className="w-3 h-3" />}
+                    <span>{isCloningVoice ? 'Saving Profile...' : 'Save Reference Voice'}</span>
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <label className="text-[11px] text-slate-300 space-y-1">
+                    <span>Voice Profile</span>
+                    <select
+                      value={selectedVoiceId}
+                      onChange={(e) => setSelectedVoiceId(e.target.value)}
+                      className="w-full rounded-lg bg-slate-950 border border-slate-700 px-2 py-1.5 text-xs text-slate-100"
+                    >
+                      <option value="">Select saved voice...</option>
+                      {savedVoices.map((v) => (
+                        <option key={v.voice_id} value={v.voice_id}>
+                          {v.name} ({v.voice_id})
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="text-[11px] text-slate-300 space-y-1">
+                    <span>Target Language</span>
+                    <input
+                      type="text"
+                      value={xttsLanguage}
+                      onChange={(e) => setXttsLanguage(e.target.value)}
+                      placeholder="Hindi, English, Japanese..."
+                      className="w-full rounded-lg bg-slate-950 border border-slate-700 px-2 py-1.5 text-xs text-slate-100"
+                    />
+                  </label>
+                </div>
+
+                <textarea
+                  rows={2}
+                  value={xttsText}
+                  onChange={(e) => setXttsText(e.target.value)}
+                  placeholder="Enter dialogue to clone and speak..."
+                  className="w-full rounded-lg bg-slate-950 border border-slate-700 p-2 text-xs text-slate-100"
+                />
+
+                <button
+                  type="button"
+                  disabled={!selectedVoiceId || !xttsText.trim() || isSynthesizingXtts}
+                  onClick={() => void handleSynthesizeXtts()}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-xs font-semibold text-white"
+                >
+                  {isSynthesizingXtts ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
+                  <span>{isSynthesizingXtts ? 'Synthesizing XTTS v2...' : 'Synthesize with XTTS v2'}</span>
+                </button>
+
+                {xttsError && <p className="text-xs text-rose-400">{xttsError}</p>}
+
+                {xttsResult && (
+                  <div className="rounded-lg bg-slate-900 border border-slate-800 p-2.5 space-y-1.5 text-xs">
+                    <div className="flex items-center justify-between text-[11px]">
+                      <span className="text-emerald-300 font-medium">
+                        Backend: {xttsResult.backend_used} • {xttsResult.duration_sec}s
+                      </span>
+                      <a href={xttsResult.wav_url} target="_blank" rel="noreferrer" className="text-indigo-300 hover:underline">
+                        Download WAV
+                      </a>
+                    </div>
+                    {xttsResult.fallback_reason && (
+                      <p className="text-[11px] text-amber-300">{xttsResult.fallback_reason}</p>
+                    )}
+                    <audio controls src={xttsResult.wav_url} className="w-full h-8" />
+                  </div>
+                )}
+              </div>
+
+              {/* Card B: RVC Voice Conversion (.pth + .index) */}
+              <div className="rounded-lg border border-emerald-500/30 bg-slate-950/70 p-3 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="text-xs font-semibold text-emerald-200">
+                    RVC — Voice-to-Voice Conversion (.pth / .index)
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowRvcUpload((v) => !v)}
+                    className="text-[11px] px-2 py-0.5 rounded border border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/15"
+                  >
+                    {showRvcUpload ? 'Close Upload' : '+ Upload .pth'}
+                  </button>
+                </div>
+
+                <div className="flex flex-col sm:flex-row sm:items-center gap-2 text-[11px]">
+                  <label className="flex-1 space-y-1 text-slate-400">
+                    <span>Studio Server API Token (required when server auth is enabled)</span>
+                    <input
+                      type="password"
+                      value={rvcApiToken}
+                      onChange={(e) => {
+                        setRvcApiToken(e.target.value);
+                        saveAiEngineApiToken(e.target.value);
+                      }}
+                      placeholder="Paste Colab AI_ENGINE_API_TOKEN (session only)..."
+                      className="w-full rounded bg-slate-950 border border-slate-700 px-2 py-1 text-xs text-slate-100"
+                    />
+                  </label>
+                  <div className="text-[10px] text-slate-400 sm:pt-4 whitespace-nowrap">
+                    Max: .pth 150 MB · .index 100 MB · audio 25 MB
+                  </div>
+                </div>
+
+                {showRvcUpload && (
+                  <div className="rounded-lg border border-emerald-500/25 bg-slate-900/70 p-2.5 space-y-2 text-[11px]">
+                    <input
+                      type="text"
+                      value={rvcUploadName}
+                      onChange={(e) => setRvcUploadName(e.target.value)}
+                      placeholder="Model display name..."
+                      className="w-full rounded bg-slate-950 border border-slate-700 px-2 py-1 text-xs text-slate-100"
+                    />
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      <label className="space-y-1 text-slate-300">
+                        <span>Model (.pth required)</span>
+                        <input
+                          type="file"
+                          accept=".pth"
+                          onChange={(e) => setRvcPthFile(e.target.files?.[0] || null)}
+                          className="w-full text-[10px] file:mr-1 file:py-0.5 file:px-1.5 file:rounded file:border-0 file:bg-slate-800 file:text-slate-200"
+                        />
+                      </label>
+                      <label className="space-y-1 text-slate-300">
+                        <span>Index (.index optional)</span>
+                        <input
+                          type="file"
+                          accept=".index"
+                          onChange={(e) => setRvcIndexFile(e.target.files?.[0] || null)}
+                          className="w-full text-[10px] file:mr-1 file:py-0.5 file:px-1.5 file:rounded file:border-0 file:bg-slate-800 file:text-slate-200"
+                        />
+                      </label>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={!rvcPthFile || isUploadingRvc}
+                      onClick={() => void handleUploadRvcModel()}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-semibold"
+                    >
+                      {isUploadingRvc ? <Loader2 className="w-3 h-3 animate-spin" /> : <Download className="w-3 h-3" />}
+                      <span>{isUploadingRvc ? 'Uploading...' : 'Save RVC Model'}</span>
+                    </button>
+                  </div>
+                )}
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <label className="text-[11px] text-slate-300 space-y-1">
+                    <span>Source Vocal Audio / Video</span>
+                    <input
+                      type="file"
+                      accept="audio/*,video/*"
+                      onChange={(e) => setRvcSourceFile(e.target.files?.[0] || null)}
+                      className="w-full text-[11px] text-slate-300 file:mr-2 file:py-1 file:px-2 file:rounded file:border-0 file:bg-slate-800 file:text-slate-200"
+                    />
+                  </label>
+                  <label className="text-[11px] text-slate-300 space-y-1">
+                    <span>RVC Model ({rvcBackendLabel || 'fallback preview'})</span>
+                    <select
+                      value={rvcModelId}
+                      onChange={(e) => setRvcModelId(e.target.value)}
+                      className="w-full rounded-lg bg-slate-950 border border-slate-700 px-2 py-1.5 text-xs text-slate-100"
+                    >
+                      {rvcModels.length === 0 ? (
+                        <option value="">No .pth uploaded (FFmpeg pitch preview)</option>
+                      ) : (
+                        rvcModels.map((m) => (
+                          <option key={m.model_id} value={m.model_id}>
+                            {m.name} ({m.size_mb} MB{m.has_index ? ' + index' : ''})
+                          </option>
+                        ))
+                      )}
+                    </select>
+                  </label>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 items-center text-[11px] text-slate-300">
+                  <label className="space-y-1">
+                    <span>Pitch: {rvcPitchShift > 0 ? `+${rvcPitchShift}` : rvcPitchShift} st</span>
+                    <input
+                      type="range"
+                      min={-12}
+                      max={12}
+                      step={1}
+                      value={rvcPitchShift}
+                      onChange={(e) => setRvcPitchShift(Number(e.target.value))}
+                      className="w-full accent-emerald-500"
+                    />
+                  </label>
+                  <label className="space-y-1">
+                    <span>F0 Method</span>
+                    <select
+                      value={rvcF0Method}
+                      onChange={(e) => setRvcF0Method(e.target.value as 'rmvpe' | 'crepe' | 'harvest' | 'pm')}
+                      className="w-full rounded bg-slate-950 border border-slate-700 px-2 py-1 text-xs text-slate-100"
+                    >
+                      <option value="rmvpe">rmvpe (Best)</option>
+                      <option value="crepe">crepe</option>
+                      <option value="harvest">harvest</option>
+                      <option value="pm">pm (Fast)</option>
+                    </select>
+                  </label>
+                  <label className="space-y-1">
+                    <span>Index Rate: {rvcIndexRate.toFixed(2)}</span>
+                    <input
+                      type="range"
+                      min={0}
+                      max={1}
+                      step={0.05}
+                      value={rvcIndexRate}
+                      onChange={(e) => setRvcIndexRate(Number(e.target.value))}
+                      className="w-full accent-indigo-500"
+                    />
+                  </label>
+                </div>
+
+                <button
+                  type="button"
+                  disabled={!rvcSourceFile || isConvertingRvc}
+                  onClick={() => void handleConvertRvc()}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-xs font-semibold text-white"
+                >
+                  {isConvertingRvc ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Volume2 className="w-3.5 h-3.5" />}
+                  <span>{isConvertingRvc ? 'Converting Voice...' : 'Convert Voice (RVC)'}</span>
+                </button>
+
+                {rvcError && <p className="text-xs text-rose-400">{rvcError}</p>}
+
+                {rvcResult && (
+                  <div className="rounded-lg bg-slate-900 border border-slate-800 p-2.5 space-y-1.5 text-xs">
+                    <div className="flex items-center justify-between text-[11px]">
+                      <span className="text-emerald-300 font-medium">
+                        Backend: {rvcResult.backend_used} ({rvcResult.rvc_ms}ms)
+                      </span>
+                      <a href={rvcResult.audio_url} target="_blank" rel="noreferrer" className="text-emerald-300 hover:underline">
+                        Download WAV
+                      </a>
+                    </div>
+                    {rvcResult.note && (
+                      <p className="text-[11px] text-amber-300">{rvcResult.note}</p>
+                    )}
+                    <audio controls src={rvcResult.audio_url} className="w-full h-8" />
+                  </div>
+                )}
+              </div>
             </div>
           )}
         </div>

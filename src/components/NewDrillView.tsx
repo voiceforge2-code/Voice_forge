@@ -22,6 +22,7 @@ import {
 } from '../utils/i18n';
 import {getCardTypography, getPageTypography, type CardTypographyTokens} from '../utils/cosmicTypography';
 import {ByokBanner} from './ByokBanner';
+import {SimpleStepStrip} from './SimplePageGuide';
 import {
   InteractionVfxLayer,
   Orbital3DIcon,
@@ -226,7 +227,14 @@ export const NewDrillView: React.FC<NewDrillViewProps> = React.memo(({
   };
 
   return (
-    <div className="max-w-4xl mx-auto space-y-8">
+    <div className="max-w-4xl mx-auto space-y-6">
+      <SimpleStepStrip
+        steps={[
+          {num: 1, label: 'Pick Style & Language', active: true},
+          {num: 2, label: 'Generate or Paste Script'},
+          {num: 3, label: 'Start Recording'},
+        ]}
+      />
       <div className="space-y-2">
         <h1 className={`${pageTypo.pageHeroClass} text-[clamp(1.65rem,4.8vw,2.25rem)] font-bold leading-tight`}>{t.newDrillHeading}</h1>
         <p className={`${pageTypo.bodyClass} text-base leading-relaxed`}>

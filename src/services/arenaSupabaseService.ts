@@ -110,7 +110,7 @@ export async function probeOnlineArenaStatus(): Promise<OnlineArenaProbeResult> 
     return {
       configured: false,
       schemaReady: false,
-      reason: 'Supabase env vars (VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY) are not configured on this build.',
+      reason: 'Supabase env vars (VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY or VITE_SUPABASE_PUBLISHABLE_KEY) are not configured on this build.',
     };
   }
   try {

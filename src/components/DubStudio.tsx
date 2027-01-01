@@ -25,6 +25,7 @@ import {useAiEngineProgress} from '../hooks/useAiEngineProgress';
 import {AiEngineProgressBar} from './AiEngineProgressBar';
 import {LiveAiDubPipelinePanel} from './LiveAiDubPipelinePanel';
 import {SharedDubbingToolkit} from './SharedDubbingToolkit';
+import {SimpleDisclosureSection, SimpleStepStrip} from './SimplePageGuide';
 import {cosmicAudio} from '../utils/cosmicAudioEngine';
 import {CosmicSceneBackdrop} from './CosmicFeatureScenes';
 import {GOOGLE_AI_STUDIO_KEY_URL} from './ByokSettingsModal';
@@ -2089,6 +2090,15 @@ export const DubStudio: React.FC<DubStudioProps> = React.memo(({
       )}
 
       {/* Headphones Recommendation Banner */}
+      <SimpleStepStrip
+        steps={[
+          {num: 1, label: 'Pick Scene or Upload Video', active: sceneMode === 'ai-scene' && !activeTake},
+          {num: 2, label: 'Record Your Voice', hint: 'mic below', active: isRecording || Boolean(activeTake)},
+          {num: 3, label: 'Polish Audio & Get AI Score'},
+        ]}
+        modeHint={workspaceMode === 'pro' ? 'Studio Mode' : 'Practice Mode · Simple view'}
+      />
+
       <div data-cosmic-theme="cyan-wave" className="flex items-center gap-2.5 rounded-lg border border-white/[0.08] vf-cosmic-subcard px-4 py-2.5 text-xs">
         <CosmicSceneBackdrop variant="studio_headphone_field" />
         <div className="vf-text-plate-compact flex items-center gap-2.5 w-full">
@@ -3056,58 +3066,79 @@ export const DubStudio: React.FC<DubStudioProps> = React.memo(({
       </section>
 
       {/* Real-Time Pitch, Frequency & Waveform Graph */}
-      <LiveTelemetryCanvas
-        uiLanguage={uiLanguage}
-        isRecording={isRecording}
-        telemetryRef={telemetryRef}
-        uiSnapshot={telemetrySnapshot}
-        targetPitchMinHz={genre.targetPitchMinHz}
-        targetPitchMaxHz={genre.targetPitchMaxHz}
-      />
+      <SimpleDisclosureSection
+        title="Live Pitch & Waveform Meter"
+        subtitle="See your pitch stability, volume level, and vocal range while recording."
+        badge="Meter"
+        defaultOpen={workspaceMode === 'pro'}
+      >
+        <LiveTelemetryCanvas
+          uiLanguage={uiLanguage}
+          isRecording={isRecording}
+          telemetryRef={telemetryRef}
+          uiSnapshot={telemetrySnapshot}
+          targetPitchMinHz={genre.targetPitchMinHz}
+          targetPitchMaxHz={genre.targetPitchMaxHz}
+        />
+      </SimpleDisclosureSection>
 
-      {/* Built-in Pro Voice & Audio Editing Studio + CapCut-style Stem Separator */}
-      <ProAudioEditor
-        uiLanguage={uiLanguage}
-        take={activeTake}
-        availableTakes={takes}
-        onSelectTakeId={handleSelectTake}
-        onSendToVideoEditor={onSendToVideoEditor}
-        onRequestImportAudio={() => audioImportRef.current?.click()}
-        isHydratingTakes={recordingsLoading}
-        defaultPresetId={genre.defaultFxPreset}
-        videoElement={videoRef.current}
-        hasCustomVideo={sceneMode === 'custom-video' && Boolean(videoUrl)}
-        backingAudioBuffer={backingAudioBuffer}
-        originalVideoMixPct={originalAudioMixPct}
-        onChangeOriginalVideoMix={setOriginalAudioMixPct}
-        onUpdateTakeBuffer={handleUpdateTakeBuffer}
-        onAwardXp={onAwardXp}
-        recommendedFxUpdate={recommendedFxUpdate}
-        onAiTailorFx={() => void handleAiTailorScriptAndFx()}
-        isAiTailoringFx={isTailoringFx}
-        canRunAiTailor={hasByokKey}
-      />
+      {/* Built-in Pro Voice & Audio Editing Studio + Stem Separator */}
+      <SimpleDisclosureSection
+        title="Voice Effects, Trimmer & Stem Separator"
+        subtitle="Trim pauses, tune pitch/EQ/compression, or separate vocals from background music."
+        badge="Audio Tools"
+        defaultOpen={workspaceMode === 'pro'}
+      >
+        <ProAudioEditor
+          uiLanguage={uiLanguage}
+          take={activeTake}
+          availableTakes={takes}
+          onSelectTakeId={handleSelectTake}
+          onSendToVideoEditor={onSendToVideoEditor}
+          onRequestImportAudio={() => audioImportRef.current?.click()}
+          isHydratingTakes={recordingsLoading}
+          defaultPresetId={genre.defaultFxPreset}
+          videoElement={videoRef.current}
+          hasCustomVideo={sceneMode === 'custom-video' && Boolean(videoUrl)}
+          backingAudioBuffer={backingAudioBuffer}
+          originalVideoMixPct={originalAudioMixPct}
+          onChangeOriginalVideoMix={setOriginalAudioMixPct}
+          onUpdateTakeBuffer={handleUpdateTakeBuffer}
+          onAwardXp={onAwardXp}
+          recommendedFxUpdate={recommendedFxUpdate}
+          onAiTailorFx={() => void handleAiTailorScriptAndFx()}
+          isAiTailoringFx={isTailoringFx}
+          canRunAiTailor={hasByokKey}
+        />
+      </SimpleDisclosureSection>
 
       {/* Personal AI Coach + AI Voice Demonstration Mode */}
-      <AICoachPanel
-        uiLanguage={uiLanguage}
-        scriptText={fullScriptText}
-        language={selectedLanguage}
-        genreId={selectedGenreId}
-        analysis={analysis}
-        isAnalyzing={isAnalyzing}
-        analysisError={analysisError}
-        onRunAnalysis={handleTriggerAiAnalysis}
-        onRetryAnalysis={handleTriggerAiAnalysis}
-        hasRecordedTake={Boolean(activeTake)}
-        activeTake={activeTake}
-        previousTake={previousTake}
-        acousticDiagnostics={activeDiagnostics}
-        previousDiagnostics={previousDiagnostics}
-        hasByokKey={hasByokKey}
-        onSaveByokKey={onSaveByokKey}
-        onOpenSettings={onOpenSettings}
-      />
+      <SimpleDisclosureSection
+        title="AI Voice Coach & Scoring"
+        subtitle="Analyze your take for cracks, pacing, breath support, and delivery coaching."
+        badge={analysis ? 'Scored' : 'Optional'}
+        defaultOpen={Boolean(analysis)}
+      >
+        <AICoachPanel
+          uiLanguage={uiLanguage}
+          scriptText={fullScriptText}
+          language={selectedLanguage}
+          genreId={selectedGenreId}
+          analysis={analysis}
+          isAnalyzing={isAnalyzing}
+          analysisError={analysisError}
+          onRunAnalysis={handleTriggerAiAnalysis}
+          onRetryAnalysis={handleTriggerAiAnalysis}
+          hasRecordedTake={Boolean(activeTake)}
+          activeTake={activeTake}
+          previousTake={previousTake}
+          acousticDiagnostics={activeDiagnostics}
+          previousDiagnostics={previousDiagnostics}
+          hasByokKey={hasByokKey}
+          onSaveByokKey={onSaveByokKey}
+          onOpenSettings={onOpenSettings}
+        />
+      </SimpleDisclosureSection>
     </div>
   );
 });

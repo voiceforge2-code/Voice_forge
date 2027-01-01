@@ -1,0 +1,12 @@
+# Optional GPU Voice Cloning & Voice Conversion Models for VoiceForge AI Engine
+# Keep these separate from requirements.txt so base local/Docker installs stay fast and conflict-free.
+# Recommended on Google Colab T4 GPU (see colab_deploy.ipynb Cell 4c) or a dedicated Python 3.10/3.11 venv:
+#
+#   pip install -r ai-engine/requirements-voice-models.txt
+#
+# 1. Coqui XTTS v2 (Zero-Shot Multilingual Voice Cloning across 17 languages)
+coqui-tts
+#
+# 2. RVC (Retrieval-based Voice Conversion using custom .pth + .index models)
+# Note: rvc-python may require matching torch/numpy versions on older Python builds.
+rvc-python

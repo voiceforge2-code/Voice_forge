@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import importlib.util
 import os
 from dataclasses import dataclass
 from pathlib import Path
@@ -13,8 +14,20 @@ VOICES_DIR = BASE_DIR / "voices"
 OUTPUTS_DIR = BASE_DIR / "outputs"
 SEPARATED_DIR = BASE_DIR / "separated"
 MODELS_DIR = BASE_DIR / "models"
+_env_rvc_dir = os.getenv("RVC_MODELS_DIR", "").strip()
+RVC_MODELS_DIR = Path(_env_rvc_dir).expanduser() if _env_rvc_dir else (MODELS_DIR / "rvc")
 
-for _d in (UPLOADS_DIR, VOICES_DIR, OUTPUTS_DIR, SEPARATED_DIR):
+# Upload size limits (MB) and optional API token for RVC endpoints
+MAX_RVC_PTH_MB = max(1, int(os.getenv("MAX_RVC_PTH_MB", "150")))
+MAX_RVC_INDEX_MB = max(1, int(os.getenv("MAX_RVC_INDEX_MB", "100")))
+MAX_RVC_AUDIO_MB = max(1, int(os.getenv("MAX_RVC_AUDIO_MB", "25")))
+
+
+def get_ai_engine_api_token() -> str:
+    """Return optional bearer / X-API-Key token protecting RVC upload & conversion routes."""
+    return os.getenv("AI_ENGINE_API_TOKEN", "").strip()
+
+for _d in (UPLOADS_DIR, VOICES_DIR, OUTPUTS_DIR, SEPARATED_DIR, RVC_MODELS_DIR):
     _d.mkdir(parents=True, exist_ok=True)
 
 
@@ -44,8 +57,9 @@ WHISPER_COMPUTE_TYPE = os.getenv(
 DEMUCS_MODEL_NAME = os.getenv("DEMUCS_MODEL_NAME", "htdemucs")
 LOCAL_LLM_ENDPOINT = os.getenv("LOCAL_LLM_ENDPOINT", "http://127.0.0.1:11434/v1/chat/completions")
 LOCAL_LLM_MODEL = os.getenv("LOCAL_LLM_MODEL", "qwen3:1.7b-instruct")
+XTTS_MODEL_NAME = os.getenv("XTTS_MODEL_NAME", "tts_models/multilingual/multi-dataset/xtts_v2")
 
-BackendName = Literal["auto", "gemini", "qwen3", "local"]
+BackendName = Literal["auto", "xtts_v2", "gemini", "qwen3", "local"]
 DEFAULT_TTS_BACKEND: BackendName = os.getenv("TTS_BACKEND", "auto")  # type: ignore[assignment]
 
 # Audio output pipeline defaults
@@ -69,6 +83,16 @@ class TTSModelSpec:
 
 
 MODEL_REGISTRY: dict[str, TTSModelSpec] = {
+    "xtts_v2": TTSModelSpec(
+        id=XTTS_MODEL_NAME,
+        label="Coqui XTTS v2 (Zero-Shot Multilingual Clone)",
+        provider="coqui-xtts-v2",
+        mode="local",
+        supports_zero_shot=True,
+        env_key=None,
+        endpoint=None,
+        description="Open-source zero-shot voice cloning across 17 languages (Hindi, English, Japanese, etc.) from a 6s reference sample.",
+    ),
     "gemini": TTSModelSpec(
         id=os.getenv("GEMINI_TTS_MODEL", "gemini-3.8-tts"),
         label="Gemini 3.8 TTS (Voice Replication)",
@@ -120,12 +144,16 @@ def get_api_key(backend: str, override_key: str | None = None) -> str | None:
 
 
 def resolve_backend(requested: str = "auto", override_key: str | None = None) -> str:
-    """Pick the active TTS backend based on preference and available API keys."""
+    """Pick the active TTS backend based on preference, API keys, and installed local packages."""
     req = (requested or DEFAULT_TTS_BACKEND or "auto").strip().lower()
-    if req in ("gemini", "qwen3", "local"):
+    if req == "xtts":
+        req = "xtts_v2"
+    if req in ("xtts_v2", "gemini", "qwen3", "local"):
         return req
     if get_api_key("gemini", override_key):
         return "gemini"
     if get_api_key("qwen3", override_key):
         return "qwen3"
+    if importlib.util.find_spec("TTS") is not None:
+        return "xtts_v2"
     return "local"

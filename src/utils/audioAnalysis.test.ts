@@ -1333,14 +1333,21 @@ test('Strict email/password validation, zero-mock Sign In & Sign Up, and localiz
   assert.equal(validatePasswordStrength('StrongPass1!', 'English').isValid, true);
 
   // 3. Supabase configuration reads strictly from env (no hardcoded fallback URL/key)
+  const expectedKey =
+    process.env.VITE_SUPABASE_ANON_KEY ||
+    process.env.VITE_SUPABASE_PUBLISHABLE_KEY ||
+    '';
+  const expectedKeyLower = expectedKey.toLowerCase();
   const expectedConfigured = Boolean(
     process.env.VITE_SUPABASE_URL &&
       process.env.VITE_SUPABASE_URL.startsWith('https://') &&
-      process.env.VITE_SUPABASE_ANON_KEY &&
-      !process.env.VITE_SUPABASE_ANON_KEY.toLowerCase().includes('service_role'),
+      expectedKey &&
+      !expectedKeyLower.includes('service_role') &&
+      !expectedKeyLower.startsWith('sb_secret_'),
   );
   assert.equal(isSupabaseConfigured(), expectedConfigured);
   assert.equal(SUPABASE_ANON_KEY.toLowerCase().includes('service_role'), false);
+  assert.equal(SUPABASE_ANON_KEY.toLowerCase().startsWith('sb_secret_'), false);
   assert.ok(supabase.auth);
   assert.equal(getAuthEnvConfig().hasSupabase, expectedConfigured);
   assert.equal(isAuthProviderConfigured('google'), expectedConfigured);

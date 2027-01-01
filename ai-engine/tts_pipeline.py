@@ -2,10 +2,14 @@
 
 from __future__ import annotations
 
+import asyncio
 import base64
+import importlib.util
 import io
 import json
+import os
 import re
+import tempfile
 import time
 import uuid
 import wave
@@ -18,6 +22,7 @@ import torch
 import torchaudio
 
 from config import (
+    DEVICE,
     MAX_CLONE_SECONDS,
     MIN_CLONE_SECONDS,
     MODEL_REGISTRY,
@@ -26,6 +31,7 @@ from config import (
     TARGET_PEAK_DBFS,
     TARGET_SAMPLE_RATE,
     VOICES_DIR,
+    XTTS_MODEL_NAME,
     get_api_key,
     resolve_backend,
 )
@@ -33,6 +39,68 @@ from config import (
 # Optional pluggable local TTS hook: fn(formatted_prompt, voice_profile) -> (audio_np, sample_rate)
 LocalTTSHook = Callable[[dict[str, Any], dict[str, Any]], tuple[np.ndarray, int]]
 _CUSTOM_LOCAL_TTS: LocalTTSHook | None = None
+_XTTS_MODEL: Any = None
+
+_XTTS_LANG_MAP: dict[str, str] = {
+    "english": "en",
+    "en": "en",
+    "hindi": "hi",
+    "hi": "hi",
+    "japanese": "ja",
+    "ja": "ja",
+    "korean": "ko",
+    "ko": "ko",
+    "spanish": "es",
+    "es": "es",
+    "french": "fr",
+    "fr": "fr",
+    "german": "de",
+    "de": "de",
+    "italian": "it",
+    "it": "it",
+    "portuguese": "pt",
+    "pt": "pt",
+    "russian": "ru",
+    "ru": "ru",
+    "arabic": "ar",
+    "ar": "ar",
+    "turkish": "tr",
+    "tr": "tr",
+    "chinese": "zh-cn",
+    "mandarin": "zh-cn",
+    "zh": "zh-cn",
+    "zh-cn": "zh-cn",
+    "dutch": "nl",
+    "nl": "nl",
+    "polish": "pl",
+    "pl": "pl",
+    "czech": "cs",
+    "cs": "cs",
+    "hungarian": "hu",
+    "hu": "hu",
+}
+
+
+def resolve_xtts_language(language: str) -> str:
+    """Map full language names or ISO codes to Coqui XTTS v2 language codes."""
+    raw = (language or "en").strip().lower()
+    if raw in _XTTS_LANG_MAP:
+        return _XTTS_LANG_MAP[raw]
+    prefix = raw.split("-", 1)[0].split("_", 1)[0]
+    if prefix in _XTTS_LANG_MAP:
+        return _XTTS_LANG_MAP[prefix]
+    return "en"
+
+
+def get_xtts_status() -> dict[str, Any]:
+    """Fast read-only status of Coqui XTTS v2 for GET /health (zero model loading)."""
+    return {
+        "installed": importlib.util.find_spec("TTS") is not None,
+        "loaded": _XTTS_MODEL is not None,
+        "model_name": XTTS_MODEL_NAME,
+        "device": DEVICE,
+        "supported_languages": sorted(set(_XTTS_LANG_MAP.values())),
+    }
 
 
 def register_local_tts_backend(fn: LocalTTSHook) -> None:
@@ -409,6 +477,39 @@ async def _synthesize_qwen3_cloud(
     return read_wav_bytes(base64.b64decode(audio_b64))
 
 
+def _synthesize_xtts_v2_sync(
+    formatted: dict[str, Any],
+    voice_profile: dict[str, Any],
+    language: str = "en",
+) -> tuple[np.ndarray, int]:
+    """Lazy-load Coqui XTTS v2 and clone the reference speaker WAV across 17 languages."""
+    global _XTTS_MODEL
+    if importlib.util.find_spec("TTS") is None:
+        raise ImportError("Package 'coqui-tts' (TTS) is not installed.")
+
+    os.environ.setdefault("COQUI_TOS_AGREED", "1")
+    if _XTTS_MODEL is None:
+        from TTS.api import TTS  # type: ignore[import-not-found]
+
+        _XTTS_MODEL = TTS(XTTS_MODEL_NAME).to(DEVICE)
+
+    lang_code = resolve_xtts_language(language)
+    tmp_path: Path | None = None
+    try:
+        with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tf:
+            tmp_path = Path(tf.name)
+        _XTTS_MODEL.tts_to_file(
+            text=formatted["target_text"],
+            speaker_wav=str(voice_profile["reference_wav"]),
+            language=lang_code,
+            file_path=str(tmp_path),
+        )
+        return read_wav_file(tmp_path)
+    finally:
+        if tmp_path is not None:
+            tmp_path.unlink(missing_ok=True)
+
+
 async def run_tts_pipeline(
     text: str,
     voice_id: str,
@@ -420,6 +521,7 @@ async def run_tts_pipeline(
     bgm_path: str | None = None,
     bgm_volume: float = 0.25,
     api_key_override: str | None = None,
+    language: str = "en",
 ) -> dict[str, Any]:
     """Full pipeline: prompt formatting -> TTS synthesis -> 48kHz WAV normalization/trim/BGM mix."""
     voice_profile = load_voice_profile(voice_id)
@@ -436,7 +538,21 @@ async def run_tts_pipeline(
     used_backend = backend
     fallback_reason: str | None = None
 
-    if backend == "gemini":
+    if backend == "xtts_v2":
+        try:
+            raw_audio, raw_sr = await asyncio.to_thread(
+                _synthesize_xtts_v2_sync,
+                formatted,
+                voice_profile,
+                language,
+            )
+        except Exception as exc:
+            used_backend = "local"
+            fallback_reason = (
+                f"Coqui XTTS v2 unavailable ({exc}); install coqui-tts on Colab T4 GPU — used local CPU fallback."
+            )
+            raw_audio, raw_sr = _synthesize_local_cpu(formatted, voice_profile)
+    elif backend == "gemini":
         key = get_api_key("gemini", api_key_override)
         if not key:
             raise PermissionError("GEMINI_API_KEY is required for the Gemini 3.8 TTS backend.")
@@ -503,6 +619,7 @@ async def stream_sentence_tts(
     pacing: str = "",
     pauses: str = "",
     api_key_override: str | None = None,
+    language: str = "en",
 ) -> AsyncIterator[dict[str, Any]]:
     """Yield 48kHz WAV output sentence-by-sentence so playback starts immediately."""
     sentences = split_into_sentences(text)
@@ -518,6 +635,7 @@ async def stream_sentence_tts(
             pacing=pacing,
             pauses=pauses,
             api_key_override=api_key_override,
+            language=language,
         )
         elapsed_ms = round((time.perf_counter() - t0) * 1000, 1)
         yield {

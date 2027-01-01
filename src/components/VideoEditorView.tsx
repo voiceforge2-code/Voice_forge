@@ -86,6 +86,7 @@ import {
   type WorkspaceMode,
 } from '../utils/gateAndStorage';
 import {CapCutEffectsToolkit} from './CapCutEffectsToolkit';
+import {SimpleStepStrip} from './SimplePageGuide';
 import {
   formatLocaleDate,
   formatLocaleMs,
@@ -490,6 +491,7 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
   const [videoWidth, setVideoWidth] = useState(1280);
   const [videoHeight, setVideoHeight] = useState(720);
   const [backingAudioBuffer, setBackingAudioBuffer] = useState<AudioBuffer | null>(null);
+  const [missingMediaNotice, setMissingMediaNotice] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
   const [infoMsg, setInfoMsg] = useState('');
 
@@ -727,6 +729,8 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
   const projectsPanelRef = useRef<HTMLDivElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const videoBlobRef = useRef<Blob | null>(null);
+  const activeVideoUrlRef = useRef<string | null>(null);
+  const preserveLoadedSegmentsRef = useRef(false);
   const videoInputRef = useRef<HTMLInputElement | null>(null);
   const voiceInputRef = useRef<HTMLInputElement | null>(null);
   const previewCanvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -945,16 +949,37 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
     [savedMediaCopy.noVideoMediaYet],
   );
 
-  // Cleanup on unmount
+  // Keep activeVideoUrlRef synced and revoke ONLY on true unmount so changing callbacks never kills preview blob
+  useEffect(() => {
+    activeVideoUrlRef.current = videoUrl;
+  }, [videoUrl]);
+
+  useEffect(() => {
+    return () => {
+      if (activeVideoUrlRef.current && activeVideoUrlRef.current.startsWith('blob:')) {
+        URL.revokeObjectURL(activeVideoUrlRef.current);
+        activeVideoUrlRef.current = null;
+      }
+    };
+  }, []);
+
+  // Re-attach media element whenever videoUrl changes so saved projects trigger metadata & first frame immediately
+  useEffect(() => {
+    if (!videoUrl) return;
+    const vid = videoRef.current;
+    if (!vid) return;
+    vid.load();
+  }, [videoUrl]);
+
+  // Cleanup non-video resources on unmount
   useEffect(() => {
     return () => {
       if (playbackRafRef.current) cancelAnimationFrame(playbackRafRef.current);
-      if (videoUrl) URL.revokeObjectURL(videoUrl);
       revokeInlineAudioPreview();
       revokeInlineVideoPreview();
       stopPreviewAudio();
     };
-  }, [videoUrl, stopPreviewAudio, revokeInlineAudioPreview, revokeInlineVideoPreview]);
+  }, [stopPreviewAudio, revokeInlineAudioPreview, revokeInlineVideoPreview]);
 
   const handleAttachSfxMusicToVideo = useCallback(
     async (payload: {title: string; blob: Blob; mimeType: string}) => {
@@ -1132,9 +1157,14 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
       return;
     }
 
-    if (videoUrl) URL.revokeObjectURL(videoUrl);
+    if (activeVideoUrlRef.current && activeVideoUrlRef.current.startsWith('blob:')) {
+      URL.revokeObjectURL(activeVideoUrlRef.current);
+    }
+    preserveLoadedSegmentsRef.current = false;
+    setMissingMediaNotice('');
     videoBlobRef.current = file;
     const nextUrl = URL.createObjectURL(file);
+    activeVideoUrlRef.current = nextUrl;
     setVideoUrl(nextUrl);
     setVideoFileName(file.name);
     setProjectTitle(`Edit: ${file.name.replace(/\.[^/.]+$/, '')}`);
@@ -2717,20 +2747,27 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
   };
 
   const handleLoadProject = useCallback((proj: StoredVideoProject) => {
+    stopPreviewAudio();
+    setIsPlaying(false);
+    playheadTimeRef.current = 0;
+    setPlayheadTimeSec(0);
+    setErrorMsg('');
+
     setCurrentProjectId(proj.id);
     setProjectTitle(proj.title);
-    if (proj.videoFileName) setVideoFileName(proj.videoFileName);
-    setSegments(
-      proj.segments.map((s, idx) => ({
-        id: s.id || `seg-${idx}`,
-        name: s.name || `Clip ${idx + 1}`,
-        startSec: s.startSec,
-        endSec: s.endSec,
-        transitionType: s.transitionType,
-        transitionDurationSec: s.transitionDurationSec,
-        speed: s.speed || 1.0,
-      })),
-    );
+    setVideoFileName(proj.videoFileName || '');
+    const loadedSegs = proj.segments.map((s, idx) => ({
+      id: s.id || `seg-${idx}`,
+      name: s.name || `Clip ${idx + 1}`,
+      startSec: s.startSec,
+      endSec: s.endSec,
+      transitionType: s.transitionType,
+      transitionDurationSec: s.transitionDurationSec,
+      speed: s.speed || 1.0,
+    }));
+    preserveLoadedSegmentsRef.current = loadedSegs.length > 0;
+    setSegments(loadedSegs);
+    setActiveSegmentIndex(0);
     setEffects((prev) => ({...prev, ...proj.effects}));
     setDubbedVoiceVolume(proj.audioMix.dubbedVoiceVolume);
     setOriginalVocalsVolume(proj.audioMix.originalVocalsVolume);
@@ -2739,18 +2776,20 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
     if (proj.audioMix.voiceTakeId) setSelectedVoiceTakeId(proj.audioMix.voiceTakeId);
     setCaptions(proj.captions || []);
     setBurnSubtitles(proj.burnSubtitles);
+    if (proj.durationSec && proj.durationSec > 0) {
+      setVideoDurationSec(proj.durationSec);
+    }
 
     const mediaBlob = proj.videoBlob || proj.exportedVideoBlob;
     if (mediaBlob && mediaBlob.size > 0) {
+      if (activeVideoUrlRef.current && activeVideoUrlRef.current.startsWith('blob:')) {
+        URL.revokeObjectURL(activeVideoUrlRef.current);
+      }
       videoBlobRef.current = mediaBlob;
       const nextUrl = URL.createObjectURL(mediaBlob);
-      setVideoUrl((prevUrl) => {
-        if (prevUrl) URL.revokeObjectURL(prevUrl);
-        return nextUrl;
-      });
-      if (proj.durationSec && proj.durationSec > 0) {
-        setVideoDurationSec(proj.durationSec);
-      }
+      activeVideoUrlRef.current = nextUrl;
+      setMissingMediaNotice('');
+      setVideoUrl(nextUrl);
       if (mediaBlob.size <= MAX_AUDIO_DECODE_BYTES) {
         const ctx = new AudioContext();
         void mediaBlob
@@ -2769,18 +2808,34 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
             void ctx.close();
           });
       }
+      setInfoMsg(tKey(uiLanguage, 'videoEditor.projectLoaded', {title: proj.title}));
+      return;
     }
 
-    if (mediaBlob && mediaBlob.size > 0) {
+    if (proj.remoteVideoUrl && proj.remoteVideoUrl.trim()) {
+      if (activeVideoUrlRef.current && activeVideoUrlRef.current.startsWith('blob:')) {
+        URL.revokeObjectURL(activeVideoUrlRef.current);
+      }
+      videoBlobRef.current = null;
+      activeVideoUrlRef.current = proj.remoteVideoUrl.trim();
+      setMissingMediaNotice('');
+      setVideoUrl(proj.remoteVideoUrl.trim());
       setInfoMsg(tKey(uiLanguage, 'videoEditor.projectLoaded', {title: proj.title}));
-    } else if (!videoUrl) {
-      setInfoMsg(
-        `${tKey(uiLanguage, 'videoEditor.projectLoaded', {title: proj.title})} — ${savedMediaCopy.noVideoMediaYet}`,
-      );
-    } else {
-      setInfoMsg(tKey(uiLanguage, 'videoEditor.projectLoaded', {title: proj.title}));
+      return;
     }
-  }, [uiLanguage, savedMediaCopy.noVideoMediaYet, videoUrl]);
+
+    // No cached blob or remote URL — clear stale preview and display calm re-upload notice
+    if (activeVideoUrlRef.current && activeVideoUrlRef.current.startsWith('blob:')) {
+      URL.revokeObjectURL(activeVideoUrlRef.current);
+    }
+    activeVideoUrlRef.current = null;
+    videoBlobRef.current = null;
+    setVideoUrl(null);
+    setBackingAudioBuffer(null);
+    const fallbackNotice = `Saved timeline "${proj.title}" has no cached video clip (or its local preview expired). Click "+ Upload Video" below to attach "${proj.videoFileName || 'your video'}" and restore the preview.`;
+    setMissingMediaNotice(fallbackNotice);
+    setInfoMsg(`${tKey(uiLanguage, 'videoEditor.projectLoaded', {title: proj.title})} — re-upload "${proj.videoFileName || 'video'}" to preview.`);
+  }, [uiLanguage, stopPreviewAudio]);
 
   // Auto-load project when navigated here from Progress -> Saved Videos Vault
   useEffect(() => {
@@ -2840,6 +2895,7 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
           />
           <Tactile3DButton
             type="button"
+            data-guide="upload-video-btn-top"
             icon="film"
             iconSize="xs"
             variant="amber"
@@ -2866,6 +2922,7 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
 
           <Tactile3DButton
             type="button"
+            data-guide="export-btn"
             icon={isExporting ? undefined : 'video'}
             iconSize="xs"
             variant="dark"
@@ -2905,6 +2962,15 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
           </button>
         </div>
       </div>
+
+      <SimpleStepStrip
+        steps={[
+          {num: 1, label: 'Upload Video', hint: 'MP4 / WebM / MOV', active: !videoUrl},
+          {num: 2, label: 'Add Voice, Cuts & FX', active: Boolean(videoUrl)},
+          {num: 3, label: 'Export Video / WAV / SRT'},
+        ]}
+        modeHint={workspaceMode === 'pro' ? 'Studio Mode' : 'Practice Mode'}
+      />
 
       <CosmicProcessSimulation
         active={isExporting}
@@ -3223,6 +3289,7 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
                 <video
                   ref={videoRef}
                   src={videoUrl}
+                  preload="auto"
                   playsInline
                   onLoadedMetadata={(e) => {
                     const el = e.currentTarget;
@@ -3231,22 +3298,57 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
                     const dur = Math.max(0.5, el.duration || 0);
                     if (dur > 0) {
                       setVideoDurationSec(dur);
-                      setSegments([
-                        {
-                          id: `seg-${Date.now()}`,
-                          name: 'Main Video',
-                          startSec: 0,
-                          endSec: dur,
-                          transitionType: 'crossfade',
-                          transitionDurationSec: 0.6,
-                          speed: 1.0,
-                        },
-                      ]);
+                      if (!preserveLoadedSegmentsRef.current) {
+                        setSegments((prev) =>
+                          prev.length > 0
+                            ? prev
+                            : [
+                                {
+                                  id: `seg-${Date.now()}`,
+                                  name: 'Main Video',
+                                  startSec: 0,
+                                  endSec: dur,
+                                  transitionType: 'crossfade',
+                                  transitionDurationSec: 0.6,
+                                  speed: 1.0,
+                                },
+                              ],
+                        );
+                      }
+                      preserveLoadedSegmentsRef.current = false;
                       // Decode a visible non-black preview frame immediately instead of blank 0.00s
                       if (el.currentTime === 0) {
                         el.currentTime = Math.min(0.12, dur * 0.02);
                       }
                     }
+                    if (previewCanvasRef.current) {
+                      drawVideoFrameToCanvas(previewCanvasRef.current, el, playheadTimeRef.current, true);
+                    }
+                  }}
+                  onLoadedData={(e) => {
+                    if (previewCanvasRef.current) {
+                      drawVideoFrameToCanvas(previewCanvasRef.current, e.currentTarget, playheadTimeRef.current, true);
+                    }
+                  }}
+                  onCanPlay={(e) => {
+                    if (!isPlaying && previewCanvasRef.current) {
+                      drawVideoFrameToCanvas(previewCanvasRef.current, e.currentTarget, playheadTimeRef.current, true);
+                    }
+                  }}
+                  onSeeked={(e) => {
+                    if (previewCanvasRef.current) {
+                      drawVideoFrameToCanvas(previewCanvasRef.current, e.currentTarget, playheadTimeRef.current, true);
+                    }
+                  }}
+                  onError={() => {
+                    if (activeVideoUrlRef.current && activeVideoUrlRef.current.startsWith('blob:')) {
+                      URL.revokeObjectURL(activeVideoUrlRef.current);
+                    }
+                    activeVideoUrlRef.current = null;
+                    setVideoUrl(null);
+                    setMissingMediaNotice(
+                      `The video preview source expired or could not be decoded. Click "+ Upload Video" to attach "${videoFileName || 'your clip'}" again.`,
+                    );
                   }}
                   onEnded={() => {
                     stopPreviewAudio();
@@ -3274,46 +3376,62 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
                     {tKey(uiLanguage, 'videoEditor.noVideoLoadedDesc')}
                   </p>
                 </div>
-                {(savedProjects.length > 0 || storedRecordings.length > 0) && (
-                  <div className="relative z-10 flex flex-wrap items-center justify-center gap-2 pt-1">
-                    {savedProjects.length > 0 && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setActiveTabSection('projects');
-                          setSavedMediaSubTab('videos');
-                          window.setTimeout(() => {
-                            projectsPanelRef.current?.scrollIntoView({behavior: 'smooth', block: 'nearest'});
-                          }, 40);
-                        }}
-                        className="min-h-[34px] inline-flex items-center gap-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 px-3 py-1.5 vf-font-montserrat text-xs font-extrabold vf-ink-dark"
-                      >
-                        <Video className="w-3.5 h-3.5" aria-hidden="true" />
-                        <span>
-                          {savedMediaCopy.savedVideosTab} ({formatLocaleNumber(uiLanguage, savedProjects.length)})
-                        </span>
-                      </button>
-                    )}
-                    {storedRecordings.length > 0 && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setActiveTabSection('projects');
-                          setSavedMediaSubTab('audio');
-                          window.setTimeout(() => {
-                            projectsPanelRef.current?.scrollIntoView({behavior: 'smooth', block: 'nearest'});
-                          }, 40);
-                        }}
-                        className="min-h-[34px] inline-flex items-center gap-1.5 rounded-lg border border-sky-400/50 bg-sky-500/20 hover:bg-sky-500/30 px-3 py-1.5 vf-font-montserrat text-xs font-bold text-sky-100"
-                      >
-                        <AudioLines className="w-3.5 h-3.5" aria-hidden="true" />
-                        <span>
-                          {savedMediaCopy.savedAudioTab} ({formatLocaleNumber(uiLanguage, storedRecordings.length)})
-                        </span>
-                      </button>
-                    )}
+                {missingMediaNotice && (
+                  <div
+                    role="status"
+                    className="relative z-10 max-w-md rounded-lg border border-amber-400/40 bg-amber-500/15 px-3 py-2 text-[11px] text-amber-100"
+                  >
+                    {missingMediaNotice}
                   </div>
                 )}
+                <div className="relative z-10 flex flex-wrap items-center justify-center gap-2 pt-1">
+                  <button
+                    type="button"
+                    data-guide="upload-video-btn"
+                    onClick={() => videoInputRef.current?.click()}
+                    className="min-h-[36px] inline-flex items-center gap-1.5 rounded-lg bg-cyan-400 hover:bg-cyan-300 px-3.5 py-1.5 vf-font-montserrat text-xs font-extrabold text-slate-950 shadow-lg shadow-cyan-500/20 transition"
+                  >
+                    <Upload className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>+ Upload Video</span>
+                  </button>
+                  {savedProjects.length > 0 && (
+                    <button
+                      type="button"
+                      data-guide="saved-videos-btn"
+                      onClick={() => {
+                        setActiveTabSection('projects');
+                        setSavedMediaSubTab('videos');
+                        window.setTimeout(() => {
+                          projectsPanelRef.current?.scrollIntoView({behavior: 'smooth', block: 'nearest'});
+                        }, 40);
+                      }}
+                      className="min-h-[36px] inline-flex items-center gap-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 px-3 py-1.5 vf-font-montserrat text-xs font-extrabold vf-ink-dark"
+                    >
+                      <Video className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>
+                        {savedMediaCopy.savedVideosTab} ({formatLocaleNumber(uiLanguage, savedProjects.length)})
+                      </span>
+                    </button>
+                  )}
+                  {storedRecordings.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActiveTabSection('projects');
+                        setSavedMediaSubTab('audio');
+                        window.setTimeout(() => {
+                          projectsPanelRef.current?.scrollIntoView({behavior: 'smooth', block: 'nearest'});
+                        }, 40);
+                      }}
+                      className="min-h-[36px] inline-flex items-center gap-1.5 rounded-lg border border-sky-400/50 bg-sky-500/20 hover:bg-sky-500/30 px-3 py-1.5 vf-font-montserrat text-xs font-bold text-sky-100"
+                    >
+                      <AudioLines className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>
+                        {savedMediaCopy.savedAudioTab} ({formatLocaleNumber(uiLanguage, storedRecordings.length)})
+                      </span>
+                    </button>
+                  )}
+                </div>
               </div>
             )}
           </div>
@@ -3765,6 +3883,7 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
             </Tactile3DButton>
             <Tactile3DButton
               type="button"
+              data-guide="saved-videos-tab"
               icon="projects"
               iconSize="xs"
               variant={activeTabSection === 'projects' ? 'amber' : 'dark'}
@@ -4526,6 +4645,7 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
                     </button>
                     <Tactile3DButton
                       type="button"
+                      data-guide="ai-separate-btn"
                       icon={isSeparatingStems ? undefined : 'stems'}
                       iconSize="xs"
                       variant="amber"

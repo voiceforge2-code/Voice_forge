@@ -20,6 +20,7 @@ import {BeginnerPracticePlanner} from './BeginnerPracticePlanner';
 import {BeginnerVoiceoverStudio} from './BeginnerVoiceoverStudio';
 import {PracticeVoiceCloneStudio} from './PracticeVoiceCloneStudio';
 import {BeginnerExportStudio} from './BeginnerExportStudio';
+import {SimpleDisclosureSection, SimpleStepStrip} from './SimplePageGuide';
 import {getCardTypography, getPageTypography, type CardTypographyTokens} from '../utils/cosmicTypography';
 import type {AppTab} from './Header';
 import {
@@ -154,6 +155,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = React.memo(({
   });
   const [editingCreatorName, setEditingCreatorName] = useState(false);
   const [creatorNameDraft, setCreatorNameDraft] = useState('');
+  const [practiceToolTab, setPracticeToolTab] = useState<'planner' | 'voiceover' | 'clone' | 'export'>('planner');
 
   const {heroTypo, boothTypo, kpiTypo0, kpiTypo1, kpiTypo2, kpiTypo3, kpiTypo4, portalTypos, cardTypos} = useMemo(() => ({
     heroTypo: getCardTypography('home', 4),
@@ -296,25 +298,9 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = React.memo(({
         </section>
       )}
 
-      {/* Personal Creator Greeting / Name Prompt (asks the user for their own name) */}
-      <div className="rounded-xl border border-white/[0.08] bg-[#0B101C]/90 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-        {creatorName && !editingCreatorName ? (
-          <>
-            <div className="text-sm font-semibold text-slate-100">
-              Welcome, <span className="text-amber-300 font-bold">{creatorName}</span>
-            </div>
-            <button
-              type="button"
-              onClick={() => {
-                setCreatorNameDraft(creatorName);
-                setEditingCreatorName(true);
-              }}
-              className="text-xs font-semibold text-sky-300 hover:text-sky-200 underline underline-offset-2"
-            >
-              Change Name
-            </button>
-          </>
-        ) : (
+      {/* Compact Greeting & Optional Display Name Chip */}
+      <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+        {editingCreatorName ? (
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -328,10 +314,10 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = React.memo(({
                 // ignore storage errors
               }
             }}
-            className="w-full flex flex-wrap items-center gap-2"
+            className="flex flex-wrap items-center gap-2"
           >
-            <label htmlFor="home-creator-name" className="text-xs font-semibold text-slate-200">
-              What should Voice &amp; Dub Forge call you?
+            <label htmlFor="home-creator-name" className="text-xs font-semibold text-slate-300">
+              Your name:
             </label>
             <input
               id="home-creator-name"
@@ -340,26 +326,56 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = React.memo(({
               value={creatorNameDraft}
               onChange={(e) => setCreatorNameDraft(e.target.value)}
               placeholder="Enter your name..."
-              className="flex-1 min-w-[160px] max-w-[260px] rounded-lg border border-white/15 bg-[#070A12] px-3 py-1.5 text-xs text-white placeholder:text-slate-400 focus:border-amber-400 focus:outline-none"
+              className="w-48 rounded-lg border border-slate-700 bg-[#0B111E] px-2.5 py-1 text-xs text-white placeholder:text-slate-500 focus:border-cyan-400 focus:outline-none"
             />
             <button
               type="submit"
-              className="rounded-lg bg-amber-400 hover:bg-amber-300 px-3 py-1.5 text-xs font-bold text-[#05070E]"
+              className="rounded-lg bg-cyan-400 hover:bg-cyan-300 px-2.5 py-1 text-xs font-bold text-[#05070E]"
             >
               Save
             </button>
-            {creatorName && (
-              <button
-                type="button"
-                onClick={() => setEditingCreatorName(false)}
-                className="text-xs text-slate-400 hover:text-slate-200 px-2"
-              >
-                Cancel
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={() => setEditingCreatorName(false)}
+              className="text-xs text-slate-400 hover:text-slate-200 px-1.5"
+            >
+              Cancel
+            </button>
           </form>
+        ) : (
+          <>
+            <div className="text-sm font-semibold text-slate-200">
+              {creatorName ? (
+                <>
+                  Welcome back, <span className="text-amber-300 font-bold">{creatorName}</span>
+                </>
+              ) : (
+                <span>Welcome to Voice &amp; Dub Forge</span>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setCreatorNameDraft(creatorName);
+                setEditingCreatorName(true);
+              }}
+              className="text-xs font-medium text-slate-400 hover:text-cyan-300 transition"
+            >
+              {creatorName ? 'Change name' : '+ Set your name'}
+            </button>
+          </>
         )}
       </div>
+
+      {/* Simple 3-Step Getting Started Strip */}
+      <SimpleStepStrip
+        steps={[
+          {num: 1, label: 'Pick a Tool', hint: 'below', active: true},
+          {num: 2, label: 'Record or Upload', hint: 'audio / video'},
+          {num: 3, label: 'Edit & Export', hint: 'zero watermark'},
+        ]}
+        modeHint={workspaceMode === 'pro' ? 'Studio Mode · All tools open' : 'Practice Mode · Simple guided view'}
+      />
 
       {/* Tactile 3D Studio Launchpad — strictly filtered by Pro vs Practice mode */}
       {onNavigate && workspaceMode !== null && (
@@ -406,40 +422,84 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = React.memo(({
             </div>
           </section>
 
-          <BeginnerVoiceoverStudio dubLanguage={dubLanguage} />
+          <SimpleDisclosureSection
+            title="AI Story Voiceover Studio"
+            subtitle="Write or speak a short story to generate timed narration in multiple voices."
+            badge="Optional"
+            defaultOpen={false}
+          >
+            <BeginnerVoiceoverStudio dubLanguage={dubLanguage} />
+          </SimpleDisclosureSection>
         </>
       )}
 
-      {/* Practice Mode: AI Practice Planner + Voiceover + Voice Clone + Hero Challenge + Stats + Presets */}
+      {/* Practice Mode: Sleek 4-Tab Practice Toolkit + Hero Challenge + Stats */}
       {workspaceMode === 'practice' && (
         <>
-          <BeginnerPracticePlanner
-            uiLanguage={uiLanguage}
-            dubLanguage={dubLanguage}
-            hasByokKey={hasByokKey}
-            onLaunchExercise={onLaunchChallenge}
-          />
+          <section className="rounded-2xl border border-slate-800/90 bg-[#0B111E]/95 p-4 sm:p-5 space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h2 className="text-base sm:text-lg font-bold text-white">Practice Toolkit</h2>
+                <p className="text-xs text-slate-400">Everything you need in 4 simple tabs — zero clutter.</p>
+              </div>
+              <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Practice toolkit tools">
+                {(
+                  [
+                    {id: 'planner', label: '1. Practice Plan'},
+                    {id: 'voiceover', label: '2. AI Voiceover'},
+                    ...(onSaveRecording && onAutoDubVideoReady && onOpenSettings
+                      ? [{id: 'clone' as const, label: '3. Voice Clone'}]
+                      : []),
+                    ...(onOpenVideoEditor ? [{id: 'export' as const, label: '4. Quick Export'}] : []),
+                  ] as Array<{id: 'planner' | 'voiceover' | 'clone' | 'export'; label: string}>
+                ).map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={practiceToolTab === tab.id}
+                    onClick={() => setPracticeToolTab(tab.id)}
+                    className={`rounded-lg px-3 py-1.5 text-xs font-bold border transition whitespace-nowrap ${
+                      practiceToolTab === tab.id
+                        ? 'bg-cyan-400 text-[#05070E] border-cyan-300'
+                        : 'bg-slate-900 text-slate-300 border-slate-700 hover:bg-slate-800'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+            </div>
 
-          <BeginnerVoiceoverStudio dubLanguage={dubLanguage} />
-
-          {onSaveRecording && onAutoDubVideoReady && onOpenSettings && (
-            <PracticeVoiceCloneStudio
-              dubLanguage={dubLanguage}
-              hasByokKey={hasByokKey}
-              onSaveRecording={onSaveRecording}
-              onAutoDubVideoReady={onAutoDubVideoReady}
-              onOpenSettings={onOpenSettings}
-            />
-          )}
-
-          {onOpenVideoEditor && (
-            <BeginnerExportStudio
-              recordings={recordings}
-              dubLanguage={dubLanguage}
-              hasByokKey={hasByokKey}
-              onOpenVideoEditor={onOpenVideoEditor}
-            />
-          )}
+            {practiceToolTab === 'planner' && (
+              <BeginnerPracticePlanner
+                uiLanguage={uiLanguage}
+                dubLanguage={dubLanguage}
+                hasByokKey={hasByokKey}
+                onLaunchExercise={onLaunchChallenge}
+              />
+            )}
+            {practiceToolTab === 'voiceover' && (
+              <BeginnerVoiceoverStudio dubLanguage={dubLanguage} />
+            )}
+            {practiceToolTab === 'clone' && onSaveRecording && onAutoDubVideoReady && onOpenSettings && (
+              <PracticeVoiceCloneStudio
+                dubLanguage={dubLanguage}
+                hasByokKey={hasByokKey}
+                onSaveRecording={onSaveRecording}
+                onAutoDubVideoReady={onAutoDubVideoReady}
+                onOpenSettings={onOpenSettings}
+              />
+            )}
+            {practiceToolTab === 'export' && onOpenVideoEditor && (
+              <BeginnerExportStudio
+                recordings={recordings}
+                dubLanguage={dubLanguage}
+                hasByokKey={hasByokKey}
+                onOpenVideoEditor={onOpenVideoEditor}
+              />
+            )}
+          </section>
 
       {/* Hero Banner: Today's Personalized Challenge */}
       <section aria-labelledby="home-hero-heading" className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
@@ -711,52 +771,62 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = React.memo(({
           </div>
         </section>
 
-        {/* Frequently Asked Questions (Always visible in DOM for users & AdSense review) */}
-        <section aria-labelledby="seo-faq" className="space-y-4">
+        {/* Frequently Asked Questions (Collapsible accordions keep every answer in DOM cleanly) */}
+        <section aria-labelledby="seo-faq" className="space-y-3">
           <h2 id="seo-faq" className="text-xl sm:text-2xl font-bold text-emerald-200">
             Frequently Asked Questions (FAQ)
           </h2>
-          <div className="space-y-3">
-            <div className="rounded-xl border border-white/[0.07] bg-[#0B101D] p-4 space-y-1">
-              <h3 className="text-sm sm:text-base font-bold text-white">
-                1. Is Voice &amp; Dub Forge free to use?
-              </h3>
-              <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+          <div className="space-y-2">
+            <details className="rounded-xl border border-slate-800 bg-[#0B101D] p-4 group">
+              <summary className="cursor-pointer text-sm sm:text-base font-bold text-white list-none flex items-center justify-between gap-2">
+                <span>1. Is Voice &amp; Dub Forge free to use?</span>
+                <span className="text-xs text-slate-400 group-open:hidden">+</span>
+                <span className="text-xs text-cyan-300 hidden group-open:inline">−</span>
+              </summary>
+              <p className="mt-2 text-xs sm:text-sm text-slate-300 leading-relaxed">
                 Yes. Core dubbing practice, microphone recording, waveform trimming, vocal effects, stem separation, multi-track video mixing, and WAV/MP3/WebM exports are free to use directly in your browser. Optional AI features use your own Bring Your Own Key (BYOK) API key so you stay in control of your usage.
               </p>
-            </div>
-            <div className="rounded-xl border border-white/[0.07] bg-[#0B101D] p-4 space-y-1">
-              <h3 className="text-sm sm:text-base font-bold text-white">
-                2. Which browsers and devices are supported?
-              </h3>
-              <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+            </details>
+            <details className="rounded-xl border border-slate-800 bg-[#0B101D] p-4 group">
+              <summary className="cursor-pointer text-sm sm:text-base font-bold text-white list-none flex items-center justify-between gap-2">
+                <span>2. Which browsers and devices are supported?</span>
+                <span className="text-xs text-slate-400 group-open:hidden">+</span>
+                <span className="text-xs text-cyan-300 hidden group-open:inline">−</span>
+              </summary>
+              <p className="mt-2 text-xs sm:text-sm text-slate-300 leading-relaxed">
                 Voice &amp; Dub Forge works on modern versions of Google Chrome, Microsoft Edge, Brave, Safari, and Firefox across Windows, macOS, Linux, and Android smartphones. For live microphone capture and PWA installation, always access the site over HTTPS.
               </p>
-            </div>
-            <div className="rounded-xl border border-white/[0.07] bg-[#0B101D] p-4 space-y-1">
-              <h3 className="text-sm sm:text-base font-bold text-white">
-                3. What audio and video file formats does Voice &amp; Dub Forge support?
-              </h3>
-              <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+            </details>
+            <details className="rounded-xl border border-slate-800 bg-[#0B101D] p-4 group">
+              <summary className="cursor-pointer text-sm sm:text-base font-bold text-white list-none flex items-center justify-between gap-2">
+                <span>3. What audio and video file formats does Voice &amp; Dub Forge support?</span>
+                <span className="text-xs text-slate-400 group-open:hidden">+</span>
+                <span className="text-xs text-cyan-300 hidden group-open:inline">−</span>
+              </summary>
+              <p className="mt-2 text-xs sm:text-sm text-slate-300 leading-relaxed">
                 You can import standard browser-playable audio files such as WAV, MP3, OGG, M4A, and FLAC, along with MP4 and WebM video clips. Finished projects export as lossless WAV, compressed MP3, WebM video, SRT/WebVTT subtitle files, and PNG frame thumbnails.
               </p>
-            </div>
-            <div className="rounded-xl border border-white/[0.07] bg-[#0B101D] p-4 space-y-1">
-              <h3 className="text-sm sm:text-base font-bold text-white">
-                4. How is my voice and audio privacy handled?
-              </h3>
-              <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+            </details>
+            <details className="rounded-xl border border-slate-800 bg-[#0B101D] p-4 group">
+              <summary className="cursor-pointer text-sm sm:text-base font-bold text-white list-none flex items-center justify-between gap-2">
+                <span>4. How is my voice and audio privacy handled?</span>
+                <span className="text-xs text-slate-400 group-open:hidden">+</span>
+                <span className="text-xs text-cyan-300 hidden group-open:inline">−</span>
+              </summary>
+              <p className="mt-2 text-xs sm:text-sm text-slate-300 leading-relaxed">
                 Your microphone captures audio strictly while recording is active, and DSP effects, stem separation, and video rendering run locally inside your browser. Saved studio takes and drafts remain on your own device via IndexedDB and localStorage rather than being uploaded to any public server.
               </p>
-            </div>
-            <div className="rounded-xl border border-white/[0.07] bg-[#0B101D] p-4 space-y-1">
-              <h3 className="text-sm sm:text-base font-bold text-white">
-                5. Can I export edited audio and dubbed videos for YouTube or Reels?
-              </h3>
-              <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+            </details>
+            <details className="rounded-xl border border-slate-800 bg-[#0B101D] p-4 group">
+              <summary className="cursor-pointer text-sm sm:text-base font-bold text-white list-none flex items-center justify-between gap-2">
+                <span>5. Can I export edited audio and dubbed videos for YouTube or Reels?</span>
+                <span className="text-xs text-slate-400 group-open:hidden">+</span>
+                <span className="text-xs text-cyan-300 hidden group-open:inline">−</span>
+              </summary>
+              <p className="mt-2 text-xs sm:text-sm text-slate-300 leading-relaxed">
                 Yes. All exported WAV, MP3, SRT, WebVTT, PNG, and WebM files download straight to your device storage and include zero watermarks, making them ready for YouTube, Instagram Reels, podcasts, client voice-over auditions, and educational lessons.
               </p>
-            </div>
+            </details>
           </div>
         </section>
       </article>

@@ -19,7 +19,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from config import BASE_DIR, DEMUCS_MODEL_NAME, DEVICE, MODELS_DIR, WHISPER_COMPUTE_TYPE, WHISPER_MODEL_SIZE
+from config import BASE_DIR, DEMUCS_MODEL_NAME, DEVICE, MODELS_DIR, RVC_MODELS_DIR, WHISPER_COMPUTE_TYPE, WHISPER_MODEL_SIZE, XTTS_MODEL_NAME
 
 WHISPER_REPO_MAP: dict[str, str] = {
     "tiny": "Systran/faster-whisper-tiny",
@@ -58,13 +58,17 @@ def _dir_size_mb(path: Path) -> float:
     return round(total / (1024 * 1024), 2)
 
 
-def _has_deepfilternet() -> bool:
+def _has_module(module_name: str) -> bool:
     try:
         import importlib.util
 
-        return importlib.util.find_spec("df") is not None
+        return importlib.util.find_spec(module_name) is not None
     except Exception:
         return False
+
+
+def _has_deepfilternet() -> bool:
+    return _has_module("df")
 
 
 def get_cached_models_status() -> dict[str, Any]:
@@ -89,6 +93,9 @@ def get_cached_models_status() -> dict[str, Any]:
 
     ffmpeg_path = shutil.which("ffmpeg")
     has_df = _has_deepfilternet()
+    has_xtts = _has_module("TTS")
+    has_rvc = _has_module("rvc_python")
+    rvc_pth_count = len(list(RVC_MODELS_DIR.rglob("*.pth"))) if RVC_MODELS_DIR.exists() else 0
 
     return {
         "whisper": {
@@ -105,6 +112,15 @@ def get_cached_models_status() -> dict[str, Any]:
             "size_mb": demucs_size_mb,
             "cache_dir": str(demucs_hf_dirs[0] if demucs_hf_dirs else torch_ckpt),
         },
+        "xtts_v2": {
+            "installed": has_xtts,
+            "model": XTTS_MODEL_NAME,
+        },
+        "rvc": {
+            "installed": has_rvc,
+            "models_dir": str(RVC_MODELS_DIR),
+            "models_count": rvc_pth_count,
+        },
         "noise_reduction": {
             "backend": "deepfilternet" if has_df else ("demucs+ffmpeg" if ffmpeg_path else "demucs"),
             "deepfilternet_installed": has_df,
@@ -112,7 +128,7 @@ def get_cached_models_status() -> dict[str, Any]:
         },
         "tts": {
             "mode": "modular-on-demand",
-            "backends": ["gemini", "qwen3", "local"],
+            "backends": ["xtts_v2", "gemini", "qwen3", "local"],
         },
     }
 
@@ -151,9 +167,26 @@ def download_demucs(model_name: str = DEMUCS_MODEL_NAME, force: bool = False) ->
     print(f"  -> Demucs '{model_name}' ready (sources={list(model.sources)}, sr={model.samplerate}Hz)")
 
 
+def download_xtts_v2() -> None:
+    print(f"[3/4] Pre-caching Coqui XTTS v2 ({XTTS_MODEL_NAME})...")
+    if not _has_module("TTS"):
+        print("  -> 'coqui-tts' not installed (skipping download). Install via ai-engine/requirements-voice-models.txt.")
+        return
+    os.environ.setdefault("COQUI_TOS_AGREED", "1")
+    from TTS.api import TTS  # type: ignore[import-not-found]
+
+    _ = TTS(XTTS_MODEL_NAME)
+    print(f"  -> Coqui XTTS v2 cached cleanly ({XTTS_MODEL_NAME}).")
+
+
 def check_optional_modules() -> None:
-    print("[3/4] Checking modular TTS / Voice Cloning backends...")
-    print("  -> Cloud & Local TTS backends (gemini, qwen3, local) load lazily on demand (0 MB startup VRAM).")
+    print("[3/4] Checking modular TTS / Voice Cloning & Conversion backends...")
+    has_xtts = _has_module("TTS")
+    has_rvc = _has_module("rvc_python")
+    rvc_count = len(list(RVC_MODELS_DIR.rglob("*.pth"))) if RVC_MODELS_DIR.exists() else 0
+    print(f"  -> XTTS v2 (coqui-tts) : {'installed' if has_xtts else 'not installed (optional GPU extra)'}")
+    print(f"  -> RVC (rvc-python)    : {'installed' if has_rvc else 'not installed (optional GPU extra)'} | .pth models={rvc_count}")
+    print("  -> Cloud & Local TTS backends (xtts_v2, gemini, qwen3, local) load lazily on demand (0 MB startup VRAM).")
 
     print("[4/4] Checking lightweight Noise Reduction backend...")
     has_df = _has_deepfilternet()
@@ -170,6 +203,11 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Download and cache VoiceForge AI Engine models.")
     parser.add_argument("--whisper-model", default=WHISPER_MODEL_SIZE, help="Whisper model size or HF repo id.")
     parser.add_argument("--demucs-model", default=DEMUCS_MODEL_NAME, help="Demucs checkpoint name (default: htdemucs).")
+    parser.add_argument(
+        "--with-xtts",
+        action="store_true",
+        help="Also pre-cache Coqui XTTS v2 weights when coqui-tts is installed.",
+    )
     parser.add_argument(
         "--use-local-models-dir",
         action="store_true",
@@ -188,6 +226,8 @@ def main() -> None:
     print(f"VoiceForge AI Engine Model Setup | BASE_DIR={BASE_DIR} | DEVICE={DEVICE}")
     download_whisper(args.whisper_model, force=args.force)
     download_demucs(args.demucs_model, force=args.force)
+    if args.with_xtts:
+        download_xtts_v2()
     check_optional_modules()
 
     summary = get_cached_models_status()

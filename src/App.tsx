@@ -51,6 +51,7 @@ import {CosmicSpaceBackdrop} from './components/CosmicSpaceBackdrop';
 import {AuthModal} from './components/AuthModal';
 import {UserProfileModal} from './components/UserProfileModal';
 import {ByokSettingsModal} from './components/ByokSettingsModal';
+import {ForgeGuideAssistant} from './components/ForgeGuideAssistant';
 
 // Lazy-load heavy studio screens on demand so Home stays fast & light on 2 GB RAM Android devices
 const DubStudio = lazy(() => import('./components/DubStudio').then((m) => ({default: m.DubStudio})));
@@ -205,6 +206,7 @@ export default function App() {
     () => Boolean(getStoredByokKey()) || hasAnyAiProviderConfigured(),
   );
   const [authSession, setAuthSession] = useState<AuthSession | null>(() => getStoredAuthSession());
+  const [authCallbackError, setAuthCallbackError] = useState<string | null>(null);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [isUserProfileModalOpen, setIsUserProfileModalOpen] = useState(false);
   const [isPasswordRecovery, setIsPasswordRecovery] = useState(false);
@@ -212,10 +214,12 @@ export default function App() {
   const [activeTakeId, setActiveTakeId] = useState<string | null>(() => loadActiveTakeId());
 
   const handleAuthenticated = useCallback((session: AuthSession) => {
+    setAuthCallbackError(null);
     setAuthSession(session);
   }, []);
 
   const handleSignOut = useCallback(() => {
+    setAuthCallbackError(null);
     setAuthSession(null);
     void signOutUser();
   }, []);
@@ -225,12 +229,17 @@ export default function App() {
       (session) => {
         setAuthSession(session);
         if (session) {
+          setAuthCallbackError(null);
           setIsAuthModalOpen(false);
         }
       },
       () => {
         setIsPasswordRecovery(true);
         setIsUserProfileModalOpen(true);
+      },
+      (errMessage) => {
+        setAuthCallbackError(errMessage);
+        setIsAuthModalOpen(true);
       },
     );
   }, []);
@@ -662,9 +671,13 @@ export default function App() {
       <AuthModal
         uiLanguage={uiLanguage}
         isOpen={isAuthModalOpen}
-        onClose={() => setIsAuthModalOpen(false)}
+        onClose={() => {
+          setIsAuthModalOpen(false);
+          setAuthCallbackError(null);
+        }}
         onAuthenticated={handleAuthenticated}
         onOpenLegal={handleOpenLegal}
+        initialError={authCallbackError}
       />
 
       {authSession && (
@@ -870,6 +883,14 @@ export default function App() {
         byokKey={byokKey}
         onSaveKey={handleRefreshAiState}
         onClose={handleCloseByokModal}
+      />
+
+      <ForgeGuideAssistant
+        activeTab={activeTab}
+        workspaceMode={workspaceMode || 'practice'}
+        uiLanguage={uiLanguage}
+        onNavigate={navigateTab}
+        onChangeWorkspaceMode={handleChangeWorkspaceMode}
       />
 
       {!isOnline && (

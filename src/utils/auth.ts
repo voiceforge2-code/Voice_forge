@@ -586,9 +586,68 @@ function getRedirectNotice(language?: string): string {
   return 'Opening Google sign-in...';
 }
 
-function mapProviderName(rawProvider?: string): AuthProviderType {
-  const p = (rawProvider || 'email').toLowerCase();
+function getOAuthCancelledMessage(language?: string): string {
+  const lang = getLangKind(language);
+  if (lang === 'hi') return 'Google साइन-इन रद्द कर दिया गया। जब आप तैयार हों तब फिर से प्रयास करें।';
+  if (lang === 'hinglish') return 'Google sign-in cancel ho gaya. Jab aap ready ho tab dubara try karein.';
+  if (lang === 'es') return 'Se canceló el inicio de sesión con Google. Puedes intentarlo de nuevo.';
+  if (lang === 'fr') return 'La connexion Google a été annulée. Vous pouvez réessayer.';
+  return 'Google sign-in was cancelled. Try again whenever you are ready.';
+}
+
+export function cleanOAuthCallbackUrl(): void {
+  if (typeof window === 'undefined' || !window.history?.replaceState) return;
+  try {
+    const url = new URL(window.location.href);
+    let changed = false;
+    for (const key of ['code', 'state', 'error', 'error_code', 'error_description']) {
+      if (url.searchParams.has(key)) {
+        url.searchParams.delete(key);
+        changed = true;
+      }
+    }
+    const hash = url.hash || '';
+    if (/^#(access_token|refresh_token|error|error_code|error_description)=/i.test(hash)) {
+      url.hash = '';
+      changed = true;
+    }
+    if (changed) {
+      const next = `${url.pathname}${url.search}${url.hash}`;
+      window.history.replaceState({}, document.title, next);
+    }
+  } catch {
+    // ignore URL parse errors
+  }
+}
+
+export function consumeOAuthCallbackError(language?: string): string | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const url = new URL(window.location.href);
+    const hashParams = new URLSearchParams(url.hash.startsWith('#') ? url.hash.slice(1) : url.hash);
+    const errCode = url.searchParams.get('error') || hashParams.get('error') || '';
+    const errDesc =
+      url.searchParams.get('error_description') || hashParams.get('error_description') || '';
+    if (!errCode && !errDesc) return null;
+    cleanOAuthCallbackUrl();
+    if (/access_denied|cancel/i.test(`${errCode} ${errDesc}`)) {
+      return getOAuthCancelledMessage(language);
+    }
+    return getFriendlyGenericSignInError(language);
+  } catch {
+    return null;
+  }
+}
+
+function mapProviderName(
+  rawProvider?: string,
+  providersList?: unknown,
+): AuthProviderType {
+  const p = (rawProvider || '').toLowerCase();
   if (p === 'google') return 'google';
+  if (Array.isArray(providersList) && providersList.some((x) => String(x).toLowerCase() === 'google')) {
+    return 'google';
+  }
   return 'email';
 }
 
@@ -598,12 +657,15 @@ export function mapSupabaseSession(sbSession: Session | null): AuthSession | nul
   const email = (user.email || '').trim();
   if (!email || email.endsWith('@voiceforge.oauth')) return null;
 
-  const provider = mapProviderName(user.app_metadata?.provider);
-  const emailVerified = Boolean(
-    user.email_confirmed_at ||
-      user.confirmed_at ||
-      (provider !== 'email' && user.user_metadata?.email_verified === true),
-  );
+  const provider = mapProviderName(user.app_metadata?.provider, user.app_metadata?.providers);
+  const emailVerified =
+    provider === 'google'
+      ? Boolean(
+          user.email_confirmed_at ||
+            user.confirmed_at ||
+            user.user_metadata?.email_verified !== false,
+        )
+      : Boolean(user.email_confirmed_at || user.confirmed_at);
 
   // Enforce strict verification for email accounts — never treat unconfirmed signups as active sessions
   if (provider === 'email' && !emailVerified) {
@@ -641,7 +703,13 @@ export function mapSupabaseSession(sbSession: Session | null): AuthSession | nul
 export function subscribeToAuthSession(
   onSession: (session: AuthSession | null) => void,
   onPasswordRecovery?: () => void,
+  onAuthCallbackError?: (errorMessage: string) => void,
 ): () => void {
+  const callbackError = consumeOAuthCallbackError();
+  if (callbackError) {
+    onAuthCallbackError?.(callbackError);
+  }
+
   if (!isSupabaseConfigured()) {
     onSession(getStoredAuthSession());
     return () => {};
@@ -658,6 +726,7 @@ export function subscribeToAuthSession(
       }
       const mapped = mapSupabaseSession(data.session);
       if (mapped) {
+        cleanOAuthCallbackUrl();
         saveAuthSession(mapped);
         onSession(mapped);
       } else {
@@ -677,6 +746,7 @@ export function subscribeToAuthSession(
     if (!active) return;
     const mapped = mapSupabaseSession(sbSession);
     if (mapped) {
+      cleanOAuthCallbackUrl();
       saveAuthSession(mapped);
       onSession(mapped);
     } else {
@@ -888,7 +958,7 @@ export async function authenticateWithGoogle(language?: string): Promise<AuthAct
       provider: 'google',
       options: {
         redirectTo: typeof window !== 'undefined' ? window.location.origin : undefined,
-        queryParams: {prompt: 'select_account'},
+        queryParams: {access_type: 'offline', prompt: 'select_account'},
       },
     });
 

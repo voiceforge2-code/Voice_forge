@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 from contextlib import asynccontextmanager
+import hmac
 import json
 import logging
 import os
@@ -25,21 +26,28 @@ from config import (
     BASE_DIR,
     DEMUCS_MODEL_NAME,
     DEVICE,
+    MAX_RVC_AUDIO_MB,
+    MAX_RVC_INDEX_MB,
+    MAX_RVC_PTH_MB,
     MODEL_REGISTRY,
     OUTPUTS_DIR,
+    RVC_MODELS_DIR,
     SEPARATED_DIR,
     TARGET_SAMPLE_RATE,
     UPLOADS_DIR,
     WHISPER_COMPUTE_TYPE,
+    get_ai_engine_api_token,
 )
 from download_models import get_cached_models_status
 from audio_gen_pipeline import enhance_speech_sync, generate_music_sync, get_audio_ai_status
 from export_pipeline import _find_ffmpeg, merge_media_with_ffmpeg, write_srt_file
 from lipsync_pipeline import get_lipsync_status, run_lipsync_pipeline
+from rvc_pipeline import convert_voice_rvc_sync, get_rvc_status, list_rvc_models, save_rvc_model
 from storage import get_storage_status, upload_artifact
 from video_ai_pipeline import detect_scene_cuts_sync, get_video_ai_status, recognize_video_scenes_sync
 from tts_pipeline import (
     extract_speaker_profile,
+    get_xtts_status,
     list_voice_profiles,
     read_wav_bytes,
     resample_audio,
@@ -137,6 +145,49 @@ app.mount("/separated", StaticFiles(directory=str(SEPARATED_DIR)), name="separat
 UPLOADS_DIR.mkdir(parents=True, exist_ok=True)
 
 _SAFE_NAME_RE = re.compile(r"[^a-zA-Z0-9._-]+")
+
+
+def _verify_ai_engine_auth(request: Request) -> None:
+    """Verify X-API-Key or Authorization: Bearer token for RVC upload/conversion routes."""
+    expected = get_ai_engine_api_token()
+    require_auth = os.getenv("REQUIRE_RVC_AUTH", "0").strip() == "1"
+    if require_auth and not expected:
+        raise HTTPException(
+            status_code=503,
+            detail="RVC endpoint authentication is required but AI_ENGINE_API_TOKEN is not configured.",
+        )
+    if not expected:
+        return
+
+    provided = request.headers.get("x-api-key", "").strip()
+    if not provided:
+        auth_header = request.headers.get("authorization", "").strip()
+        if auth_header.lower().startswith("bearer "):
+            provided = auth_header[7:].strip()
+
+    if not provided or not hmac.compare_digest(provided, expected):
+        raise HTTPException(
+            status_code=401,
+            detail="Unauthorized: valid X-API-Key or Authorization Bearer token is required.",
+        )
+
+
+async def _read_upload_with_limit(upload: UploadFile, max_mb: int, label: str) -> bytes:
+    """Stream-read an UploadFile in 1 MB chunks and abort immediately with HTTP 413 if oversized."""
+    max_bytes = max_mb * 1024 * 1024
+    chunk_size = 1024 * 1024
+    buf = bytearray()
+    while True:
+        chunk = await upload.read(chunk_size)
+        if not chunk:
+            break
+        buf.extend(chunk)
+        if len(buf) > max_bytes:
+            raise HTTPException(
+                status_code=413,
+                detail=f"{label} exceeds the {max_mb} MB upload limit.",
+            )
+    return bytes(buf)
 
 
 def _save_upload_to_disk(raw_bytes: bytes, original_filename: str | None) -> Path:
@@ -282,7 +333,8 @@ async def emit_job_progress(
 class SynthesizeRequest(BaseModel):
     text: str = Field(..., min_length=1, description="Dialogue text or Whisper transcript to synthesize.")
     voice_id: str = Field(..., min_length=1, description="Saved speaker voice_id from /clone-voice.")
-    model: str = Field(default="auto", description="TTS backend: 'auto', 'gemini', 'qwen3', or 'local'.")
+    model: str = Field(default="auto", description="TTS backend: 'auto', 'xtts_v2', 'gemini', 'qwen3', or 'local'.")
+    language: str = Field(default="en", description="Target synthesis language for XTTS v2 (e.g. 'en', 'hi', 'ja').")
     style_prompt: str = Field(default="", description="Emotion/style guidance (e.g. 'warm cinematic narrator').")
     tone: str = Field(default="", description="Optional tone override (e.g. 'calm', 'energetic').")
     pacing: str = Field(default="", description="Optional pacing guidance (e.g. 'slow', 'medium', 'fast').")
@@ -303,6 +355,16 @@ def health():
         "cached_models": get_cached_models_status(),
         "preload": _PRELOAD_STATE,
         "max_concurrent_gpu_jobs": MAX_CONCURRENT_GPU_JOBS,
+        "xtts_v2": get_xtts_status(),
+        "rvc": get_rvc_status(),
+        "rvc_security": {
+            "auth_enabled": bool(get_ai_engine_api_token()),
+            "require_auth": os.getenv("REQUIRE_RVC_AUTH", "0").strip() == "1",
+            "rvc_models_dir": str(RVC_MODELS_DIR),
+            "max_pth_mb": MAX_RVC_PTH_MB,
+            "max_index_mb": MAX_RVC_INDEX_MB,
+            "max_audio_mb": MAX_RVC_AUDIO_MB,
+        },
         "lipsync": get_lipsync_status(),
         "audio_ai": get_audio_ai_status(),
         "video_ai": get_video_ai_status(),
@@ -722,6 +784,104 @@ async def clone_voice(
     return {"status": "cloned", "profile": profile}
 
 
+@app.get("/rvc/models")
+def get_rvc_models():
+    """List installed RVC .pth voice conversion models and runtime status."""
+    models = list_rvc_models()
+    return {"count": len(models), "models": models, "status": get_rvc_status()}
+
+
+@app.post("/rvc/upload-model")
+async def upload_rvc_model(
+    request: Request,
+    pth_file: UploadFile = File(..., description="Trained RVC .pth voice model file."),
+    index_file: UploadFile | None = File(None, description="Optional matching RVC .index retrieval file."),
+    model_name: str = Form("Custom RVC Voice", description="Display name for the uploaded RVC model."),
+):
+    """Upload a custom RVC .pth (and optional .index) model into RVC_MODELS_DIR with auth & size limits."""
+    _verify_ai_engine_auth(request)
+    pth_bytes = await _read_upload_with_limit(pth_file, MAX_RVC_PTH_MB, "RVC .pth model")
+    index_bytes = (
+        await _read_upload_with_limit(index_file, MAX_RVC_INDEX_MB, "RVC .index file")
+        if index_file is not None
+        else None
+    )
+    try:
+        meta = save_rvc_model(
+            pth_bytes=pth_bytes,
+            pth_filename=pth_file.filename or "voice.pth",
+            model_name=model_name,
+            index_bytes=index_bytes if index_bytes else None,
+            index_filename=index_file.filename if index_file is not None else None,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Failed to save RVC model: {exc}") from exc
+    return {"status": "uploaded", "model": meta}
+
+
+@app.post("/convert-voice")
+async def convert_voice(
+    request: Request,
+    file: UploadFile = File(..., description="Source vocal audio/video file to convert."),
+    model_id: str = Form("", description="Optional RVC model_id from GET /rvc/models."),
+    pitch_shift: int = Form(0, description="Pitch shift in semitones (-12 to +12)."),
+    f0_method: str = Form("rmvpe", description="F0 extraction method: rmvpe, crepe, harvest, or pm."),
+    index_rate: float = Form(0.65, description="Retrieval index influence (0.0 to 1.0)."),
+    protect: float = Form(0.33, description="Consonant/breath protection (0.0 to 0.5)."),
+    job_id: str = Form("", description="Optional job_id for live WebSocket progress streaming."),
+):
+    """Convert vocals into a target RVC voice model (with auth, size limits & FFmpeg fallback)."""
+    _verify_ai_engine_auth(request)
+    raw_bytes = await _read_upload_with_limit(file, MAX_RVC_AUDIO_MB, "Audio/video file")
+    if not raw_bytes:
+        raise HTTPException(status_code=400, detail="Uploaded audio/video file is empty.")
+    active_job_id = job_id.strip() or f"rvc_{uuid.uuid4().hex[:10]}"
+    base_url = _public_base_url(request)
+    try:
+        await emit_job_progress(active_job_id, "cloning", 20, "Preparing audio for RVC voice conversion...")
+        upload_path = _save_upload_to_disk(raw_bytes, file.filename)
+        wav_bytes = await asyncio.to_thread(_ensure_wav_bytes, upload_path, raw_bytes)
+        tmp_in = UPLOADS_DIR / f"rvc_in_{uuid.uuid4().hex[:8]}.wav"
+        tmp_in.write_bytes(wav_bytes)
+        out_name = f"rvc_{uuid.uuid4().hex[:8]}.wav"
+        out_path = OUTPUTS_DIR / out_name
+        try:
+            await emit_job_progress(active_job_id, "cloning", 55, f"Running RVC conversion ({f0_method}, pitch {pitch_shift:+d}st)...")
+            async with _INFERENCE_SEMAPHORE:
+                info = await asyncio.to_thread(
+                    convert_voice_rvc_sync,
+                    tmp_in,
+                    out_path,
+                    model_id or None,
+                    pitch_shift,
+                    f0_method,
+                    index_rate,
+                    protect,
+                )
+        finally:
+            tmp_in.unlink(missing_ok=True)
+        upload = upload_artifact(out_path, f"rvc/{out_name}", f"{base_url}/outputs/{out_name}")
+        await emit_job_progress(active_job_id, "done", 100, "RVC voice conversion complete.", extra={"audio_url": upload["url"]})
+        return {
+            "status": "converted",
+            "job_id": active_job_id,
+            "audio_url": upload["url"],
+            "backend_used": info["backend_used"],
+            "model_id": info["model_id"],
+            "pitch_shift": info["pitch_shift"],
+            "f0_method": info["f0_method"],
+            "rvc_ms": info["rvc_ms"],
+            "storage_backend": upload["storage_backend"],
+            "sample_rate": info["sample_rate"],
+            "note": info.get("note"),
+        }
+    except Exception as exc:
+        await emit_job_progress(active_job_id, "error", 0, f"RVC conversion failed: {exc}")
+        raise HTTPException(status_code=500, detail=f"RVC conversion failed: {exc}") from exc
+
+
 @app.post("/synthesize")
 async def synthesize(payload: SynthesizeRequest, request: Request):
     try:
@@ -736,6 +896,7 @@ async def synthesize(payload: SynthesizeRequest, request: Request):
             bgm_path=payload.bgm_path,
             bgm_volume=payload.bgm_volume,
             api_key_override=payload.api_key,
+            language=payload.language,
         )
     except FileNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
@@ -1088,6 +1249,7 @@ async def translate_dub(
                 model=model,
                 bgm_path=no_vocals_path,
                 api_key_override=api_key or None,
+                language=target_language,
             )
             timings_ms["tts_ms"] = round((time.perf_counter() - t_tts) * 1000, 1)
             result["audio_url"] = f"{base_url}{tts['wav_url']}"
@@ -1176,6 +1338,7 @@ async def translate_dub_stream(
                 voice_id=selected_voice,
                 model=model,
                 api_key_override=api_key or None,
+                language=target_language,
             ):
                 chunk["wav_url"] = f"{base_url}{chunk['wav_url']}"
                 yield json.dumps({"type": "sentence_audio", **chunk}) + "\n"

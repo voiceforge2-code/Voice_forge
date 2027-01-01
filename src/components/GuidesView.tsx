@@ -11,6 +11,7 @@ import {
 } from '../utils/i18n';
 import {getCardTypography, getPageTypography} from '../utils/cosmicTypography';
 import {Tactile3DButton} from './Studio3DControls';
+import {SimpleStepStrip} from './SimplePageGuide';
 import {CosmicSceneBackdrop, type CosmicThemeName} from './CosmicFeatureScenes';
 
 const GUIDE_COSMIC_THEMES: CosmicThemeName[] = [
@@ -131,7 +132,14 @@ export const GuidesView: React.FC<GuidesViewProps> = React.memo(({uiLanguage = '
   }
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
+      <SimpleStepStrip
+        steps={[
+          {num: 1, label: 'Search or Filter Guides', active: true},
+          {num: 2, label: 'Read Quick Tips'},
+          {num: 3, label: 'Practice in Studio'},
+        ]}
+      />
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div className="space-y-1">
           <h1 className={`${pageTypo.pageHeroClass} text-[clamp(1.65rem,4.8vw,2.25rem)] font-bold leading-tight`}>

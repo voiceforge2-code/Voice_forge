@@ -1,5 +1,5 @@
-import React, {useEffect, useState} from 'react';
-import {Briefcase, Globe, GraduationCap, Mic, Volume2, VolumeX} from 'lucide-react';
+import React, {useEffect, useRef, useState} from 'react';
+import {Briefcase, Globe, GraduationCap, Mic, SlidersHorizontal, Volume2, VolumeX} from 'lucide-react';
 import {SUPPORTED_LANGUAGES} from '../data/voiceCatalog';
 import {getUiStrings, tKey} from '../utils/i18n';
 import {cosmicAudio} from '../utils/cosmicAudioEngine';
@@ -19,7 +19,14 @@ interface HeaderProps {
   onChangeUiLanguage: (lang: string) => void;
   dubLanguage?: string;
   onChangeDubLanguage?: (lang: string) => void;
-  currentUser?: {id: string; displayName: string; email: string; emailVerified?: boolean} | null;
+  currentUser?: {
+    id: string;
+    displayName: string;
+    email: string;
+    avatarUrl?: string;
+    provider?: 'email' | 'google';
+    emailVerified?: boolean;
+  } | null;
   onOpenAuth?: () => void;
   onSignOut?: () => void;
   onOpenProfile?: () => void;
@@ -41,6 +48,40 @@ export const Header: React.FC<HeaderProps> = React.memo(({
 }) => {
   const t = React.useMemo(() => getUiStrings(uiLanguage), [uiLanguage]);
   const [cosmicMuted, setCosmicMuted] = useState<boolean>(() => cosmicAudio.isMuted());
+  const [avatarBroken, setAvatarBroken] = useState<boolean>(false);
+  const [showPrefsMenu, setShowPrefsMenu] = useState<boolean>(false);
+  const prefsMenuRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    setAvatarBroken(false);
+  }, [currentUser?.avatarUrl]);
+
+  useEffect(() => {
+    if (!showPrefsMenu) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (prefsMenuRef.current && !prefsMenuRef.current.contains(e.target as Node)) {
+        setShowPrefsMenu(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setShowPrefsMenu(false);
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [showPrefsMenu]);
+
+  const activeLangCode = React.useMemo(
+    () =>
+      (
+        SUPPORTED_LANGUAGES.find((l) => l.name.toLowerCase() === uiLanguage.toLowerCase())?.code ||
+        uiLanguage.slice(0, 2)
+      ).toUpperCase(),
+    [uiLanguage],
+  );
 
   useEffect(() => {
     return cosmicAudio.subscribe(setCosmicMuted);
@@ -102,6 +143,7 @@ export const Header: React.FC<HeaderProps> = React.memo(({
                 <Tactile3DButton
                   key={item.id}
                   type="button"
+                  data-guide={`nav-${item.id}`}
                   icon={item.icon}
                   iconSize="xs"
                   variant={isActive ? 'active' : 'dark'}
@@ -124,6 +166,7 @@ export const Header: React.FC<HeaderProps> = React.memo(({
             >
               <button
                 type="button"
+                data-guide="studio-mode-tab"
                 onClick={() => onChangeWorkspaceMode('pro')}
                 className={`inline-flex items-center gap-1 rounded px-2 py-1 text-[11px] font-bold transition ${
                   effectiveMode === 'pro'
@@ -136,6 +179,7 @@ export const Header: React.FC<HeaderProps> = React.memo(({
               </button>
               <button
                 type="button"
+                data-guide="practice-mode-tab"
                 onClick={() => onChangeWorkspaceMode('practice')}
                 className={`inline-flex items-center gap-1 rounded px-2 py-1 text-[11px] font-bold transition ${
                   effectiveMode === 'practice'
@@ -148,76 +192,96 @@ export const Header: React.FC<HeaderProps> = React.memo(({
               </button>
             </div>
 
-            <div
-              className="inline-flex items-center gap-1 rounded-md border border-sky-300/20 bg-[#0C1222]/90 px-1.5 min-h-[32px]"
-              title={t.uiLanguageLabel}
-            >
-              <Globe className="w-3.5 h-3.5 text-sky-300 shrink-0" aria-hidden="true" />
-              <select
-                id="header-ui-language"
-                name="uiLanguage"
-                aria-label={t.uiLanguageLabel}
-                value={uiLanguage}
-                onChange={(e) => onChangeUiLanguage(e.target.value)}
-                className="min-h-[30px] max-w-[68px] sm:max-w-[122px] bg-transparent vf-font-poppins text-xs font-medium text-white focus:outline-none"
+            {/* Clean grouped Language, Sound & Install Preferences Popover */}
+            <div ref={prefsMenuRef} className="relative">
+              <button
+                type="button"
+                aria-expanded={showPrefsMenu}
+                aria-label="Language and Preferences"
+                title="App language, dub language, sound effects & install"
+                onClick={() => setShowPrefsMenu((v) => !v)}
+                className="min-h-[32px] inline-flex items-center gap-1.5 rounded-lg border border-slate-700/80 bg-[#0F172A] hover:border-cyan-400/50 px-2.5 py-1 text-xs font-semibold text-slate-200 transition whitespace-nowrap"
               >
-                {SUPPORTED_LANGUAGES.map((lang) => (
-                  <option key={lang.code} value={lang.name} className="bg-[#0C1222] text-white">
-                    {lang.nativeName !== lang.name ? `${lang.name} · ${lang.nativeName}` : lang.name}
-                  </option>
-                ))}
-              </select>
-            </div>
+                <Globe className="w-3.5 h-3.5 text-cyan-300 shrink-0" aria-hidden="true" />
+                <span>{activeLangCode}</span>
+                <SlidersHorizontal className="w-3 h-3 text-slate-400 shrink-0" aria-hidden="true" />
+              </button>
 
-            {onChangeDubLanguage && (
-              <div
-                className="inline-flex items-center gap-1 rounded-md border border-amber-400/35 bg-[#15120A]/90 px-1.5 min-h-[32px]"
-                title={tKey(uiLanguage, 'dub.practiceLangAria')}
-              >
-                <Mic className="w-3.5 h-3.5 text-amber-300 shrink-0" aria-hidden="true" />
-                <select
-                  id="header-dub-language"
-                  name="dubLanguage"
-                  aria-label={tKey(uiLanguage, 'dub.practiceLangAria')}
-                  value={dubLanguage || uiLanguage}
-                  onChange={(e) => onChangeDubLanguage(e.target.value)}
-                  className="min-h-[30px] max-w-[68px] sm:max-w-[122px] bg-transparent vf-font-poppins text-xs font-medium text-amber-100 focus:outline-none"
+              {showPrefsMenu && (
+                <div
+                  role="menu"
+                  className="absolute right-0 mt-2 w-72 max-w-[calc(100vw-1.5rem)] rounded-xl border border-slate-700/90 bg-[#0B111E] p-3.5 shadow-2xl space-y-3 z-50"
                 >
-                  {SUPPORTED_LANGUAGES.map((lang) => (
-                    <option key={lang.code} value={lang.name} className="bg-[#0C1222] text-white">
-                      {lang.nativeName !== lang.name ? `${lang.name} · ${lang.nativeName}` : lang.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
+                  <div className="space-y-1">
+                    <label htmlFor="header-ui-language" className="text-[11px] font-semibold text-slate-300 flex items-center gap-1.5">
+                      <Globe className="w-3.5 h-3.5 text-sky-300" />
+                      <span>{t.uiLanguageLabel}</span>
+                    </label>
+                    <select
+                      id="header-ui-language"
+                      name="uiLanguage"
+                      aria-label={t.uiLanguageLabel}
+                      value={uiLanguage}
+                      onChange={(e) => onChangeUiLanguage(e.target.value)}
+                      className="w-full min-h-[34px] rounded-lg border border-slate-700 bg-[#070B14] px-2.5 text-xs font-medium text-white focus:outline-none focus:border-cyan-400"
+                    >
+                      {SUPPORTED_LANGUAGES.map((lang) => (
+                        <option key={lang.code} value={lang.name} className="bg-[#0C1222] text-white">
+                          {lang.nativeName !== lang.name ? `${lang.name} · ${lang.nativeName}` : lang.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
 
-            <Tactile3DButton
-              type="button"
-              variant={cosmicMuted ? 'dark' : 'active'}
-              vfxTone="amber"
-              aria-label={cosmicMuted ? tKey(uiLanguage, 'header.unmuteSfxAria') : tKey(uiLanguage, 'header.muteSfxAria')}
-              aria-pressed={!cosmicMuted}
-              title={cosmicMuted ? tKey(uiLanguage, 'header.sfxMutedTitle') : tKey(uiLanguage, 'header.sfxOnTitle')}
-              onClick={() => cosmicAudio.toggleMuted()}
-              className="min-h-[32px] inline-flex items-center gap-1 px-2 py-1 rounded-lg vf-font-raleway text-xs font-semibold whitespace-nowrap shrink-0"
-            >
-              {cosmicMuted ? (
-                <VolumeX className="w-3.5 h-3.5 text-slate-300" />
-              ) : (
-                <Volume2 className="w-3.5 h-3.5 text-amber-300" />
+                  {onChangeDubLanguage && (
+                    <div className="space-y-1">
+                      <label htmlFor="header-dub-language" className="text-[11px] font-semibold text-slate-300 flex items-center gap-1.5">
+                        <Mic className="w-3.5 h-3.5 text-amber-300" />
+                        <span>{tKey(uiLanguage, 'dub.practiceLangAria')}</span>
+                      </label>
+                      <select
+                        id="header-dub-language"
+                        name="dubLanguage"
+                        aria-label={tKey(uiLanguage, 'dub.practiceLangAria')}
+                        value={dubLanguage || uiLanguage}
+                        onChange={(e) => onChangeDubLanguage(e.target.value)}
+                        className="w-full min-h-[34px] rounded-lg border border-slate-700 bg-[#070B14] px-2.5 text-xs font-medium text-amber-100 focus:outline-none focus:border-amber-400"
+                      >
+                        {SUPPORTED_LANGUAGES.map((lang) => (
+                          <option key={lang.code} value={lang.name} className="bg-[#0C1222] text-white">
+                            {lang.nativeName !== lang.name ? `${lang.name} · ${lang.nativeName}` : lang.name}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
+
+                  <div className="pt-2 border-t border-slate-800 flex items-center justify-between gap-2">
+                    <button
+                      type="button"
+                      aria-label={cosmicMuted ? tKey(uiLanguage, 'header.unmuteSfxAria') : tKey(uiLanguage, 'header.muteSfxAria')}
+                      aria-pressed={!cosmicMuted}
+                      onClick={() => cosmicAudio.toggleMuted()}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-[#070B14] hover:border-amber-400/50 px-2.5 py-1.5 text-xs font-semibold text-slate-200"
+                    >
+                      {cosmicMuted ? (
+                        <VolumeX className="w-3.5 h-3.5 text-slate-400" />
+                      ) : (
+                        <Volume2 className="w-3.5 h-3.5 text-amber-300" />
+                      )}
+                      <span>{cosmicMuted ? t.sfxMutedLbl : t.sfxActiveLbl}</span>
+                    </button>
+                    <PWAInstallButton compact uiLanguage={uiLanguage} />
+                  </div>
+                </div>
               )}
-              <span className="hidden 2xl:inline">{cosmicMuted ? t.sfxMutedLbl : t.sfxActiveLbl}</span>
-            </Tactile3DButton>
-
-            <div className="hidden sm:block">
-              <PWAInstallButton compact uiLanguage={uiLanguage} />
             </div>
 
             <div className="flex items-center gap-1.5">
               {currentUser ? (
                 <button
                   type="button"
+                  data-guide="auth-btn"
                   onClick={onOpenProfile}
                   className="flex items-center gap-1.5 rounded-xl border border-amber-400/30 bg-[#111622] px-2 py-1 text-xs text-white hover:border-amber-400/60 transition-colors cursor-pointer"
                   title={
@@ -226,8 +290,18 @@ export const Header: React.FC<HeaderProps> = React.memo(({
                       : tKey(uiLanguage, 'header.pendingVerificationTooltip', {email: currentUser.email})
                   }
                 >
-                  <div className="relative w-6 h-6 rounded-full bg-amber-500/20 border border-amber-400/50 flex items-center justify-center font-bold text-amber-300 text-[10px]">
-                    {currentUser.displayName.charAt(0).toUpperCase()}
+                  <div className="relative w-6 h-6 rounded-full bg-amber-500/20 border border-amber-400/50 flex items-center justify-center font-bold text-amber-300 text-[10px] shrink-0">
+                    {currentUser.avatarUrl && !avatarBroken ? (
+                      <img
+                        src={currentUser.avatarUrl}
+                        alt={currentUser.displayName}
+                        referrerPolicy="no-referrer"
+                        onError={() => setAvatarBroken(true)}
+                        className="w-6 h-6 rounded-full object-cover"
+                      />
+                    ) : (
+                      <span>{currentUser.displayName.charAt(0).toUpperCase()}</span>
+                    )}
                     <span
                       className={`absolute -bottom-0.5 -end-0.5 w-2 h-2 rounded-full border border-[#111622] ${
                         currentUser.emailVerified ? 'bg-emerald-400' : 'bg-amber-400'
@@ -239,6 +313,7 @@ export const Header: React.FC<HeaderProps> = React.memo(({
               ) : (
                 <Tactile3DButton
                   type="button"
+                  data-guide="auth-btn"
                   variant="amber"
                   onClick={onOpenAuth}
                   className="min-h-[32px] px-2.5 py-1 rounded-lg text-xs font-bold whitespace-nowrap"

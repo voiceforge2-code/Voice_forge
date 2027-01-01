@@ -14,6 +14,7 @@ import {
   type UiMessage,
 } from '../utils/i18n';
 import {ProAudioEditor, type StudioTake} from './ProAudioEditor';
+import {SimpleStepStrip} from './SimplePageGuide';
 import {toLocalDateKey, type StoredRecordingEntry} from '../utils/gateAndStorage';
 import {
   analyzeVocalPerformanceFrames,
@@ -328,7 +329,14 @@ export const VoiceEditorView: React.FC<VoiceEditorViewProps> = React.memo(({
   };
 
   return (
-    <div className="space-y-8 max-w-6xl mx-auto pb-12">
+    <div className="space-y-6 max-w-6xl mx-auto pb-12">
+      <SimpleStepStrip
+        steps={[
+          {num: 1, label: 'Select or Upload Audio', active: !currentDecodedTake},
+          {num: 2, label: 'Trim, Clean & Apply FX', active: Boolean(currentDecodedTake)},
+          {num: 3, label: 'Save or Send to Video'},
+        ]}
+      />
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/[0.07] pb-5">
         <div className="vf-text-plate-compact">
           <div className={`${headerTypo.kickerClass} text-[11px]`}>

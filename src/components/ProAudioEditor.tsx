@@ -1836,6 +1836,7 @@ export const ProAudioEditor: React.FC<ProAudioEditorProps> = React.memo(({
 
             <Tactile3DButton
               type="button"
+              data-guide="ai-separate-btn"
               icon={isSeparatingStems ? undefined : 'stems'}
               iconSize="xs"
               variant={stemEnabled ? 'active' : 'amber'}

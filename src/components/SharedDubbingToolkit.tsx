@@ -241,7 +241,10 @@ export const SharedDubbingToolkit: React.FC<SharedDubbingToolkitProps> = ({
   };
 
   return (
-    <div className="rounded-xl border border-cyan-500/30 bg-slate-900/80 backdrop-blur-md overflow-hidden">
+    <div
+      data-guide="dubbing-toolkit"
+      className="rounded-xl border border-cyan-500/30 bg-slate-900/80 backdrop-blur-md overflow-hidden"
+    >
       <button
         type="button"
         onClick={() => setExpanded((prev) => !prev)}

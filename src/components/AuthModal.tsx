@@ -35,6 +35,7 @@ interface AuthModalProps {
   onClose: () => void;
   onAuthenticated: (session: AuthSession) => void;
   onOpenLegal?: (section: 'privacy' | 'terms') => void;
+  initialError?: string | null;
 }
 
 const GoogleMark: React.FC<{className?: string}> = ({className = 'w-4 h-4'}) => (
@@ -64,6 +65,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   onClose,
   onAuthenticated,
   onOpenLegal,
+  initialError = null,
 }) => {
   const [mode, setMode] = useState<'login' | 'signup' | 'forgot'>('login');
   const [email, setEmail] = useState('');
@@ -93,8 +95,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       setPassword('');
       setShowPassword(false);
       setLoadingAction('idle');
+    } else if (initialError) {
+      setErrorMsg(initialError);
     }
-  }, [isOpen]);
+  }, [isOpen, initialError]);
 
   if (!isOpen) return null;
 
@@ -243,23 +247,32 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           )}
 
           {mode !== 'forgot' && (
-            <button
-              type="button"
-              disabled={isBusy}
-              onClick={() => void handleGoogleAuth()}
-              className="w-full min-h-[42px] flex items-center justify-center gap-2.5 py-2.5 px-4 rounded-xl border border-white/[0.14] bg-[#11151E] hover:bg-white/[0.08] disabled:opacity-55 disabled:cursor-not-allowed text-xs sm:text-sm font-semibold text-white transition-colors shadow-sm"
-            >
-              {loadingAction === 'google' ? (
-                <Loader2 className="w-4 h-4 text-amber-400 animate-spin shrink-0" />
-              ) : (
-                <GoogleMark className="w-4 h-4 shrink-0" />
-              )}
-              <span>
-                {loadingAction === 'google'
-                  ? tKey(uiLanguage, 'auth.modal.openingGoogle')
-                  : tKey(uiLanguage, 'auth.modal.continueGoogle')}
-              </span>
-            </button>
+            <div className="space-y-1.5">
+              <button
+                type="button"
+                disabled={isBusy}
+                onClick={() => void handleGoogleAuth()}
+                className="w-full min-h-[42px] flex items-center justify-center gap-2.5 py-2.5 px-4 rounded-xl border border-white/[0.14] bg-[#11151E] hover:bg-white/[0.08] disabled:opacity-55 disabled:cursor-not-allowed text-xs sm:text-sm font-semibold text-white transition-colors shadow-sm"
+              >
+                {loadingAction === 'google' ? (
+                  <Loader2 className="w-4 h-4 text-amber-400 animate-spin shrink-0" />
+                ) : (
+                  <GoogleMark className="w-4 h-4 shrink-0" />
+                )}
+                <span>
+                  {loadingAction === 'google'
+                    ? tKey(uiLanguage, 'auth.modal.openingGoogle')
+                    : tKey(uiLanguage, 'auth.modal.continueGoogle')}
+                </span>
+              </button>
+              <p className="text-[11px] text-center text-slate-400 leading-snug">
+                {uiLanguage.toLowerCase().includes('hinglish')
+                  ? 'Login aur Sign Up dono ke liye kaam karta hai — naye Google accounts automatically ban jaate hain.'
+                  : uiLanguage.toLowerCase().includes('hindi') || uiLanguage.includes('हिन्दी')
+                  ? 'लॉगिन और साइन अप दोनों के लिए काम करता है — नए Google खाते अपने आप बन जाते हैं।'
+                  : 'Works for both Login & Sign Up — new Google accounts are registered automatically.'}
+              </p>
+            </div>
           )}
 
           {mode !== 'forgot' && (

@@ -30,6 +30,7 @@ import {
   tPlural,
 } from '../utils/i18n';
 import {getCardTypography, getPageTypography} from '../utils/cosmicTypography';
+import {SimpleStepStrip} from './SimplePageGuide';
 import {CosmicSceneBackdrop} from './CosmicFeatureScenes';
 
 interface ProgressViewProps {
@@ -388,7 +389,14 @@ export const ProgressView: React.FC<ProgressViewProps> = React.memo(({
   }, [recent, padX, padY, plotW, plotH]);
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
+      <SimpleStepStrip
+        steps={[
+          {num: 1, label: 'Browse Saved Audio & Videos', active: true},
+          {num: 2, label: 'Play or Download Any File'},
+          {num: 3, label: 'Track Streak, XP & Scores'},
+        ]}
+      />
       <div className="space-y-1">
         <h1 className={`${pageTypo.pageHeroClass} text-[clamp(1.65rem,4.8vw,2.25rem)] font-bold leading-tight`}>
           {t.progressHeading}

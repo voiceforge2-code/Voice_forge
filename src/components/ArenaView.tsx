@@ -43,6 +43,7 @@ import {CosmicProcessSimulation, useCosmicSimulation} from './CosmicProcessSimul
 import {CosmicSceneBackdrop, type CosmicThemeName, type CosmicSceneVariant} from './CosmicFeatureScenes';
 import {cosmicAudio} from '../utils/cosmicAudioEngine';
 import {getCardTypography, getPageTypography} from '../utils/cosmicTypography';
+import {SimpleStepStrip} from './SimplePageGuide';
 import {
   ARENA_FORMAT_META,
   ARENA_REWARD_CLAIMS_ENABLED,
@@ -1321,6 +1322,15 @@ export const ArenaView: React.FC<ArenaViewProps> = React.memo(({
       </div>
 
       {/* Top Arena Header */}
+      <SimpleStepStrip
+        steps={[
+          {num: 1, label: 'Create or Join Room', active: subView === 'lobbies'},
+          {num: 2, label: 'Record or Upload Take'},
+          {num: 3, label: 'Listen, Vote & Rank', active: subView !== 'lobbies'},
+        ]}
+        modeHint={isOnline ? 'Live Online' : 'Solo Sparring (Offline)'}
+      />
+
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 border-b border-white/[0.07] pb-5">
         <div className="vf-text-plate-compact space-y-1.5">
           <div className="flex flex-wrap items-center gap-2 text-[11px]">

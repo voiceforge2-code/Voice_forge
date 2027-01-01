@@ -484,6 +484,211 @@ export async function analyzeVideoViaRest(params: {
   return res.json();
 }
 
+export interface RvcModelOption {
+  model_id: string;
+  name: string;
+  pth_filename: string;
+  has_index: boolean;
+  size_mb: number;
+}
+
+export async function cloneVoiceProfileViaRest(params: {
+  file: Blob;
+  filename?: string;
+  voiceName: string;
+  referenceTranscript?: string;
+}): Promise<{
+  status: string;
+  profile: {
+    voice_id: string;
+    name: string;
+    duration_sec: number;
+    sample_rate: number;
+  };
+}> {
+  const form = new FormData();
+  form.append('file', params.file, params.filename || 'reference.wav');
+  form.append('voice_name', params.voiceName || 'Custom Voice');
+  if (params.referenceTranscript) form.append('reference_transcript', params.referenceTranscript);
+
+  const res = await fetch(`${getAiEngineHttpBaseUrl()}/clone-voice`, {
+    method: 'POST',
+    body: form,
+  });
+  if (!res.ok) {
+    const errText = await res.text();
+    throw new Error(`AI Engine clone-voice error (${res.status}): ${errText}`);
+  }
+  return res.json();
+}
+
+export async function synthesizeVoiceViaRest(params: {
+  text: string;
+  voiceId: string;
+  model?: 'auto' | 'xtts_v2' | 'gemini' | 'qwen3' | 'local';
+  language?: string;
+  stylePrompt?: string;
+}): Promise<{
+  filename: string;
+  wav_url: string;
+  sample_rate: number;
+  duration_sec: number;
+  backend_used: string;
+  fallback_reason?: string | null;
+}> {
+  const res = await fetch(`${getAiEngineHttpBaseUrl()}/synthesize`, {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({
+      text: params.text,
+      voice_id: params.voiceId,
+      model: params.model || 'xtts_v2',
+      language: params.language || 'en',
+      style_prompt: params.stylePrompt || '',
+    }),
+  });
+  if (!res.ok) {
+    const errText = await res.text();
+    throw new Error(`AI Engine synthesize error (${res.status}): ${errText}`);
+  }
+  return res.json();
+}
+
+export async function listRvcModelsViaRest(): Promise<{
+  count: number;
+  models: RvcModelOption[];
+  status: {
+    rvc_python_installed: boolean;
+    cli_configured: boolean;
+    active_backend: string;
+    models_count: number;
+  };
+}> {
+  const res = await fetch(`${getAiEngineHttpBaseUrl()}/rvc/models`);
+  if (!res.ok) {
+    const errText = await res.text();
+    throw new Error(`AI Engine RVC list error (${res.status}): ${errText}`);
+  }
+  return res.json();
+}
+
+export const AI_ENGINE_TOKEN_STORAGE_KEY = 'vf_ai_engine_token';
+const MAX_RVC_PTH_MB = 150;
+const MAX_RVC_INDEX_MB = 100;
+const MAX_RVC_AUDIO_MB = 25;
+
+export function getAiEngineApiToken(override?: string): string {
+  if (override && override.trim()) return override.trim();
+  if (typeof window !== 'undefined' && window.sessionStorage) {
+    try {
+      const stored = window.sessionStorage.getItem(AI_ENGINE_TOKEN_STORAGE_KEY);
+      if (stored && stored.trim()) return stored.trim();
+    } catch {
+      // Ignore storage access restrictions
+    }
+  }
+  const env = import.meta.env as Record<string, string | undefined>;
+  return (env.VITE_AI_ENGINE_TOKEN || '').trim();
+}
+
+export function saveAiEngineApiToken(token: string): void {
+  if (typeof window === 'undefined' || !window.sessionStorage) return;
+  try {
+    const clean = token.trim();
+    if (clean) window.sessionStorage.setItem(AI_ENGINE_TOKEN_STORAGE_KEY, clean);
+    else window.sessionStorage.removeItem(AI_ENGINE_TOKEN_STORAGE_KEY);
+  } catch {
+    // Ignore storage access restrictions
+  }
+}
+
+export async function uploadRvcModelViaRest(params: {
+  pthFile: Blob;
+  pthFilename?: string;
+  indexFile?: Blob | null;
+  indexFilename?: string;
+  modelName: string;
+  apiToken?: string;
+}): Promise<{
+  status: string;
+  model: RvcModelOption;
+}> {
+  if (params.pthFile.size > MAX_RVC_PTH_MB * 1024 * 1024) {
+    throw new Error(`RVC .pth model exceeds the ${MAX_RVC_PTH_MB} MB upload limit.`);
+  }
+  if (params.indexFile && params.indexFile.size > MAX_RVC_INDEX_MB * 1024 * 1024) {
+    throw new Error(`RVC .index file exceeds the ${MAX_RVC_INDEX_MB} MB upload limit.`);
+  }
+  const form = new FormData();
+  form.append('pth_file', params.pthFile, params.pthFilename || 'voice.pth');
+  if (params.indexFile) {
+    form.append('index_file', params.indexFile, params.indexFilename || 'added.index');
+  }
+  form.append('model_name', params.modelName || 'Custom RVC Voice');
+
+  const token = getAiEngineApiToken(params.apiToken);
+  const headers: Record<string, string> = token ? {'X-API-Key': token} : {};
+  const res = await fetch(`${getAiEngineHttpBaseUrl()}/rvc/upload-model`, {
+    method: 'POST',
+    headers,
+    body: form,
+  });
+  if (!res.ok) {
+    const errText = await res.text();
+    throw new Error(`AI Engine RVC upload error (${res.status}): ${errText}`);
+  }
+  return res.json();
+}
+
+export async function convertVoiceRvcViaRest(params: {
+  file: Blob;
+  filename?: string;
+  modelId?: string;
+  pitchShift?: number;
+  f0Method?: 'rmvpe' | 'crepe' | 'harvest' | 'pm';
+  indexRate?: number;
+  protect?: number;
+  jobId?: string;
+  apiToken?: string;
+}): Promise<{
+  status: string;
+  job_id: string;
+  audio_url: string;
+  backend_used: string;
+  model_id?: string | null;
+  pitch_shift: number;
+  f0_method: string;
+  rvc_ms: number;
+  storage_backend: string;
+  sample_rate: number;
+  note?: string | null;
+}> {
+  if (params.file.size > MAX_RVC_AUDIO_MB * 1024 * 1024) {
+    throw new Error(`Audio/video file exceeds the ${MAX_RVC_AUDIO_MB} MB upload limit.`);
+  }
+  const form = new FormData();
+  form.append('file', params.file, params.filename || 'source.wav');
+  if (params.modelId) form.append('model_id', params.modelId);
+  form.append('pitch_shift', String(params.pitchShift ?? 0));
+  form.append('f0_method', params.f0Method || 'rmvpe');
+  form.append('index_rate', String(params.indexRate ?? 0.65));
+  form.append('protect', String(params.protect ?? 0.33));
+  if (params.jobId) form.append('job_id', params.jobId);
+
+  const token = getAiEngineApiToken(params.apiToken);
+  const headers: Record<string, string> = token ? {'X-API-Key': token} : {};
+  const res = await fetch(`${getAiEngineHttpBaseUrl()}/convert-voice`, {
+    method: 'POST',
+    headers,
+    body: form,
+  });
+  if (!res.ok) {
+    const errText = await res.text();
+    throw new Error(`AI Engine RVC convert error (${res.status}): ${errText}`);
+  }
+  return res.json();
+}
+
 export interface LiveDubChunkResult {
   type: 'configured' | 'chunk_result' | 'error';
   transcription?: string;

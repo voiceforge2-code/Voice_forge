@@ -13,6 +13,7 @@ import {
 import {getCardTypography, getPageTypography} from '../utils/cosmicTypography';
 import {PWAInstallButton} from './PWAInstallButton';
 import {AiProviderVault} from './AiProviderVault';
+import {SimpleStepStrip} from './SimplePageGuide';
 import {Tactile3DButton} from './Studio3DControls';
 import {CosmicSceneBackdrop} from './CosmicFeatureScenes';
 
@@ -88,6 +89,15 @@ export const SettingsView: React.FC<SettingsViewProps> = React.memo(({
         <h1 className={`${pageTypo.pageHeroClass} text-[clamp(1.65rem,4.8vw,2.25rem)] font-bold leading-tight`}>{t.settingsHeading}</h1>
         <p className={`${pageTypo.bodyClass} text-base`}>{t.settingsSubtitle}</p>
       </div>
+
+      <SimpleStepStrip
+        steps={[
+          {num: 1, label: 'Sign In', hint: 'optional'},
+          {num: 2, label: 'Add AI Key', hint: 'optional'},
+          {num: 3, label: 'App & Storage'},
+        ]}
+        modeHint="Everything here is safe & optional"
+      />
 
       {/* User Profile & Account Settings Section */}
       <section data-cosmic-theme="emerald-crown" className="vf-cosmic-surface rounded-xl p-6 space-y-4">

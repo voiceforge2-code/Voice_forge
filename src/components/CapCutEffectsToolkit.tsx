@@ -70,7 +70,7 @@ function createSampleFrameCanvas(): HTMLCanvasElement {
     ctx.fillStyle = '#ffffff';
     ctx.font = 'bold 20px sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('VOICE & DUB FORGE — WEBGL FX', 240, 212);
+    ctx.fillText('VOICE & DUB FORGE — STUDIO FX', 240, 212);
   }
   return c;
 }
@@ -200,7 +200,10 @@ export const CapCutEffectsToolkit: React.FC<CapCutEffectsToolkitProps> = ({
   };
 
   return (
-    <div className="rounded-2xl border border-fuchsia-500/30 bg-slate-900/80 backdrop-blur-md overflow-hidden">
+    <div
+      data-guide="fx-stack-panel"
+      className="rounded-2xl border border-fuchsia-500/30 bg-slate-900/80 backdrop-blur-md overflow-hidden"
+    >
       <button
         type="button"
         onClick={() => setExpanded((prev) => !prev)}
@@ -210,13 +213,13 @@ export const CapCutEffectsToolkit: React.FC<CapCutEffectsToolkitProps> = ({
           <Sparkles className="w-4 h-4 text-fuchsia-400 shrink-0" />
           <div>
             <div className="text-xs sm:text-sm font-bold text-fuchsia-100 flex flex-wrap items-center gap-2">
-              <span>CapCut-Style WebGL FX Stack, Smart Cuts &amp; Video AI</span>
+              <span>Pro FX Stack, Smart Cuts &amp; Video AI</span>
               <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-fuchsia-500/20 text-fuchsia-300 border border-fuchsia-500/30">
                 {modeLabel}
               </span>
             </div>
             <div className="text-[11px] text-slate-400">
-              Stacked WebGL Shaders • Smart Silence Cutter • Beat Markers • 16:9→9:16 Auto-Reframe • PySceneDetect • Florence-2
+              Multi-Layer Transitions • Smart Silence Cutter • Beat Sync • Auto-Reframe • Scene Intelligence
             </div>
           </div>
         </div>
@@ -235,7 +238,7 @@ export const CapCutEffectsToolkit: React.FC<CapCutEffectsToolkitProps> = ({
               <div className="flex items-center justify-between text-xs text-slate-300">
                 <span className="font-semibold">Live Multi-Transition Preview</span>
                 <span className="font-mono text-[10px] uppercase px-1.5 py-0.5 rounded bg-slate-800 text-fuchsia-300">
-                  {renderBackend}
+                  {renderBackend === 'webgl' ? 'Hardware FX' : 'Standard FX'}
                 </span>
               </div>
               <canvas
@@ -405,7 +408,7 @@ export const CapCutEffectsToolkit: React.FC<CapCutEffectsToolkitProps> = ({
           <div className="rounded-xl bg-slate-950/80 border border-slate-800 p-3 space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs font-semibold text-white">
-                AI Video Tools: Smart Silence Cutter, PySceneDetect &amp; Florence-2
+                Smart Video Intelligence: Silence Cutter, Scene Cuts &amp; Visual Analysis
               </span>
               <input
                 type="file"
@@ -423,7 +426,7 @@ export const CapCutEffectsToolkit: React.FC<CapCutEffectsToolkitProps> = ({
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 disabled:opacity-50 text-xs font-semibold text-white"
               >
                 {isBusy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Scissors className="w-3.5 h-3.5" />}
-                <span>Smart Silence Cutter (Whisper Words)</span>
+                <span>Smart Silence Cutter</span>
               </button>
               <button
                 type="button"
@@ -432,7 +435,7 @@ export const CapCutEffectsToolkit: React.FC<CapCutEffectsToolkitProps> = ({
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-xs font-semibold text-white"
               >
                 <Film className="w-3.5 h-3.5" />
-                <span>Detect Scene Cuts (PySceneDetect)</span>
+                <span>Detect Scene Cuts</span>
               </button>
               <button
                 type="button"
@@ -441,7 +444,7 @@ export const CapCutEffectsToolkit: React.FC<CapCutEffectsToolkitProps> = ({
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-500 disabled:opacity-50 text-xs font-semibold text-white"
               >
                 <Eye className="w-3.5 h-3.5" />
-                <span>Recognize Video (Florence-2)</span>
+                <span>Analyze Scene Visuals</span>
               </button>
             </div>
 

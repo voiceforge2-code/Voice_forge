@@ -1,20 +1,13 @@
 import {createClient, type SupabaseClient} from '@supabase/supabase-js';
 
-function readPublicEnv(name: string): string {
-  try {
-    if (typeof import.meta !== 'undefined' && import.meta.env) {
-      const val = (import.meta.env as Record<string, unknown>)[name];
-      if (typeof val === 'string' && val.trim()) {
-        return val.trim();
-      }
-    }
-  } catch {
-    // Ignore when import.meta.env is unavailable
+function readPublicEnv(viteValue: unknown, envName: string): string {
+  if (typeof viteValue === 'string' && viteValue.trim()) {
+    return viteValue.trim();
   }
 
   try {
     if (typeof process !== 'undefined' && process.env) {
-      const val = process.env[name];
+      const val = process.env[envName];
       if (typeof val === 'string' && val.trim()) {
         return val.trim();
       }
@@ -26,16 +19,39 @@ function readPublicEnv(name: string): string {
   return '';
 }
 
-export const SUPABASE_URL: string = readPublicEnv('VITE_SUPABASE_URL').replace(/\/+$/, '');
+function isUnsafeSecretKey(key: string): boolean {
+  const lower = key.toLowerCase();
+  return lower.includes('service_role') || lower.startsWith('sb_secret_');
+}
 
-export const SUPABASE_ANON_KEY: string = readPublicEnv('VITE_SUPABASE_ANON_KEY');
+const RAW_SUPABASE_URL =
+  typeof import.meta !== 'undefined' && import.meta.env
+    ? import.meta.env.VITE_SUPABASE_URL
+    : undefined;
+const RAW_SUPABASE_ANON_KEY =
+  typeof import.meta !== 'undefined' && import.meta.env
+    ? import.meta.env.VITE_SUPABASE_ANON_KEY
+    : undefined;
+const RAW_SUPABASE_PUBLISHABLE_KEY =
+  typeof import.meta !== 'undefined' && import.meta.env
+    ? import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
+    : undefined;
+
+export const SUPABASE_URL: string = readPublicEnv(
+  RAW_SUPABASE_URL,
+  'VITE_SUPABASE_URL',
+).replace(/\/+$/, '');
+
+export const SUPABASE_ANON_KEY: string =
+  readPublicEnv(RAW_SUPABASE_ANON_KEY, 'VITE_SUPABASE_ANON_KEY') ||
+  readPublicEnv(RAW_SUPABASE_PUBLISHABLE_KEY, 'VITE_SUPABASE_PUBLISHABLE_KEY');
 
 export function isSupabaseConfigured(): boolean {
   return Boolean(
     SUPABASE_URL &&
       SUPABASE_URL.startsWith('https://') &&
       SUPABASE_ANON_KEY &&
-      !SUPABASE_ANON_KEY.toLowerCase().includes('service_role'),
+      !isUnsafeSecretKey(SUPABASE_ANON_KEY),
   );
 }
 
