@@ -5,12 +5,14 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import subprocess
 import tempfile
 import time
 from pathlib import Path
 from typing import Any, Awaitable, Callable
 
 import httpx
+import numpy as np
 from faster_whisper import WhisperModel
 
 from config import (
@@ -23,6 +25,7 @@ from config import (
     WHISPER_COMPUTE_TYPE,
     WHISPER_MODEL_SIZE,
 )
+from export_pipeline import _find_ffmpeg
 from tts_pipeline import clean_whisper_segments, list_voice_profiles, read_wav_bytes, resample_audio, run_tts_pipeline, save_wav_48khz
 
 logger = logging.getLogger("voiceforge.ai_engine")
@@ -153,6 +156,47 @@ def preload_all_models() -> dict[str, float]:
     return timings
 
 
+def _decode_audio_for_whisper(audio_path: Path, raw_bytes: bytes) -> np.ndarray | str:
+    """Decode audio/video to 16kHz mono float32 PCM via FFmpeg to bypass PyAV open(metadata_errors=...) bugs."""
+    ffmpeg_bin = _find_ffmpeg()
+    if ffmpeg_bin:
+        proc = subprocess.run(
+            [
+                ffmpeg_bin,
+                "-v",
+                "error",
+                "-i",
+                str(audio_path),
+                "-vn",
+                "-f",
+                "f32le",
+                "-acodec",
+                "pcm_f32le",
+                "-ar",
+                "16000",
+                "-ac",
+                "1",
+                "pipe:1",
+            ],
+            capture_output=True,
+            check=False,
+        )
+        if proc.returncode == 0 and proc.stdout:
+            return np.frombuffer(proc.stdout, dtype=np.float32).copy()
+        if proc.stderr:
+            logger.warning(
+                "FFmpeg 16kHz Whisper decode failed (%s); falling back.",
+                proc.stderr.decode("utf-8", errors="replace").strip()[:200],
+            )
+    if raw_bytes[:4] == b"RIFF":
+        try:
+            audio, sr = read_wav_bytes(raw_bytes)
+            return resample_audio(audio, sr, 16000).astype(np.float32, copy=False)
+        except Exception as exc:
+            logger.warning("WAV Whisper decode fallback failed: %s", exc)
+    return str(audio_path)
+
+
 def transcribe_audio_bytes(audio_bytes: bytes, suffix: str = ".wav", language: str | None = None) -> dict[str, Any]:
     """Transcribe uploaded audio with Faster-Whisper and return cleaned text + language info."""
     model = _get_whisper_model()
@@ -162,8 +206,9 @@ def transcribe_audio_bytes(audio_bytes: bytes, suffix: str = ".wav", language: s
 
     t0 = time.perf_counter()
     try:
+        audio_input = _decode_audio_for_whisper(tmp_path, audio_bytes)
         segments_iter, info = model.transcribe(
-            str(tmp_path),
+            audio_input,
             language=language or None,
             vad_filter=True,
             word_timestamps=True,

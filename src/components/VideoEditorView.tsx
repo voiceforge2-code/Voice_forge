@@ -486,6 +486,7 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
 
   // Video Media State
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
+  const [activeVideoBlob, setActiveVideoBlob] = useState<Blob | null>(null);
   const [videoFileName, setVideoFileName] = useState('');
   const [videoDurationSec, setVideoDurationSec] = useState(0);
   const [videoWidth, setVideoWidth] = useState(1280);
@@ -1163,6 +1164,7 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
     preserveLoadedSegmentsRef.current = false;
     setMissingMediaNotice('');
     videoBlobRef.current = file;
+    setActiveVideoBlob(file);
     const nextUrl = URL.createObjectURL(file);
     activeVideoUrlRef.current = nextUrl;
     setVideoUrl(nextUrl);
@@ -2786,6 +2788,7 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
         URL.revokeObjectURL(activeVideoUrlRef.current);
       }
       videoBlobRef.current = mediaBlob;
+      setActiveVideoBlob(mediaBlob);
       const nextUrl = URL.createObjectURL(mediaBlob);
       activeVideoUrlRef.current = nextUrl;
       setMissingMediaNotice('');
@@ -2817,6 +2820,7 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
         URL.revokeObjectURL(activeVideoUrlRef.current);
       }
       videoBlobRef.current = null;
+      setActiveVideoBlob(null);
       activeVideoUrlRef.current = proj.remoteVideoUrl.trim();
       setMissingMediaNotice('');
       setVideoUrl(proj.remoteVideoUrl.trim());
@@ -2830,6 +2834,7 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
     }
     activeVideoUrlRef.current = null;
     videoBlobRef.current = null;
+    setActiveVideoBlob(null);
     setVideoUrl(null);
     setBackingAudioBuffer(null);
     const fallbackNotice = `Saved timeline "${proj.title}" has no cached video clip (or its local preview expired). Click "+ Upload Video" below to attach "${proj.videoFileName || 'your video'}" and restore the preview.`;
@@ -2985,6 +2990,9 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
         defaultExpanded={workspaceMode === 'pro'}
         videoDurationSec={videoDurationSec || 15}
         modeLabel={workspaceMode === 'pro' ? 'Studio Mode' : 'Practice Mode'}
+        activeVideoBlob={activeVideoBlob}
+        activeVideoFileName={videoFileName}
+        activeVideoUrl={videoUrl}
         onApplyAspect={(ar) => setAspectRatio(ar)}
       />
 
@@ -3345,6 +3353,8 @@ export const VideoEditorView: React.FC<VideoEditorViewProps> = React.memo(({
                       URL.revokeObjectURL(activeVideoUrlRef.current);
                     }
                     activeVideoUrlRef.current = null;
+                    videoBlobRef.current = null;
+                    setActiveVideoBlob(null);
                     setVideoUrl(null);
                     setMissingMediaNotice(
                       `The video preview source expired or could not be decoded. Click "+ Upload Video" to attach "${videoFileName || 'your clip'}" again.`,

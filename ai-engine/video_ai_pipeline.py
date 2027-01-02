@@ -168,14 +168,22 @@ def recognize_video_scenes_sync(
             try:
                 import torch
                 from PIL import Image  # type: ignore[import-not-found]
-                from transformers import AutoModelForCausalLM, AutoProcessor  # type: ignore[import-not-found]
+                from transformers import AutoConfig, AutoModelForCausalLM, AutoProcessor  # type: ignore[import-not-found]
 
                 if _FLORENCE_CACHE is None:
                     dtype = torch.float16 if DEVICE == "cuda" else torch.float32
+                    cfg = AutoConfig.from_pretrained("microsoft/Florence-2-base", trust_remote_code=True)
+                    if not hasattr(cfg, "forced_bos_token_id"):
+                        setattr(cfg, "forced_bos_token_id", None)
+                    text_cfg = getattr(cfg, "text_config", None)
+                    if text_cfg is not None and not hasattr(text_cfg, "forced_bos_token_id"):
+                        setattr(text_cfg, "forced_bos_token_id", None)
                     processor = AutoProcessor.from_pretrained("microsoft/Florence-2-base", trust_remote_code=True)
                     model = AutoModelForCausalLM.from_pretrained(
                         "microsoft/Florence-2-base",
+                        config=cfg,
                         torch_dtype=dtype,
+                        attn_implementation="eager",
                         trust_remote_code=True,
                     ).to(DEVICE)
                     _FLORENCE_CACHE = (processor, model)
@@ -192,6 +200,7 @@ def recognize_video_scenes_sync(
                             pixel_values=inputs["pixel_values"],
                             max_new_tokens=160,
                             num_beams=3,
+                            use_cache=False,
                         )
                     raw_text = processor.batch_decode(generated_ids, skip_special_tokens=False)[0]
                     parsed = processor.post_process_generation(raw_text, task=task, image_size=(img.width, img.height))

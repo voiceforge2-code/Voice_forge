@@ -82,7 +82,24 @@ def get_cached_models_status() -> dict[str, Any]:
 
     # Demucs 4.1+ caches via HF Hub (e.g. models--*demucs* or htdemucs) or Torch Hub checkpoints
     demucs_hf_dirs = [p for p in hf_hub.glob("models--*demucs*") if p.is_dir()] if hf_hub.exists() else []
-    demucs_torch_files = list(torch_ckpt.glob("*.th")) + list(torch_ckpt.glob("*.pt")) if torch_ckpt.exists() else []
+    ckpt_dirs: list[Path] = [torch_ckpt]
+    try:
+        import torch
+
+        hub_ckpt = Path(torch.hub.get_dir()) / "checkpoints"
+        if hub_ckpt.resolve() != torch_ckpt.resolve():
+            ckpt_dirs.append(hub_ckpt)
+    except Exception:
+        pass
+    seen_ckpts: dict[str, Path] = {}
+    for cdir in ckpt_dirs:
+        if not cdir.exists():
+            continue
+        for pat in ("*.th", "*.pt", "*.pth"):
+            for f in cdir.glob(pat):
+                if f.is_file():
+                    seen_ckpts[str(f.resolve())] = f
+    demucs_torch_files = list(seen_ckpts.values())
     demucs_cached = bool(demucs_hf_dirs) or bool(demucs_torch_files)
 
     demucs_size_mb = round(

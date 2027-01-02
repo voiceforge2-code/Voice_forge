@@ -31,7 +31,18 @@ interface CapCutEffectsToolkitProps {
   defaultExpanded?: boolean;
   videoDurationSec?: number;
   modeLabel?: 'Studio Mode' | 'Practice Mode';
+  activeVideoBlob?: Blob | null;
+  activeVideoFileName?: string;
+  activeVideoUrl?: string | null;
   onApplyAspect?: (aspect: AutoReframePreset['id']) => void;
+}
+
+function formatVideoAiBackendLabel(raw?: string): string {
+  const low = (raw || '').toLowerCase();
+  if (low.includes('pyscenedetect') || low.includes('ffmpeg-scene') || low.includes('scene')) return 'Scene Cut Engine';
+  if (low.includes('florence-2') || low.includes('microsoft/florence')) return 'Visual Scene AI';
+  if (low.includes('stub') || low.includes('fallback')) return 'Visual Preview Fallback';
+  return 'Studio Video AI';
 }
 
 const EFFECT_LABELS: Record<WebGLEffectType, string> = {
@@ -79,13 +90,18 @@ export const CapCutEffectsToolkit: React.FC<CapCutEffectsToolkitProps> = ({
   defaultExpanded = false,
   videoDurationSec = 15,
   modeLabel = 'Practice Mode',
+  activeVideoBlob = null,
+  activeVideoFileName = '',
+  activeVideoUrl = null,
   onApplyAspect,
 }) => {
   const [expanded, setExpanded] = useState(defaultExpanded);
 
-  // WebGL Multi-Transition Stack
+  // Multi-Transition Stack
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const sampleFrameRef = useRef<HTMLCanvasElement | null>(null);
+  const liveFrameRef = useRef<HTMLCanvasElement | null>(null);
+  const [liveFrameVersion, setLiveFrameVersion] = useState(0);
   const [fxStack, setFxStack] = useState<StackedTransitionItem[]>([
     {id: 'fx-zoom', type: 'zoom', intensity: 0.65, enabled: true},
     {id: 'fx-glitch', type: 'glitch', intensity: 0.45, enabled: true},
@@ -129,14 +145,64 @@ export const CapCutEffectsToolkit: React.FC<CapCutEffectsToolkitProps> = ({
     setExpanded(defaultExpanded);
   }, [defaultExpanded]);
 
+  // Capture a real frame from the active Video Editor clip for the FX preview canvas
+  useEffect(() => {
+    if (!activeVideoUrl) {
+      liveFrameRef.current = null;
+      setLiveFrameVersion((v) => v + 1);
+      return;
+    }
+    let cancelled = false;
+    const probe = document.createElement('video');
+    probe.muted = true;
+    probe.playsInline = true;
+    probe.crossOrigin = 'anonymous';
+    probe.src = activeVideoUrl;
+
+    const captureFrame = () => {
+      if (cancelled || probe.videoWidth <= 0 || probe.videoHeight <= 0) return;
+      const off = document.createElement('canvas');
+      off.width = 480;
+      off.height = 270;
+      const ctx = off.getContext('2d');
+      if (ctx) {
+        ctx.drawImage(probe, 0, 0, off.width, off.height);
+        liveFrameRef.current = off;
+        setLiveFrameVersion((v) => v + 1);
+      }
+      probe.src = '';
+    };
+
+    const handleLoaded = () => {
+      const targetSec = probe.duration && Number.isFinite(probe.duration) ? Math.min(0.5, probe.duration * 0.2) : 0;
+      if (targetSec > 0.05) {
+        probe.currentTime = targetSec;
+      } else {
+        captureFrame();
+      }
+    };
+
+    probe.addEventListener('loadeddata', handleLoaded, {once: true});
+    probe.addEventListener('seeked', captureFrame, {once: true});
+    probe.load();
+
+    return () => {
+      cancelled = true;
+      probe.removeEventListener('loadeddata', handleLoaded);
+      probe.removeEventListener('seeked', captureFrame);
+      probe.src = '';
+    };
+  }, [activeVideoUrl]);
+
   useEffect(() => {
     if (!expanded || !canvasRef.current) return;
     if (!sampleFrameRef.current) {
       sampleFrameRef.current = createSampleFrameCanvas();
     }
-    const mode = renderStackedWebGLEffects(canvasRef.current, sampleFrameRef.current, fxStack, progress);
+    const sourceFrame = liveFrameRef.current || sampleFrameRef.current;
+    const mode = renderStackedWebGLEffects(canvasRef.current, sourceFrame, fxStack, progress);
     setRenderBackend(mode);
-  }, [expanded, fxStack, progress]);
+  }, [expanded, fxStack, progress, liveFrameVersion]);
 
   const handleAddEffect = () => {
     setFxStack((prev) => [
@@ -156,12 +222,15 @@ export const CapCutEffectsToolkit: React.FC<CapCutEffectsToolkitProps> = ({
     }
   };
 
+  const effectiveFile = aiFile || activeVideoBlob || null;
+  const effectiveFileName = aiFile?.name || activeVideoFileName || 'editor-video.mp4';
+
   const handleRunSilenceCutter = async () => {
-    if (!aiFile) return;
+    if (!effectiveFile) return;
     setIsBusy(true);
     setAiError('');
     try {
-      const res = await transcribeWithWordsViaRest({file: aiFile, filename: aiFile.name});
+      const res = await transcribeWithWordsViaRest({file: effectiveFile, filename: effectiveFileName});
       const cuts = detectSmartSilenceCuts(res.words || [], 0.45);
       setSilenceResult({...cuts, wordCount: (res.words || []).length});
     } catch (err) {
@@ -172,11 +241,11 @@ export const CapCutEffectsToolkit: React.FC<CapCutEffectsToolkitProps> = ({
   };
 
   const handleRunSceneDetect = async () => {
-    if (!aiFile) return;
+    if (!effectiveFile) return;
     setIsBusy(true);
     setAiError('');
     try {
-      const res = await detectScenesViaRest({file: aiFile, filename: aiFile.name, threshold: 27});
+      const res = await detectScenesViaRest({file: effectiveFile, filename: effectiveFileName, threshold: 27});
       setSceneResult({scenes: res.scenes, backend_used: res.backend_used, scene_ms: res.scene_ms});
     } catch (err) {
       setAiError(err instanceof Error ? err.message : 'Scene-cut detection failed.');
@@ -186,11 +255,11 @@ export const CapCutEffectsToolkit: React.FC<CapCutEffectsToolkitProps> = ({
   };
 
   const handleRunFlorenceVision = async () => {
-    if (!aiFile) return;
+    if (!effectiveFile) return;
     setIsBusy(true);
     setAiError('');
     try {
-      const res = await analyzeVideoViaRest({file: aiFile, filename: aiFile.name, maxFrames: 4});
+      const res = await analyzeVideoViaRest({file: effectiveFile, filename: effectiveFileName, maxFrames: 4});
       setVisionResult({captions: res.captions, backend_used: res.backend_used, note: res.note});
     } catch (err) {
       setAiError(err instanceof Error ? err.message : 'Video recognition failed.');
@@ -404,12 +473,19 @@ export const CapCutEffectsToolkit: React.FC<CapCutEffectsToolkitProps> = ({
             </div>
           </div>
 
-          {/* 3. Smart Silence Cutter, PySceneDetect & Florence-2 Video Recognition */}
+          {/* 3. Smart Silence Cutter, Scene Cuts & Visual Recognition */}
           <div className="rounded-xl bg-slate-950/80 border border-slate-800 p-3 space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs font-semibold text-white">
-                Smart Video Intelligence: Silence Cutter, Scene Cuts &amp; Visual Analysis
-              </span>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-semibold text-white">
+                  Smart Video Intelligence: Silence Cutter, Scene Cuts &amp; Visual Analysis
+                </span>
+                {effectiveFile && (
+                  <span className="rounded-full border border-emerald-500/35 bg-emerald-500/15 px-2 py-0.5 text-[10px] font-medium text-emerald-300">
+                    Active clip: {effectiveFileName}
+                  </span>
+                )}
+              </div>
               <input
                 type="file"
                 accept="video/*,audio/*"
@@ -421,7 +497,7 @@ export const CapCutEffectsToolkit: React.FC<CapCutEffectsToolkitProps> = ({
             <div className="flex flex-wrap gap-2">
               <button
                 type="button"
-                disabled={!aiFile || isBusy}
+                disabled={!effectiveFile || isBusy}
                 onClick={() => void handleRunSilenceCutter()}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 disabled:opacity-50 text-xs font-semibold text-white"
               >
@@ -430,7 +506,7 @@ export const CapCutEffectsToolkit: React.FC<CapCutEffectsToolkitProps> = ({
               </button>
               <button
                 type="button"
-                disabled={!aiFile || isBusy}
+                disabled={!effectiveFile || isBusy}
                 onClick={() => void handleRunSceneDetect()}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-xs font-semibold text-white"
               >
@@ -439,7 +515,7 @@ export const CapCutEffectsToolkit: React.FC<CapCutEffectsToolkitProps> = ({
               </button>
               <button
                 type="button"
-                disabled={!aiFile || isBusy}
+                disabled={!effectiveFile || isBusy}
                 onClick={() => void handleRunFlorenceVision()}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-500 disabled:opacity-50 text-xs font-semibold text-white"
               >
@@ -460,7 +536,7 @@ export const CapCutEffectsToolkit: React.FC<CapCutEffectsToolkitProps> = ({
 
             {sceneResult && (
               <div className="text-xs rounded-lg bg-slate-900 border border-slate-800 p-2.5 text-slate-200">
-                Scenes detected (<strong>{sceneResult.backend_used}</strong>, {sceneResult.scene_ms}ms):{' '}
+                Scenes detected (<strong>{formatVideoAiBackendLabel(sceneResult.backend_used)}</strong>, {sceneResult.scene_ms}ms):{' '}
                 {sceneResult.scenes.map((s, i) => `#${i + 1} ${s.start_sec}s–${s.end_sec}s`).join(' | ')}
               </div>
             )}
@@ -468,9 +544,13 @@ export const CapCutEffectsToolkit: React.FC<CapCutEffectsToolkitProps> = ({
             {visionResult && (
               <div className="text-xs rounded-lg bg-slate-900 border border-slate-800 p-2.5 space-y-1 text-slate-200">
                 <div className="text-[11px] text-purple-300 font-semibold">
-                  Backend: {visionResult.backend_used}
+                  Engine: {formatVideoAiBackendLabel(visionResult.backend_used)}
                 </div>
-                {visionResult.note && <p className="text-[11px] text-amber-300">{visionResult.note}</p>}
+                {visionResult.note && (
+                  <p className="text-[11px] text-amber-300">
+                    Visual analysis preview mode — restart your Studio GPU server after updating to enable full frame captioning.
+                  </p>
+                )}
                 {visionResult.captions.map((c) => (
                   <div key={c.frame_index}>
                     <span className="font-mono text-slate-400">[{c.timestamp_sec}s]</span> {c.caption}
