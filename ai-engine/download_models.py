@@ -173,6 +173,7 @@ def download_xtts_v2() -> None:
         print("  -> 'coqui-tts' not installed (skipping download). Install via ai-engine/requirements-voice-models.txt.")
         return
     os.environ.setdefault("COQUI_TOS_AGREED", "1")
+    os.environ.setdefault("TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD", "1")
     from TTS.api import TTS  # type: ignore[import-not-found]
 
     _ = TTS(XTTS_MODEL_NAME)

@@ -1,6 +1,6 @@
 import Fuse from 'fuse.js';
 import type {AppTab} from '../components/Header';
-import {getAiEngineHttpBaseUrl} from '../services/aiEngineWs';
+import {getAiEngineHttpBaseUrl, hasConfiguredAiEngineUrl} from '../services/aiEngineWs';
 import type {WorkspaceMode} from '../utils/gateAndStorage';
 
 export interface ForgeGuideTourStep {
@@ -486,9 +486,7 @@ export async function askOptionalSelfHostedFallback(
   query: string,
   languageName: string,
 ): Promise<string | null> {
-  const env = import.meta.env as Record<string, string | undefined>;
-  const explicitApi = (env.VITE_API_URL || env.NEXT_PUBLIC_API_URL || '').trim();
-  if (!explicitApi) return null;
+  if (!hasConfiguredAiEngineUrl()) return null;
 
   const controller = new AbortController();
   const timer = window.setTimeout(() => controller.abort(), 3500);

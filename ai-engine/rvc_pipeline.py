@@ -186,6 +186,7 @@ def get_rvc_status() -> dict[str, Any]:
             for m in models
         ],
         "active_backend": active_backend,
+        "fallback_active": active_backend == "ffmpeg-pitch-formant-fallback",
     }
 
 

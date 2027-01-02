@@ -41,11 +41,71 @@ export interface WsJobRequest {
   api_key?: string;
 }
 
+function readEnvValue(viteValue: unknown, envName: string): string {
+  if (typeof viteValue === 'string' && viteValue.trim()) {
+    return viteValue.trim();
+  }
+  try {
+    if (typeof process !== 'undefined' && process.env) {
+      const val = process.env[envName];
+      if (typeof val === 'string' && val.trim()) {
+        return val.trim();
+      }
+    }
+  } catch {
+    // Ignore in browser runtimes without process
+  }
+  return '';
+}
+
+function stripTrailingSlashes(url: string): string {
+  return url.trim().replace(/\/+$/, '');
+}
+
+function getRawConfiguredWsUrl(): string {
+  const viteWs =
+    typeof import.meta !== 'undefined' && import.meta.env
+      ? import.meta.env.VITE_WS_URL
+      : undefined;
+  const nextWs =
+    typeof import.meta !== 'undefined' && import.meta.env
+      ? (import.meta.env as Record<string, unknown>).NEXT_PUBLIC_WS_URL
+      : undefined;
+  return stripTrailingSlashes(
+    readEnvValue(viteWs, 'VITE_WS_URL') || readEnvValue(nextWs, 'NEXT_PUBLIC_WS_URL'),
+  );
+}
+
+function getRawConfiguredApiUrl(): string {
+  const viteApi =
+    typeof import.meta !== 'undefined' && import.meta.env
+      ? import.meta.env.VITE_API_URL
+      : undefined;
+  const nextApi =
+    typeof import.meta !== 'undefined' && import.meta.env
+      ? (import.meta.env as Record<string, unknown>).NEXT_PUBLIC_API_URL
+      : undefined;
+  return stripTrailingSlashes(
+    readEnvValue(viteApi, 'VITE_API_URL') || readEnvValue(nextApi, 'NEXT_PUBLIC_API_URL'),
+  );
+}
+
+export function hasConfiguredAiEngineUrl(): boolean {
+  return Boolean(getRawConfiguredApiUrl() || getRawConfiguredWsUrl());
+}
+
 export function getAiEngineWsBaseUrl(): string {
-  const env = import.meta.env as Record<string, string | undefined>;
-  const raw = (env.VITE_WS_URL || env.NEXT_PUBLIC_WS_URL || '').trim();
-  if (raw) {
-    return raw.replace(/\/+$/, '');
+  const rawWs = getRawConfiguredWsUrl();
+  if (rawWs) {
+    if (rawWs.startsWith('https://')) return rawWs.replace(/^https:\/\//, 'wss://');
+    if (rawWs.startsWith('http://')) return rawWs.replace(/^http:\/\//, 'ws://');
+    return rawWs;
+  }
+  const rawApi = getRawConfiguredApiUrl();
+  if (rawApi) {
+    if (rawApi.startsWith('https://')) return rawApi.replace(/^https:\/\//, 'wss://');
+    if (rawApi.startsWith('http://')) return rawApi.replace(/^http:\/\//, 'ws://');
+    return rawApi;
   }
   return 'ws://127.0.0.1:8000';
 }
@@ -60,15 +120,61 @@ export function getAiEngineWsUrl(path = '/ws/process'): string {
 }
 
 export function getAiEngineHttpBaseUrl(): string {
-  const env = import.meta.env as Record<string, string | undefined>;
-  const explicit = (env.VITE_API_URL || env.NEXT_PUBLIC_API_URL || '').trim();
+  const explicit = getRawConfiguredApiUrl();
   if (explicit) {
-    return explicit.replace(/\/+$/, '');
+    if (explicit.startsWith('wss://')) return explicit.replace(/^wss:\/\//, 'https://');
+    if (explicit.startsWith('ws://')) return explicit.replace(/^ws:\/\//, 'http://');
+    return explicit;
   }
-  const wsBase = getAiEngineWsBaseUrl();
-  if (wsBase.startsWith('wss://')) return wsBase.replace(/^wss:\/\//, 'https://');
-  if (wsBase.startsWith('ws://')) return wsBase.replace(/^ws:\/\//, 'http://');
+  const rawWs = getRawConfiguredWsUrl();
+  if (rawWs) {
+    if (rawWs.startsWith('wss://')) return rawWs.replace(/^wss:\/\//, 'https://');
+    if (rawWs.startsWith('ws://')) return rawWs.replace(/^ws:\/\//, 'http://');
+    return rawWs;
+  }
   return 'http://127.0.0.1:8000';
+}
+
+export interface AiEngineHealthStatus {
+  status: string;
+  device?: string;
+  compute_type?: string;
+  target_sample_rate?: number;
+  cached_models?: {
+    whisper?: {cached?: boolean; model?: string};
+    demucs?: {cached?: boolean; model?: string};
+  };
+  xtts_v2?: {
+    installed?: boolean;
+    loaded?: boolean;
+    device?: string;
+    active_backend?: string;
+    fallback_active?: boolean;
+  };
+  rvc?: {
+    rvc_python_installed?: boolean;
+    cli_configured?: boolean;
+    models_count?: number;
+    active_backend?: string;
+    fallback_active?: boolean;
+  };
+}
+
+export async function fetchAiEngineHealth(timeoutMs = 5000): Promise<AiEngineHealthStatus | null> {
+  const controller = new AbortController();
+  const timer = globalThis.setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetch(`${getAiEngineHttpBaseUrl()}/health`, {
+      method: 'GET',
+      signal: controller.signal,
+    });
+    if (!res.ok) return null;
+    return (await res.json()) as AiEngineHealthStatus;
+  } catch {
+    return null;
+  } finally {
+    globalThis.clearTimeout(timer);
+  }
 }
 
 export async function processVoiceViaRest(params: {
@@ -587,8 +693,11 @@ export function getAiEngineApiToken(override?: string): string {
       // Ignore storage access restrictions
     }
   }
-  const env = import.meta.env as Record<string, string | undefined>;
-  return (env.VITE_AI_ENGINE_TOKEN || '').trim();
+  const viteToken =
+    typeof import.meta !== 'undefined' && import.meta.env
+      ? import.meta.env.VITE_AI_ENGINE_TOKEN
+      : undefined;
+  return readEnvValue(viteToken, 'VITE_AI_ENGINE_TOKEN');
 }
 
 export function saveAiEngineApiToken(token: string): void {

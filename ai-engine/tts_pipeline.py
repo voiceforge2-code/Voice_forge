@@ -94,11 +94,14 @@ def resolve_xtts_language(language: str) -> str:
 
 def get_xtts_status() -> dict[str, Any]:
     """Fast read-only status of Coqui XTTS v2 for GET /health (zero model loading)."""
+    installed = importlib.util.find_spec("TTS") is not None
     return {
-        "installed": importlib.util.find_spec("TTS") is not None,
+        "installed": installed,
         "loaded": _XTTS_MODEL is not None,
         "model_name": XTTS_MODEL_NAME,
         "device": DEVICE,
+        "active_backend": "xtts_v2" if installed else "local-fallback",
+        "fallback_active": not installed,
         "supported_languages": sorted(set(_XTTS_LANG_MAP.values())),
     }
 
@@ -488,6 +491,7 @@ def _synthesize_xtts_v2_sync(
         raise ImportError("Package 'coqui-tts' (TTS) is not installed.")
 
     os.environ.setdefault("COQUI_TOS_AGREED", "1")
+    os.environ.setdefault("TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD", "1")
     if _XTTS_MODEL is None:
         from TTS.api import TTS  # type: ignore[import-not-found]
 

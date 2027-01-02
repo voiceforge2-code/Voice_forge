@@ -115,16 +115,22 @@ _DEFAULT_ALLOWED_ORIGINS = [
     "http://localhost:3000",
     "http://127.0.0.1:3000",
 ]
+_DEFAULT_ALLOWED_ORIGIN_REGEX = r"^https://[a-zA-Z0-9-]+\.vercel\.app$"
 _env_origins = os.getenv("ALLOWED_ORIGINS", "").strip()
+# Filter out literal "*" so allow_credentials=True never hits a wildcard credential conflict
 ALLOWED_ORIGINS = (
-    [origin.strip() for origin in _env_origins.split(",") if origin.strip()]
+    [origin.strip().rstrip("/") for origin in _env_origins.split(",") if origin.strip() and origin.strip() != "*"]
     if _env_origins
     else _DEFAULT_ALLOWED_ORIGINS
 )
+if not ALLOWED_ORIGINS:
+    ALLOWED_ORIGINS = _DEFAULT_ALLOWED_ORIGINS
+ALLOWED_ORIGIN_REGEX = os.getenv("ALLOWED_ORIGIN_REGEX", _DEFAULT_ALLOWED_ORIGIN_REGEX).strip() or None
 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=ALLOWED_ORIGINS,
+    allow_origin_regex=ALLOWED_ORIGIN_REGEX,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

@@ -20,6 +20,7 @@ import {
   convertVoiceRvcViaRest,
   denoiseAudioViaRest,
   exportDubViaRest,
+  fetchAiEngineHealth,
   generateMusicViaRest,
   getAiEngineApiToken,
   getAiEngineHttpBaseUrl,
@@ -31,9 +32,22 @@ import {
   synthesizeVoiceViaRest,
   translateDubViaRest,
   uploadRvcModelViaRest,
+  type AiEngineHealthStatus,
   type LiveDubChunkResult,
   type RvcModelOption,
 } from '../services/aiEngineWs';
+
+function formatVoiceEngineLabel(backend?: string | null): string {
+  const raw = (backend || '').trim().toLowerCase();
+  if (!raw) return 'Standard Preview';
+  if (raw === 'xtts_v2') return 'GPU Voice Clone';
+  if (raw === 'rvc-python' || raw === 'rvc-cli') return 'Real Voice Conversion';
+  if (raw === 'gemini') return 'Cloud Neural Voice';
+  if (raw === 'qwen3') return 'Studio Neural Voice';
+  if (raw.includes('pitch-formant') || raw.includes('ffmpeg')) return 'Studio Pitch Preview (Fallback)';
+  if (raw.includes('fallback') || raw === 'local') return 'Standard Preview (Fallback)';
+  return 'Studio Voice Engine';
+}
 
 interface LiveAiDubPipelinePanelProps {
   defaultLanguage?: string;
@@ -144,8 +158,9 @@ export const LiveAiDubPipelinePanel: React.FC<LiveAiDubPipelinePanelProps> = ({
   } | null>(null);
 
   const [rvcModels, setRvcModels] = useState<RvcModelOption[]>([]);
-  const [rvcBackendLabel, setRvcBackendLabel] = useState('');
   const [rvcModelId, setRvcModelId] = useState('');
+  const [engineHealth, setEngineHealth] = useState<AiEngineHealthStatus | null>(null);
+  const [healthLoading, setHealthLoading] = useState(false);
   const [rvcApiToken, setRvcApiToken] = useState(() => getAiEngineApiToken());
   const [showRvcUpload, setShowRvcUpload] = useState(false);
   const [rvcPthFile, setRvcPthFile] = useState<File | null>(null);
@@ -196,12 +211,21 @@ export const LiveAiDubPipelinePanel: React.FC<LiveAiDubPipelinePanelProps> = ({
     try {
       const data = await listRvcModelsViaRest();
       setRvcModels(data.models || []);
-      setRvcBackendLabel(data.status?.active_backend || '');
       if (!rvcModelId && data.models?.length > 0) {
         setRvcModelId(data.models[0].model_id);
       }
     } catch {
       // Backend may be offline in pure-local browser mode
+    }
+  };
+
+  const refreshEngineHealth = async () => {
+    setHealthLoading(true);
+    try {
+      const status = await fetchAiEngineHealth();
+      setEngineHealth(status);
+    } finally {
+      setHealthLoading(false);
     }
   };
 
@@ -211,6 +235,7 @@ export const LiveAiDubPipelinePanel: React.FC<LiveAiDubPipelinePanelProps> = ({
     }
     if (expanded && activeTab === 'xtts-rvc') {
       void loadRvcModels();
+      void refreshEngineHealth();
     }
   }, [expanded, activeTab, savedVoices.length]);
 
@@ -1167,16 +1192,60 @@ export const LiveAiDubPipelinePanel: React.FC<LiveAiDubPipelinePanelProps> = ({
             </div>
           )}
 
-          {/* Tab 6: XTTS v2 Zero-Shot Voice Cloning & RVC Voice Conversion */}
-          {activeTab === 'xtts-rvc' && (
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
-              {/* Card A: XTTS v2 Zero-Shot Multilingual Voice Cloning */}
+          {/* Tab 6: Zero-Shot Voice Cloning & Voice-to-Voice Conversion */}
+          {activeTab === 'xtts-rvc' && (() => {
+            const xttsInstalled = Boolean(engineHealth?.xtts_v2?.installed);
+            const isCuda = engineHealth?.device === 'cuda';
+            const rvcRealReady = Boolean(engineHealth?.rvc?.rvc_python_installed || engineHealth?.rvc?.cli_configured);
+            const rvcModelsCount = engineHealth?.rvc?.models_count ?? rvcModels.length;
+
+            const cloneBadge = !engineHealth
+              ? {text: 'Offline Preview', cls: 'border-slate-700 bg-slate-800/80 text-slate-300'}
+              : xttsInstalled && isCuda
+                ? {text: 'Real GPU Synthesis Ready', cls: 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300'}
+                : xttsInstalled
+                  ? {text: 'Voice Synthesis Ready', cls: 'border-sky-500/40 bg-sky-500/15 text-sky-300'}
+                  : {text: 'Fallback Voice Mode', cls: 'border-amber-500/40 bg-amber-500/15 text-amber-300'};
+
+            const convertBadge = !engineHealth
+              ? {text: 'Offline Preview', cls: 'border-slate-700 bg-slate-800/80 text-slate-300'}
+              : rvcRealReady && rvcModelsCount > 0
+                ? {text: 'Real GPU Conversion Ready', cls: 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300'}
+                : rvcRealReady
+                  ? {text: 'GPU Ready • Add Voice Model', cls: 'border-teal-500/40 bg-teal-500/15 text-teal-300'}
+                  : {text: 'Fallback Pitch Mode', cls: 'border-amber-500/40 bg-amber-500/15 text-amber-300'};
+
+            return (
+            <div className="space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
+                <span>
+                  {engineHealth
+                    ? `Live server connected (${isCuda ? 'GPU accelerated' : 'CPU mode'})`
+                    : 'Server unreachable — connect your Studio backend URL to enable GPU voice synthesis.'}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    void refreshEngineHealth();
+                    void loadRvcModels();
+                  }}
+                  disabled={healthLoading}
+                  className="inline-flex items-center gap-1 rounded border border-slate-700 bg-slate-900 px-2 py-0.5 text-[10px] text-slate-200 hover:bg-slate-800 disabled:opacity-50"
+                >
+                  {healthLoading && <Loader2 className="w-3 h-3 animate-spin" />}
+                  <span>{healthLoading ? 'Checking...' : 'Refresh Status'}</span>
+                </button>
+              </div>
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+              {/* Card A: Zero-Shot Multilingual Voice Cloning */}
               <div className="rounded-lg border border-indigo-500/30 bg-slate-950/70 p-3 space-y-2.5">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="text-xs font-semibold text-indigo-200">
-                    Coqui XTTS v2 — Zero-Shot Voice Clone (17 Languages)
+                    Zero-Shot Voice Clone (17 Languages)
                   </div>
-                  <span className="text-[10px] text-slate-400">Lazy GPU/CPU</span>
+                  <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-medium ${cloneBadge.cls}`}>
+                    {cloneBadge.text}
+                  </span>
                 </div>
 
                 <div className="rounded-lg border border-slate-800 bg-slate-900/60 p-2.5 space-y-2">
@@ -1250,7 +1319,7 @@ export const LiveAiDubPipelinePanel: React.FC<LiveAiDubPipelinePanelProps> = ({
                   className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-xs font-semibold text-white"
                 >
                   {isSynthesizingXtts ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
-                  <span>{isSynthesizingXtts ? 'Synthesizing XTTS v2...' : 'Synthesize with XTTS v2'}</span>
+                  <span>{isSynthesizingXtts ? 'Synthesizing Voice...' : 'Synthesize Cloned Voice'}</span>
                 </button>
 
                 {xttsError && <p className="text-xs text-rose-400">{xttsError}</p>}
@@ -1259,33 +1328,40 @@ export const LiveAiDubPipelinePanel: React.FC<LiveAiDubPipelinePanelProps> = ({
                   <div className="rounded-lg bg-slate-900 border border-slate-800 p-2.5 space-y-1.5 text-xs">
                     <div className="flex items-center justify-between text-[11px]">
                       <span className="text-emerald-300 font-medium">
-                        Backend: {xttsResult.backend_used} • {xttsResult.duration_sec}s
+                        Engine: {formatVoiceEngineLabel(xttsResult.backend_used)} • {xttsResult.duration_sec}s
                       </span>
                       <a href={xttsResult.wav_url} target="_blank" rel="noreferrer" className="text-indigo-300 hover:underline">
                         Download WAV
                       </a>
                     </div>
                     {xttsResult.fallback_reason && (
-                      <p className="text-[11px] text-amber-300">{xttsResult.fallback_reason}</p>
+                      <p className="text-[11px] text-amber-300">
+                        Running in fallback preview mode — enable the GPU Voice Clone model on your Studio server for full neural voice cloning.
+                      </p>
                     )}
                     <audio controls src={xttsResult.wav_url} className="w-full h-8" />
                   </div>
                 )}
               </div>
 
-              {/* Card B: RVC Voice Conversion (.pth + .index) */}
+              {/* Card B: Voice-to-Voice Conversion (.pth + .index) */}
               <div className="rounded-lg border border-emerald-500/30 bg-slate-950/70 p-3 space-y-2.5">
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="text-xs font-semibold text-emerald-200">
-                    RVC — Voice-to-Voice Conversion (.pth / .index)
+                    Voice-to-Voice Conversion (.pth / .index)
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => setShowRvcUpload((v) => !v)}
-                    className="text-[11px] px-2 py-0.5 rounded border border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/15"
-                  >
-                    {showRvcUpload ? 'Close Upload' : '+ Upload .pth'}
-                  </button>
+                  <div className="flex items-center gap-1.5">
+                    <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-medium ${convertBadge.cls}`}>
+                      {convertBadge.text}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setShowRvcUpload((v) => !v)}
+                      className="text-[11px] px-2 py-0.5 rounded border border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/15"
+                    >
+                      {showRvcUpload ? 'Close Upload' : '+ Upload .pth'}
+                    </button>
+                  </div>
                 </div>
 
                 <div className="flex flex-col sm:flex-row sm:items-center gap-2 text-[11px]">
@@ -1298,7 +1374,7 @@ export const LiveAiDubPipelinePanel: React.FC<LiveAiDubPipelinePanelProps> = ({
                         setRvcApiToken(e.target.value);
                         saveAiEngineApiToken(e.target.value);
                       }}
-                      placeholder="Paste Colab AI_ENGINE_API_TOKEN (session only)..."
+                      placeholder="Paste Studio Server API Token (session only)..."
                       className="w-full rounded bg-slate-950 border border-slate-700 px-2 py-1 text-xs text-slate-100"
                     />
                   </label>
@@ -1343,7 +1419,7 @@ export const LiveAiDubPipelinePanel: React.FC<LiveAiDubPipelinePanelProps> = ({
                       className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-semibold"
                     >
                       {isUploadingRvc ? <Loader2 className="w-3 h-3 animate-spin" /> : <Download className="w-3 h-3" />}
-                      <span>{isUploadingRvc ? 'Uploading...' : 'Save RVC Model'}</span>
+                      <span>{isUploadingRvc ? 'Uploading...' : 'Save Voice Model'}</span>
                     </button>
                   </div>
                 )}
@@ -1359,14 +1435,14 @@ export const LiveAiDubPipelinePanel: React.FC<LiveAiDubPipelinePanelProps> = ({
                     />
                   </label>
                   <label className="text-[11px] text-slate-300 space-y-1">
-                    <span>RVC Model ({rvcBackendLabel || 'fallback preview'})</span>
+                    <span>Voice Model</span>
                     <select
                       value={rvcModelId}
                       onChange={(e) => setRvcModelId(e.target.value)}
                       className="w-full rounded-lg bg-slate-950 border border-slate-700 px-2 py-1.5 text-xs text-slate-100"
                     >
                       {rvcModels.length === 0 ? (
-                        <option value="">No .pth uploaded (FFmpeg pitch preview)</option>
+                        <option value="">No voice model uploaded (Standard pitch preview)</option>
                       ) : (
                         rvcModels.map((m) => (
                           <option key={m.model_id} value={m.model_id}>
@@ -1392,20 +1468,20 @@ export const LiveAiDubPipelinePanel: React.FC<LiveAiDubPipelinePanelProps> = ({
                     />
                   </label>
                   <label className="space-y-1">
-                    <span>F0 Method</span>
+                    <span>Pitch Tracker</span>
                     <select
                       value={rvcF0Method}
                       onChange={(e) => setRvcF0Method(e.target.value as 'rmvpe' | 'crepe' | 'harvest' | 'pm')}
                       className="w-full rounded bg-slate-950 border border-slate-700 px-2 py-1 text-xs text-slate-100"
                     >
-                      <option value="rmvpe">rmvpe (Best)</option>
-                      <option value="crepe">crepe</option>
-                      <option value="harvest">harvest</option>
-                      <option value="pm">pm (Fast)</option>
+                      <option value="rmvpe">Studio High (Default)</option>
+                      <option value="crepe">Balanced</option>
+                      <option value="harvest">Smooth</option>
+                      <option value="pm">Fast Preview</option>
                     </select>
                   </label>
                   <label className="space-y-1">
-                    <span>Index Rate: {rvcIndexRate.toFixed(2)}</span>
+                    <span>Voice Blend: {rvcIndexRate.toFixed(2)}</span>
                     <input
                       type="range"
                       min={0}
@@ -1425,7 +1501,7 @@ export const LiveAiDubPipelinePanel: React.FC<LiveAiDubPipelinePanelProps> = ({
                   className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-xs font-semibold text-white"
                 >
                   {isConvertingRvc ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Volume2 className="w-3.5 h-3.5" />}
-                  <span>{isConvertingRvc ? 'Converting Voice...' : 'Convert Voice (RVC)'}</span>
+                  <span>{isConvertingRvc ? 'Converting Voice...' : 'Convert Voice'}</span>
                 </button>
 
                 {rvcError && <p className="text-xs text-rose-400">{rvcError}</p>}
@@ -1434,21 +1510,25 @@ export const LiveAiDubPipelinePanel: React.FC<LiveAiDubPipelinePanelProps> = ({
                   <div className="rounded-lg bg-slate-900 border border-slate-800 p-2.5 space-y-1.5 text-xs">
                     <div className="flex items-center justify-between text-[11px]">
                       <span className="text-emerald-300 font-medium">
-                        Backend: {rvcResult.backend_used} ({rvcResult.rvc_ms}ms)
+                        Engine: {formatVoiceEngineLabel(rvcResult.backend_used)} ({rvcResult.rvc_ms}ms)
                       </span>
                       <a href={rvcResult.audio_url} target="_blank" rel="noreferrer" className="text-emerald-300 hover:underline">
                         Download WAV
                       </a>
                     </div>
                     {rvcResult.note && (
-                      <p className="text-[11px] text-amber-300">{rvcResult.note}</p>
+                      <p className="text-[11px] text-amber-300">
+                        Running in pitch preview fallback — install the GPU voice conversion package and upload a .pth voice model for full conversion.
+                      </p>
                     )}
                     <audio controls src={rvcResult.audio_url} className="w-full h-8" />
                   </div>
                 )}
               </div>
+              </div>
             </div>
-          )}
+            );
+          })()}
         </div>
       )}
     </div>
